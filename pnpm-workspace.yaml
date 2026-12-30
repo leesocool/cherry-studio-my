@@ -191,6 +191,13 @@ patchedDependencies:
   "@ai-sdk/google@3.0.156": patches/@ai-sdk__google@3.0.156.patch
   "@ai-sdk/anthropic@3.0.150": patches/@ai-sdk__anthropic@3.0.150.patch
 
+# pnpm 12 defaults strictDepBuilds to true, which aborts `pnpm install` on any package
+# with an install script that is not explicitly listed under `allowBuilds`. Treat unlisted
+# build scripts as skipped (with a warning) and trust the reviewed lockfile baseline so
+# transitive packages (e.g. koffi via @microsoft/mxc-sdk) never fail CI installs.
+strictDepBuilds: false
+trustLockfile: true
+
 allowBuilds:
   "@google/genai": false
   "@paymoapp/electron-shutdown-handler": true
@@ -203,6 +210,8 @@ allowBuilds:
   electron: true
   electron-winstaller: true
   esbuild: true
+  # koffi loads prebuilt binaries from @koromix/koffi-* optionalDependencies.
+  koffi: false
   msw: true
   node-mac-permissions: true
   node-pty: true

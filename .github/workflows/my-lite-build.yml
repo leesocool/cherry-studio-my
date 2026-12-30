@@ -70,13 +70,17 @@ jobs:
       - name: Install dependencies (auto-sync lockfile)
         shell: bash
         run: pnpm install --no-frozen-lockfile
+        env:
+          PNPM_CONFIG_STRICT_DEP_BUILDS: 'false'
+          PNPM_CONFIG_TRUST_LOCKFILE: 'true'
 
-      - name: Build workspace packages (ui, gen-ui, etc.)
+      - name: Build workspace packages (gen-ui, ui)
         shell: bash
         run: |
-          # Build publishable UI/protocol packages consumed by main/renderer/utility builds.
+          # postinstall already builds agent runtimes, gen-ui-protocol, ui and sandbox;
+          # ensure gen-ui-protocol dist exists before ui, which imports from it.
+          pnpm --filter @cherrystudio/gen-ui-protocol build
           pnpm --filter @cherrystudio/ui build
-          if [ -d packages/gen-ui-protocol ]; then pnpm --filter @cherrystudio/gen-ui-protocol build || true; fi
 
       - name: Set Lite version
         shell: bash

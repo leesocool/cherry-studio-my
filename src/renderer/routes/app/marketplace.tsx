@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/marketplace')({
-  beforeLoad: () => {
-    throw redirect({ to: '/app/chat', replace: true })
-  }
+  // Keep Outlet here so child redirects (e.g. /app/marketplace/mcp -> /settings/mcp)
+  // run before reaching leaf routes. Other leaf routes redirect to /app/chat themselves.
+  component: () => <Outlet />
 })
