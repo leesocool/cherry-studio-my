@@ -99,7 +99,7 @@ jobs:
 
       - name: Build renderer, main and preload bundles
         shell: bash
-        run: dotenv -- electron-vite build
+        run: pnpm exec electron-vite build
         env:
           SENTRY_SOURCE_MAP_UPLOAD: 'false'
 
