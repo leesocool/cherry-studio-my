@@ -239,12 +239,17 @@ const rendererOutDir =
     : undefined
 
 // Build the windows that share document previews in the same module graph.
+// Only windows still present on disk and referenced by windowRegistry/main are listed.
 const RENDERER_MAIN_INPUTS = {
   index: resolve(__dirname, 'src/renderer/windows/main/index.html'),
+  subWindow: resolve(__dirname, 'src/renderer/windows/subWindow/index.html'),
+  selectionAction: resolve(__dirname, 'src/renderer/windows/selection/action/index.html')
 }
 const RENDERER_AUX_INPUTS = {
+  selectionToolbar: resolve(__dirname, 'src/renderer/windows/selection/toolbar/index.html'),
   databaseUpgrade: resolve(__dirname, 'src/renderer/windows/databaseUpgrade/index.html'),
   legacyUpgrade: resolve(__dirname, 'src/renderer/windows/legacyUpgrade/index.html'),
+  userDataRelocation: resolve(__dirname, 'src/renderer/windows/userDataRelocation/index.html')
 }
 const rendererGroup = process.env.CHERRY_RENDERER_GROUP?.trim()
 if (rendererGroup && rendererGroup !== 'main' && rendererGroup !== 'aux') {
@@ -367,7 +372,7 @@ const allConfigs: UserConfig = {
           preload: resolve(__dirname, 'src/preload/preload.ts'),
           databaseUpgrade: resolve(__dirname, 'src/preload/databaseUpgrade.ts'),
           simplest: resolve(__dirname, 'src/preload/simplest.ts'), // Minimal preload
- // Local mini app guests (`window.cherry`)
+          webview: resolve(__dirname, 'src/preload/webview.ts'), // Site `<webview>` guests
           mcpAppGuest: resolve(__dirname, 'src/preload/mcpAppGuest.ts')
         },
         external: ['electron'],

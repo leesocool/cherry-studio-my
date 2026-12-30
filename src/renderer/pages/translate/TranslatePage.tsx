@@ -74,70 +74,21 @@ import type { TranslationFiles } from './translationFiles'
 const PdfTranslationView = lazy(() => import('./pdf/PdfTranslationView'))
 
 const logger = loggerService.withContext('TranslatePage')
-const useBabelDoc = (_enabled: boolean): { availability: BabelDocAvailability; installing: boolean; install: () => Promise<void>; refresh: () => void } => ({ availability: 'missing', installing: false, install: async () => {}, refresh: () => {} })
 const PRIORITIZED_PROVIDER_IDS = ['cherryai', 'openai', 'anthropic', 'google', 'gemini', 'openrouter']
 const TRANSLATION_RESULT_TITLE_MAX_LENGTH = 80
-const logger = loggerService.withContext('TranslatePage')
-const useBabelDoc = (_enabled: boolean): { availability: BabelDocAvailability; installing: boolean; install: () => Promise<void>; refresh: () => void } => ({ availability: 'missing', installing: false, install: async () => {}, refresh: () => {} })
-const PRIORITIZED_PROVIDER_IDS = ['cherryai', 'openai', 'anthropic', 'google', 'gemini', 'openrouter']
-const TRANSLATION_RESULT_TITLE_MAX_LENGTH = 80
-const useBabelDoc = (enabled: boolean) => {
-  const { t } = useTranslation()
-  const [availability, setAvailability] = useState<BabelDocAvailability>('checking')
-  const [installing, setInstalling] = useState(false)
-  const [availabilityRevision, setAvailabilityRevision] = useState(0)
 
-  useEffect(() => {
-    if (!enabled) return
-
-    let cancelled = false
-    setAvailability('checking')
-    void ipcApi
-      .request('binary.get_tool_snapshots', [BABELDOC_TOOL_NAME])
-      .then((snapshots) => {
-        if (!cancelled) setAvailability(getBabelDocInstallationStatus(snapshots[BABELDOC_TOOL_NAME]))
-      })
-      .catch((error) => {
-        if (cancelled) return
-        logger.error('Failed to get BabelDOC installation state', error as Error)
-        setAvailability('missing')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [availabilityRevision, enabled])
-
-  useIpcOn('binary.availability_changed', () => {
-    if (enabled) setAvailabilityRevision((revision) => revision + 1)
-  })
-
-  const install = useCallback(async () => {
-    if (installing) return
-    setInstalling(true)
-    try {
-      // A fresh install asks for the exact version too, not `@latest`: that
-      // resolves against whichever PyPI mirror answers, and a lagging mirror
-      // hands back a build Cherry's progress parser predates — which the next
-      // availability check flags as outdated, costing a second full download.
-      await ipcApi.request('binary.install_tool', {
-        name: BABELDOC_TOOL_NAME,
-        targetVersion: BABELDOC_MINIMUM_VERSION
-      })
-      setAvailability('available')
-    } catch (error) {
-      logger.error('Failed to install BabelDOC', error as Error)
-      setAvailability((current) => (current === 'checking' ? 'missing' : current))
-      toast.error(formatErrorMessageWithPrefix(error, t('settings.dependencies.installError')))
-    } finally {
-      setInstalling(false)
-    }
-  }, [installing, t])
-
-  const refresh = useCallback(() => setAvailabilityRevision((revision) => revision + 1), [])
-
-  return { availability, installing, install, refresh }
-}
+// Lite edition does not download BabelDOC; PDF translation falls back to local text extraction.
+const useBabelDoc = (_enabled: boolean): {
+  availability: BabelDocAvailability
+  installing: boolean
+  install: () => Promise<void>
+  refresh: () => void
+} => ({
+  availability: 'missing',
+  installing: false,
+  install: async () => {},
+  refresh: () => {}
+})
 
 const getModelInitial = (model: SelectorModel) => model.name.trim().charAt(0) || 'M'
 
