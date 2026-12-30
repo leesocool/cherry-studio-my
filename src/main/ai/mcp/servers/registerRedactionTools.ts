@@ -42,7 +42,7 @@ function status(settings: RedactionPreferences) {
   return {
     enabled: settings.enabled,
     layers: RedactionLayersConfigSchema.parse(settings.layers),
-    localModelReady: application.get('RedactionInferenceService').isModelReady(),
+    localModelReady: false,
     exemptLocalModels: settings.exemptLocalModels,
     failureMode: settings.failureMode,
     retentionDays: settings.retentionDays,

@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import PhoneRemotePage from '@renderer/pages/phoneRemote/PhoneRemotePage'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/phone-remote')({
-  component: PhoneRemotePage
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
+  }
 })

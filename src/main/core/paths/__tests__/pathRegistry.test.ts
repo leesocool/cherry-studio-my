@@ -1,4 +1,4 @@
-import { accessSync, constants, existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -56,38 +56,6 @@ describe('buildPathRegistry', () => {
     expect(shouldAutoEnsure('feature.terminal.scope_helper_file')).toBe(false)
     expect(shouldAutoEnsure('feature.terminal.ghostty')).toBe(false)
   })
-  it('uses the installed native Computer Use runtime without a manual development binary', () => {
-    getAppPathMock.mockReturnValue(path.resolve(import.meta.dirname, '../../../../..'))
-    const runtime = buildPathRegistry()['feature.computer_use.runtime']
-    const executable = process.platform === 'darwin' ? path.join(runtime, 'Contents/MacOS/OpenComputerUse') : runtime
-
-    expect(statSync(executable).isFile()).toBe(true)
-    expect(() => accessSync(executable, process.platform === 'win32' ? constants.F_OK : constants.X_OK)).not.toThrow()
-    expect(shouldAutoEnsure('feature.computer_use.runtime')).toBe(false)
-  })
-
-  it('does not require optional Computer Use packages until the feature is used', () => {
-    const registry = buildPathRegistry()
-    expect(registry['app.root']).toBe('/mock/app')
-    expect(() => registry['feature.computer_use.runtime']).toThrow()
-  })
-
-  it.each([
-    ['darwin', 'Cherry Computer Use.app'],
-    ['win32', 'open-computer-use.exe'],
-    ['linux', 'open-computer-use']
-  ])('reads the packaged %s Computer Use runtime from extraResources', (platform, name) => {
-    packagedState.value = true
-    vi.stubGlobal(
-      'process',
-      Object.defineProperties(Object.create(process), {
-        platform: { value: platform },
-        resourcesPath: { value: '/mock/resources' }
-      })
-    )
-    expect(buildPathRegistry()['feature.computer_use.runtime']).toBe(path.join('/mock/resources', 'computer-use', name))
-  })
-
   it('resolves WorkBuddy storage without creating it or using CodeBuddy configuration', () => {
     const previous = process.env.WORKBUDDY_CONFIG_DIR
     const previousCodeBuddy = process.env.CODEBUDDY_CONFIG_DIR
@@ -394,33 +362,6 @@ describe('buildPathRegistry', () => {
       path.join('/mock/userData', 'Data', 'DeepSeekHarness', 'Workspace')
     )
     expect(shouldAutoEnsure('feature.deepseek_harness.workspace')).toBe(true)
-  })
-
-  it('exposes the mini app package root under userData/Data', () => {
-    expect(buildPathRegistry()['feature.mini_app.packages']).toBe(
-      path.join('/mock/userData', 'Data', 'MiniApps', 'packages')
-    )
-  })
-
-  it('keeps mini app data OUTSIDE the package tree', () => {
-    // `packages/<id>` is wholesale-renamed on update and hashed by `hashTree`; a save
-    // file inside it would die with the next update and churn `contentHash` per write.
-    expect(buildPathRegistry()['feature.mini_app.data']).toBe(path.join('/mock/userData', 'Data', 'MiniApps', 'data'))
-  })
-
-  it('exposes the publish journal directory as its own key', () => {
-    // Its own key, not a filename under `packages`: the journal is a DIRECTORY of per-app
-    // files, and `getPath`'s filename argument names a file, not a subtree.
-    expect(buildPathRegistry()['feature.mini_app.publish_journal']).toBe(
-      path.join('/mock/userData', 'Data', 'MiniApps', '.publish-journal')
-    )
-  })
-
-  it('ships builtin packages inside the bundle and never auto-creates them', () => {
-    expect(buildPathRegistry()['feature.mini_app.builtin']).toBe(path.join('/mock/app/resources', 'builtin-mini-apps'))
-    expect(buildPathRegistry()['feature.mini_app.logs']).toBe(path.join('/mock/logs', 'mini-apps'))
-    // Same reason `feature.agents.builtin` is in NO_ENSURE: a signed, read-only tree.
-    expect(shouldAutoEnsure('feature.mini_app.builtin')).toBe(false)
   })
 
   it('keeps Antigravity session data in a Cherry-owned isolated directory', () => {

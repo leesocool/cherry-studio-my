@@ -14,7 +14,6 @@ import { ipcApi } from '@renderer/ipc'
 import { copyTopicAsMarkdown, copyTopicAsPlainText } from '@renderer/services/copy'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { chooseImageExportMode } from '@renderer/services/imageExportModeChooser'
-import { toast } from '@renderer/services/toast'
 import { removeSpecialCharactersForFileName } from '@renderer/utils/file'
 
 import { useCommandView } from './useCommandView'
@@ -25,7 +24,7 @@ interface TopicMenuOptions extends TopicActionContext {
 type Dispatch = (command: string, destination?: string) => void | Promise<void>
 
 async function runTopicCommand(
-  { topic, t, notesPath }: TopicMenuOptions,
+  { topic, notesPath }: TopicMenuOptions,
   command: string,
   destination: string | undefined,
   dispatch: Dispatch
@@ -78,18 +77,6 @@ async function runTopicCommand(
       const { exportMarkdownToYuque, topicToMarkdown } = await import('@renderer/services/ExportService')
       const markdown = await topicToMarkdown(topic)
       void exportMarkdownToYuque(topic.name, markdown)
-      return
-    }
-    case 'topic.save-knowledge': {
-      try {
-        const { default: SaveToKnowledgePopup } = await import('@renderer/components/SaveToKnowledgePopup')
-        const result = await SaveToKnowledgePopup.showForTopic(topic)
-        if (result?.success) {
-          toast.success(t('chat.save.topic.knowledge.success', { count: result.savedCount }))
-        }
-      } catch {
-        toast.error(t('chat.save.topic.knowledge.error.save_failed'))
-      }
       return
     }
     case 'topic.save-notes': {

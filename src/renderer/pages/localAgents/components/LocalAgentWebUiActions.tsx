@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useSharedCacheValue } from '@data/hooks/useCache'
 import { AgentWebUiControl } from '@renderer/components/localAgent/AgentWebUiControl'
 import { useHermesDashboardController } from '@renderer/hooks/agent/useHermesDashboardController'
-import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { ipcApi } from '@renderer/ipc'
+import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
-import { cliTabIcon } from '@renderer/utils/tabIcons'
-import { getLocalAgentCliToolId, LOCAL_AGENT_PRESETS, type LocalAgentConfiguration } from '@shared/ai/localAgent'
+import type { LocalAgentConfiguration } from '@shared/ai/localAgent'
 import { CodeCli } from '@shared/types/codeCli'
 import { LOCAL_AGENT_WEB_UI_IDS, type LocalAgentWebUiId } from '@shared/types/managedTool'
 
@@ -43,17 +42,10 @@ function HermesWebUiActions({ config, disabled }: Props) {
 
 function ManagedWebUiActions({ config, agentId, disabled, id }: Props & { id: LocalAgentWebUiId }) {
   const { t } = useTranslation()
-  const { openSmartMiniApp } = useMiniAppPopup()
   const statuses = useSharedCacheValue('feature.local_agent.web_ui.status')
   const [pending, setPending] = useState(false)
   const status = statuses?.[id]
-  const open = (url: string) =>
-    openSmartMiniApp({
-      appId: `local-agent-web-${id}`,
-      logo: cliTabIcon(getLocalAgentCliToolId(id) ?? id),
-      name: LOCAL_AGENT_PRESETS.find((preset) => preset.id === id)!.name,
-      url
-    })
+  const open = (url: string) => openRoute('/app/browser', { url })
   const run = async (stop: boolean) => {
     if (pending) return
     setPending(true)

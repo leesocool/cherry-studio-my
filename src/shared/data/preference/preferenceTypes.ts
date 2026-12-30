@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import type { DirectEndpoint } from '@cherrystudio/remote-protocol'
+import type { DirectEndpoint } from '@shared/data/remoteContract/types'
 import type { RemoteProviderId, WebSearchCapability as SharedWebSearchCapability } from '@cherrystudio/web-search'
 import type { AgentSessionWorkspaceSource } from '@shared/data/api/schemas/agentWorkspaces'
 import type { BootConfigPreferenceKeys } from '@shared/data/bootConfig/bootConfigTypes'

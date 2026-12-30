@@ -1,12 +1,8 @@
 import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
 import type { ClaudeToolCategory } from '@shared/ai/claudecode/toolRegistry'
-import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import type { SettingsPath } from '@shared/data/types/settingsPath'
 
-export type BuiltinPluginToolPreference =
-  | 'app.browser.agent_control.enabled'
-  | 'app.computer_use.agent_control.enabled'
-  | 'chat.gen_ui.enabled'
+export type BuiltinPluginToolPreference = 'app.browser.agent_control.enabled' | 'chat.gen_ui.enabled'
 
 export interface BuiltinPluginToolEntry {
   server: string
@@ -107,7 +103,7 @@ export const BUILTIN_PLUGIN_TOOL_CATALOG: readonly BuiltinPluginToolEntry[] = [
   }
 ]
 
-/** Browser and Computer Use are toggled as whole groups, matching their `disabledTools` ids. */
+/** Browser is toggled as a whole group, matching its `disabledTools` id. */
 export const BUILTIN_PLUGIN_TOOL_GROUPS: readonly BuiltinPluginToolGroupEntry[] = [
   {
     kind: 'group',
@@ -118,15 +114,5 @@ export const BUILTIN_PLUGIN_TOOL_GROUPS: readonly BuiltinPluginToolGroupEntry[] 
     descriptionKey: 'settings.browser.controlHelp',
     preference: 'app.browser.agent_control.enabled',
     settingsPath: '/settings/browser'
-  },
-  {
-    kind: 'group',
-    id: COMPUTER_USE_TOOL_GROUP,
-    pluginId: 'builtin.computer-use',
-    groupTitleKey: 'settings.computerUse.title',
-    labelKey: 'settings.computerUse.control',
-    descriptionKey: 'settings.computerUse.controlHelp',
-    preference: 'app.computer_use.agent_control.enabled',
-    settingsPath: '/settings/computer-use'
   }
 ]

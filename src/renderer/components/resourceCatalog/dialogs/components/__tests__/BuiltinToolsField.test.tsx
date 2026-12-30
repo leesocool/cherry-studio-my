@@ -14,7 +14,6 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@renderer/services/mainWindowNavigation', () => ({ openSettingsTab: vi.fn() }))
 
-const INACTIVE = 'library.config.tools.inactive_badge'
 const SEARCH = 'agent.tools.builtin.kb_search.label'
 const MANAGE = 'agent.tools.builtin.kb_manage.label'
 const SEARCH_ID = 'mcp__knowledge__kb_search'
@@ -38,7 +37,6 @@ describe('BuiltinToolsField', () => {
   beforeEach(() => {
     MockUsePreferenceUtils.resetMocks()
     MockUsePreferenceUtils.setPreferenceValue('app.browser.agent_control.enabled', true)
-    MockUsePreferenceUtils.setPreferenceValue('app.computer_use.agent_control.enabled', false)
   })
 
   it('writes a Pi tool switched off into disabledTools, and removes it when switched back on', async () => {
@@ -104,14 +102,5 @@ describe('BuiltinToolsField', () => {
     await user.click(screen.getByRole('switch', { name: 'settings.browser.control' }))
 
     expect(screen.getByTestId('disabled-tools')).toHaveTextContent(BROWSER_TOOL_GROUP)
-  })
-
-  it('marks computer use inactive and unswitchable while it is off globally', () => {
-    render(<Harness />)
-
-    const computerUse = screen.getByRole('switch', { name: 'settings.computerUse.control' })
-    expect(computerUse).not.toBeChecked()
-    expect(computerUse).toBeDisabled()
-    expect(screen.getAllByText(INACTIVE)).toHaveLength(1)
   })
 })

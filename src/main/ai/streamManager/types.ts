@@ -1,7 +1,7 @@
 import type { Span } from '@opentelemetry/api'
 import type { UIMessageChunk } from 'ai'
 
-import type { ExecutionFailure } from '@cherrystudio/remote-protocol/failure'
+import type { ExecutionFailure } from '@shared/data/remoteContract/failure'
 import type { AcceptedToolResults } from '@main/ai/messages/AcceptedToolResults'
 import type { ProviderExchangeAttempt } from '@main/ai/observability'
 import type { AgentControlChunk } from '@main/ai/runtime/types'

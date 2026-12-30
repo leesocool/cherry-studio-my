@@ -24,7 +24,6 @@ import { useToolApprovalComposerOverrides } from '@renderer/components/composer/
 import type { AgentComposerSendOptions } from '@renderer/components/composer/variants/AgentComposer'
 import type { PermissionRequestComposerProps } from '@renderer/components/composer/variants/PermissionRequestComposer'
 import { cacheService } from '@renderer/data/CacheService'
-import { usePreference } from '@renderer/data/hooks/usePreference'
 import { useAgentSessionReadiness } from '@renderer/hooks/agent/useAgentSessionReadiness'
 import { useAgentSessionSlashCommands } from '@renderer/hooks/agent/useAgentSessionSlashCommands'
 import { useAgentSessionStreamTopic } from '@renderer/hooks/agent/useAgentSessionStreamTopic'
@@ -37,7 +36,6 @@ import { useHistoryReplies } from '@renderer/hooks/useHistoryReplies'
 import { useLatest } from '@renderer/hooks/useLatest'
 import { useStableStringArray } from '@renderer/hooks/useStableStringArray'
 import { useTopicCompletion } from '@renderer/hooks/useTopicCompletion'
-import { useTopicSpeech } from '@renderer/hooks/useTopicSpeech'
 import { useTopicStreamStatus } from '@renderer/hooks/useTopicStreamStatus'
 import { ipcApi } from '@renderer/ipc'
 import { handOffAgentDraft } from '@renderer/services/agentDraftHandoff'
@@ -45,8 +43,6 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { invalidateCachedMessageUiStates } from '@renderer/services/messageUiStateCache'
 import { popup } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
-import { autoReadService } from '@renderer/services/voice'
-import type { ExecutionFinishEvent } from '@renderer/types/message'
 import { formatErrorMessage } from '@renderer/utils/error'
 import { createPartsByMessageId } from '@renderer/utils/message/exportView'
 import { mergeLiveReplies } from '@renderer/utils/message/mergeMessagesById'
@@ -65,7 +61,6 @@ import {
   type AgentSessionReadinessSnapshot
 } from '@shared/ai/agentSessionReadiness'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
-import { AGENT_SESSION_TURN_ORIGIN_CACHE_KEY } from '@shared/ai/agentSessionTurnOrigin'
 import type { AiStreamOpenRequest, AiToolApprovalRespondResponse } from '@shared/ai/transport'
 import type { AgentType } from '@shared/data/types/agent'
 import type { CherryMessagePart, CherryUIMessage } from '@shared/data/types/message'
@@ -321,7 +316,6 @@ export function useAgentChatRuntimeState({
   sessionHistoryFetchOnMount,
   reservedMessages
 }: UseAgentChatRuntimeStateParams): AgentChatRuntimeState {
-  const [autoReadEnabled] = usePreference('feature.voice.auto_read.enabled')
   const { t } = useTranslation()
   const errorToastsRef = useRef<ReturnType<typeof useConversationErrorToasts> | null>(null)
   const liveSlashCommands = useAgentSessionSlashCommands(sessionId)
@@ -488,24 +482,6 @@ export function useAgentChatRuntimeState({
     [deleteSessionMessage]
   )
 
-  const handleExecutionFinish = useCallback(
-    (_executionId: string, event: ExecutionFinishEvent) => {
-      const projectedMessage = latestUiMessagesRef.current.find((message) => message.id === event.message.id)
-      const turnOrigin =
-        cacheService.getShared(AGENT_SESSION_TURN_ORIGIN_CACHE_KEY(sessionId, event.message.id)) ??
-        projectedMessage?.metadata?.turnOrigin ??
-        event.message.metadata?.turnOrigin
-      void autoReadService.consume({
-        enabled: autoReadEnabled,
-        message: event.message,
-        attemptId: event.attemptId,
-        isAbort: event.isAbort,
-        isError: event.isError,
-        eligible: !turnOrigin
-      })
-    },
-    [autoReadEnabled, sessionId]
-  )
   const { status, isPending } = useTopicStreamStatus(streamTopicId)
   const liveAssistants = useHistoryReplies(
     projection,
@@ -513,16 +489,8 @@ export function useAgentChatRuntimeState({
     replyHistory,
     sessionMessagesEnabled ? status : undefined
   )
-  useTopicSpeech(streamTopicId, activeExecutions, autoReadEnabled, (_executionId, event) => {
-    const messageId = event.type === 'snapshot' ? event.message.id : event.messageId
-    const turnOrigin =
-      cacheService.getShared(AGENT_SESSION_TURN_ORIGIN_CACHE_KEY(sessionId, messageId)) ??
-      (event.type === 'snapshot' ? event.message.metadata?.turnOrigin : event.turnOrigin)
-    autoReadService.update({ ...event, enabled: autoReadEnabled, scope: streamTopicId, eligible: !turnOrigin })
-  })
   useTopicCompletion(streamTopicId, activeExecutions, (executionId, event) => {
     errorToastsRef.current?.onFinish(executionId, event)
-    handleExecutionFinish(executionId, event)
   })
   const historyPartsByMessageId = useMemo(
     () => (optimisticMessages ? createPartsByMessageId(optimisticMessages) : persistedPartsByMessageId),

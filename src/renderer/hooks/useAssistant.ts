@@ -13,7 +13,6 @@
  *  - {@link import('./useTopic').useTopicsByAssistant} for topics
  *  - {@link import('./useModel').useModelById} for the model
  *  - {@link import('./useMcpServer').useMcpServer} for MCP servers
- *  - {@link import('./useKnowledgeBase').useKnowledgeBases} for KBs
  */
 
 import { useCallback, useRef } from 'react'

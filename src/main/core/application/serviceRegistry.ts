@@ -16,13 +16,6 @@ import { AgentImportService } from '@main/ai/agentSession/import/AgentImportServ
 import { AiService } from '@main/ai/AiService'
 import { ChannelManager } from '@main/ai/channels'
 import { ComposerFollowupQueueService } from '@main/ai/ComposerFollowupQueueService'
-import { TtsInferenceService } from '@main/ai/localModel'
-import { AsrInferenceService } from '@main/ai/localModel'
-import { EmbeddingInferenceService } from '@main/ai/localModel'
-import { LlmInferenceService } from '@main/ai/localModel'
-import { LocalModelService } from '@main/ai/localModel'
-import { OcrInferenceService } from '@main/ai/localModel'
-import { RedactionInferenceService } from '@main/ai/localModel'
 import { McpEventSubscriptionService } from '@main/ai/mcp/events/McpEventSubscriptionService'
 import { LocalAgentMcpBridgeService } from '@main/ai/mcp/LocalAgentMcpBridgeService'
 import { McpAppViewService } from '@main/ai/mcp/McpAppViewService'
@@ -38,7 +31,6 @@ import {
   ClaudeCodeWarmQueryManager
 } from '@main/ai/runtime/claudeCode'
 import { AiStreamManager } from '@main/ai/streamManager'
-import { VoiceSessionService } from '@main/ai/voice/VoiceSessionService'
 import { RuntimeActivityService } from '@main/core/application/RuntimeActivityService'
 import { JobManager } from '@main/core/job/JobManager'
 import type { ServiceConstructor } from '@main/core/lifecycle'
@@ -46,11 +38,8 @@ import { PowerService } from '@main/core/power/PowerService'
 import { SchedulerService } from '@main/core/scheduler/SchedulerService'
 import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessManager'
 import { WindowManager } from '@main/core/window/WindowManager'
-import { ApiGatewayService } from '@main/features/apiGateway/ApiGatewayService'
 import { BrowserSessionService } from '@main/features/browser'
 import { FileProcessingService, TesseractRuntimeService } from '@main/features/fileProcessing'
-import { KnowledgeService, KnowledgeVectorStoreService } from '@main/features/knowledge'
-import { MiniAppRuntimeService } from '@main/features/miniApp/runtime/MiniAppRuntimeService'
 import { PluginManagerService, SkillSubscriptionService } from '@main/features/plugins'
 import { IpcApiService } from '@main/ipc/IpcApiService'
 import { AnalyticsService } from '@main/services/analytics/AnalyticsService'
@@ -58,7 +47,6 @@ import { AppMenuService } from '@main/services/AppMenuService'
 import { AppService } from '@main/services/AppService'
 import { AppUpdaterService } from '@main/services/AppUpdaterService'
 import { AutoBackupService } from '@main/services/AutoBackupService'
-import { AutomationReplService } from '@main/services/automation'
 import { BinaryManager, PowerShellRuntimeService } from '@main/services/binaryManager'
 import { CherryCloudNotificationService } from '@main/services/cherryCloud/CherryCloudNotificationService'
 import { CherryCloudService } from '@main/services/cherryCloud/CherryCloudService'
@@ -67,7 +55,6 @@ import { CitationPreviewService } from '@main/services/CitationPreviewService'
 import { CodeCliService, LocalAgentInstallService } from '@main/services/cliHost'
 import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
 import { CommandService } from '@main/services/CommandService'
-import { ComputerUseService } from '@main/services/ComputerUseService'
 import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
@@ -95,7 +82,6 @@ import { OAuthRuntimeService } from '@main/services/oauth/runtime/OAuthRuntimeSe
 import { OfficialAnnouncementService } from '@main/services/OfficialAnnouncementService'
 import { OpenClawService } from '@main/services/OpenClawService'
 import { OvmsManager } from '@main/services/OvmsManager'
-import { PdfTranslationService } from '@main/services/PdfTranslationService'
 import { PluginPageService } from '@main/services/plugins/PluginPageService'
 import { PluginRegistryService } from '@main/services/plugins/PluginRegistryService'
 import { ProcessManager } from '@main/services/process'
@@ -103,13 +89,8 @@ import { ProtocolService } from '@main/services/protocol/ProtocolService'
 import { ProviderRegistryUpdaterService } from '@main/services/ProviderRegistryUpdaterService'
 import { ProxyService } from '@main/services/proxy/ProxyService'
 import { PythonService } from '@main/services/PythonService'
-import { QuickAssistantService } from '@main/services/QuickAssistantService'
-import { AttachmentPresenceService, OfficialRelayAccessService, RemoteAccessService } from '@main/services/remoteAccess'
 import { RuntimeQuitConfirmationService } from '@main/services/RuntimeQuitConfirmationService'
 import { SandboxService } from '@main/services/SandboxService'
-import { ScreenshotOverlayService } from '@main/services/screenshot'
-import { ScreenshotChatService } from '@main/services/ScreenshotChatService'
-import { SelectionAgentWindowService } from '@main/services/selection/SelectionAgentWindowService'
 import { SelectionService } from '@main/services/selection/SelectionService'
 import { ShortcutService } from '@main/services/ShortcutService'
 import { StorageMonitorService } from '@main/services/StorageMonitorService'
@@ -120,7 +101,6 @@ import { TrashService } from '@main/services/trash'
 import { TrayService } from '@main/services/TrayService'
 import { UsageBudgetNotificationService } from '@main/services/UsageBudgetNotificationService'
 import { WebviewService } from '@main/services/webview'
-
 /**
  * Centralized service registry.
  * Add services here for both runtime registration and type-safe resolution.
@@ -131,14 +111,15 @@ import { WebviewService } from '@main/services/webview'
  *
  * @example
  * // Adding a new service:
- * import { NewService } from './path/NewService'
  *
- * export const services = {
+import { NewService } from './path/NewService'
+ *
+ *
+export const services = {
  *   ...existingServices,
  *   NewService,  // ← Just add one line, types are auto-derived
  * } as const
  */
-
 /**
  * Service registry object.
  * Key = service name for application.get('xxx')
@@ -146,9 +127,7 @@ import { WebviewService } from '@main/services/webview'
  */
 export const services = {
   ConversationImportService,
-  ComputerUseService,
-  AutomationReplService,
-  RemoteAccessService,
+  
   MainNetworkDevtoolsService,
   WindowManager,
   UtilityProcessManager,
@@ -172,7 +151,7 @@ export const services = {
   ConversationNavigationService,
   CitationPreviewService,
   CherryCloudService,
-  OfficialRelayAccessService,
+  
   CherryCloudNotificationService,
   DeepSeekHarnessService,
   HermesDashboardService,
@@ -185,7 +164,6 @@ export const services = {
   FileManager,
   FileEditService,
   FileSaveStreamService,
-  AttachmentPresenceService,
   FileIntakeService,
   DirectoryTreeManager,
   FileObservationService,
@@ -195,7 +173,6 @@ export const services = {
   RuntimeActivityService,
   RuntimeQuitConfirmationService,
   SelectionService,
-  SelectionAgentWindowService,
   ShortcutService,
   ThemeService,
   TraceStorageService,
@@ -204,8 +181,6 @@ export const services = {
   OvmsManager,
   ProtocolService,
   MediaProtocolService,
-  ScreenshotOverlayService,
-  ScreenshotChatService,
   ProxyService,
   NetworkService,
   StorageMonitorService,
@@ -224,7 +199,6 @@ export const services = {
   ConversationNotificationService,
   UsageBudgetNotificationService,
   OfficialAnnouncementService,
-  QuickAssistantService,
   McpRuntimeService,
   McpTaskService,
   McpEventSubscriptionService,
@@ -233,7 +207,6 @@ export const services = {
   BinaryManager,
   PowerShellRuntimeService,
   OpenClawService,
-  PdfTranslationService,
   PluginRegistryService,
   PluginPageService,
   PluginManagerService,
@@ -249,22 +222,21 @@ export const services = {
   AgentLifecycleService,
   ChannelManager,
   AiService,
-  VoiceSessionService,
+  
   ClaudeCodeWarmQueryManager,
   ClaudeCodeSessionStateService,
   AiStreamManager,
   ComposerFollowupQueueService,
-  AsrInferenceService,
-  TtsInferenceService,
-  EmbeddingInferenceService,
-  OcrInferenceService,
-  RedactionInferenceService,
-  LlmInferenceService,
-  LocalModelService,
-  KnowledgeService,
-  KnowledgeVectorStoreService,
-  MiniAppRuntimeService,
-  ApiGatewayService,
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   AppUpdaterService,
   AutoBackupService,
   ProviderRegistryUpdaterService,
@@ -274,11 +246,9 @@ export const services = {
   TrashService,
   VaultService
 } as const
-
 /** Auto-derived service name to instance type mapping */
 export type ServiceRegistry = {
   [K in keyof typeof services]: InstanceType<(typeof services)[K]>
 }
-
 /** Service list for Application.registerAll() */
 export const serviceList = Object.values(services) as ServiceConstructor[]

@@ -27,7 +27,6 @@ import {
   COMPOSER_SELECTOR_BUTTON_CLASS,
   ComposerToolbarControls
 } from '@renderer/components/composer/variants/shared/ComposerControlScaffolding'
-import { ComposerDictationButton } from '@renderer/components/composer/variants/shared/ComposerDictationButton'
 import { fileToComposerToken } from '@renderer/components/composer/variants/shared/composerTokens'
 import { OverflowTitle } from '@renderer/components/OverflowTitle'
 import type { QuickPanelInputAdapter } from '@renderer/components/QuickPanel'
@@ -422,7 +421,6 @@ const PaintingComposerInner: FC<PaintingComposerInnerProps> = ({
         onActionsChange={(actions) => {
           surfaceActions.current = actions
         }}
-        voiceTarget={{ targetId: `composer:painting:${painting.id}`, sourceEntityId: painting.id }}
         text={text}
         onTextChange={handleTextChange}
         tokens={tokens}
@@ -474,7 +472,6 @@ const PaintingComposerInner: FC<PaintingComposerInnerProps> = ({
         getToolLaunchers={() => getLaunchers()}
         toolLaunchersVersion={toolLaunchersVersion}
         onToolLauncherSelect={(launcher, options) => dispatchLauncher(launcher, options)}
-        sendAccessory={(inputAdapter) => <ComposerDictationButton inputAdapter={inputAdapter} />}
         renderLeftControls={(inputAdapter, unifiedPanelControl) => (
           <ComposerToolbarControls
             inputAdapter={inputAdapter}

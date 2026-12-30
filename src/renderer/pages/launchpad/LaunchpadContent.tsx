@@ -12,24 +12,14 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  Button,
-  ScrollArea,
-  SearchInput,
-  Separator,
-  Sortable,
-  type SortableDragHandleProps,
-  Tooltip
-} from '@cherrystudio/ui'
+import { Button, ScrollArea, SearchInput, Sortable, type SortableDragHandleProps, Tooltip } from '@cherrystudio/ui'
 import { type SidebarActivationGateway, useSidebarActivationGateway } from '@renderer/components/app/sidebarShortcuts'
 import { CommandContextMenu, type MenuAction } from '@renderer/components/command'
 import SidebarShortcutIcon from '@renderer/components/icons/SidebarShortcutIcon'
 import { OpenInNewWindowIcon } from '@renderer/components/icons/WindowIcons'
 import { LaunchpadAppIcon } from '@renderer/components/LaunchpadAppIcon'
-import App from '@renderer/components/MiniApp/MiniApp'
 import { PluginIcon } from '@renderer/components/plugins/PluginIcon'
 import { buildPluginPageUrl, encodePluginPageShortcutResourceId } from '@renderer/components/plugins/pluginPageRoute'
-import { useMiniApps } from '@renderer/hooks/useMiniApps'
 import { useSidebarAvailable } from '@renderer/hooks/useSidebarAvailable'
 import { useSidebarShortcuts } from '@renderer/hooks/useSidebarShortcuts'
 import { useWindowFrame } from '@renderer/hooks/useWindowFrame'
@@ -40,14 +30,12 @@ import {
   usePluginsI18nVersion,
   useUiPluginRegistrySnapshot
 } from '@renderer/services/plugins/uiPluginRegistry'
-import { toast } from '@renderer/services/toast'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import { matchesSearchText } from '@renderer/utils/pinyin'
 import { appLaunchpadPageSlot } from '@renderer/utils/pluginUi'
 import type { SidebarAppId } from '@renderer/utils/sidebar'
 import { createSidebarShortcutTarget, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
 import { cn } from '@renderer/utils/style'
-import type { MiniApp as MiniAppType } from '@shared/data/types/miniApp'
 
 import { useLaunchpadCatalog } from './hooks/useLaunchpadCatalog'
 
@@ -192,7 +180,6 @@ export function LaunchpadContent({
   onOpen: (url: string) => void
   onDismiss?: () => void
 }) {
-  const itemClassName = LAUNCHPAD_ITEM_CLASS
   const searchRef = useRef<HTMLInputElement>(null)
   const isOverlay = !!onDismiss
   useEffect(() => {
@@ -232,18 +219,8 @@ export function LaunchpadContent({
   const { t } = useTranslation()
   const { openWorkspace } = useSidebarActivationGateway()
   const canOpenTabs = useWindowFrame().mode === 'embedded'
-  const {
-    pinned,
-    openedKeepAliveMiniApps,
-    currentMiniAppId,
-    miniAppShow,
-    updateAppStatus,
-    hideMiniApp,
-    removeCustomMiniApp,
-    reorderMiniAppsByStatus
-  } = useMiniApps()
-  const { shortcuts, isPinned, setPinned } = useSidebarShortcuts()
-  const { apps, miniApps: sortedMiniApps, reorderApps } = useLaunchpadCatalog(pinned)
+  const { isPinned, setPinned } = useSidebarShortcuts()
+  const { apps, reorderApps } = useLaunchpadCatalog()
   const uiPluginSnapshot = useUiPluginRegistrySnapshot(uiPluginRegistry)
   const pluginPageEntries = useMemo(() => {
     uiPluginSnapshot.version
@@ -258,33 +235,6 @@ export function LaunchpadContent({
   const gridDragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
   const suppressGridClickRef = useRef(false)
 
-  const miniAppFavoriteIdSet = useMemo(
-    () =>
-      new Set(
-        shortcuts.flatMap((shortcut) =>
-          shortcut.target.locator.providerId === SIDEBAR_SHORTCUT_PROVIDER_IDS.MINI_APP
-            ? [shortcut.target.locator.resourceId]
-            : []
-        )
-      ),
-    [shortcuts]
-  )
-  const openedMiniAppIdSet = useMemo(
-    () => new Set(openedKeepAliveMiniApps.map((app) => app.appId)),
-    [openedKeepAliveMiniApps]
-  )
-  const toggleMiniApp = useCallback(
-    (appId: string) => {
-      const app = pinned.find((item) => item.appId === appId)
-      const fallbackLabel = app ? (app.nameKey ? t(app.nameKey) : app.name) : undefined
-      setPinned(
-        createSidebarShortcutTarget(SIDEBAR_SHORTCUT_PROVIDER_IDS.MINI_APP, appId),
-        !miniAppFavoriteIdSet.has(appId),
-        fallbackLabel
-      )
-    },
-    [pinned, t, setPinned, miniAppFavoriteIdSet]
-  )
   const handleSortableDragStart = useCallback((event: { activeId: string | number }) => {
     isSortingRef.current = true
     draggedItemIdRef.current = String(event.activeId)
@@ -302,15 +252,6 @@ export function LaunchpadContent({
   const shouldSuppressLaunchClick = useCallback(
     (id: string) => id === draggedItemIdRef.current && Date.now() < suppressClickUntilRef.current,
     []
-  )
-
-  const openMiniApp = useCallback(
-    (appId: string) => {
-      if (shouldSuppressLaunchClick(appId)) return
-
-      onOpen(`/app/mini-app/${appId}`)
-    },
-    [onOpen, shouldSuppressLaunchClick]
   )
 
   const pinToSidebar = useCallback(
@@ -420,22 +361,11 @@ export function LaunchpadContent({
     })
   }, [getOpenMenuItems, isPinned, pluginI18nVersion, pluginPageEntries, setPinned, sidebarAvailable, t])
 
-  // Keep the dropped order visible while the asynchronous order-key update settles.
-  const [orderedMiniApps, setOrderedMiniApps] = useState(sortedMiniApps)
-  useEffect(() => {
-    setOrderedMiniApps((prev) => (sameMiniAppItems(prev, sortedMiniApps) ? prev : sortedMiniApps))
-  }, [sortedMiniApps])
-
   const search = query.trim()
   const filteredApps = appMenuItems.filter((app) => matchesSearchText(app.label, search))
-  const filteredMiniApps = orderedMiniApps.filter((app) =>
-    matchesSearchText(app.nameKey ? t(app.nameKey) : app.name, search)
-  )
   const filteredPlugins = pluginPageItems.filter((item) => matchesSearchText(item.text, search))
-  // In the compact grid plugin pages belong with apps, and mini apps start on a fresh row.
   const appCount = filteredApps.length + filteredPlugins.length
-  const miniAppStart = Math.ceil(appCount / layout.columns) * layout.columns
-  const slotCount = miniAppStart + filteredMiniApps.length
+  const slotCount = appCount
   const needsPagination = compact && slotCount > layout.columns * layout.rows
   const pageSize = layout.columns * (needsPagination ? layout.pagedRows : layout.rows)
   const pageCount = Math.max(1, Math.ceil(slotCount / pageSize))
@@ -507,10 +437,7 @@ export function LaunchpadContent({
   const pageItems = <T,>(items: T[], offset: number) =>
     items.slice(Math.max(0, start - offset), Math.max(0, start + pageSize - offset))
   const visibleApps = compact ? pageItems(filteredApps, 0) : filteredApps
-  const visibleMiniApps = compact ? pageItems(filteredMiniApps, miniAppStart) : filteredMiniApps
   const visiblePlugins = pageItems(filteredPlugins, filteredApps.length)
-  const showDivider = start < miniAppStart && visibleMiniApps.length > 0
-  const rowsBeforeDivider = (miniAppStart - start) / layout.columns
 
   const handleAppsSortEnd = useCallback(
     ({ oldIndex, newIndex }: { oldIndex: number; newIndex: number }) => {
@@ -522,21 +449,6 @@ export function LaunchpadContent({
       reorderApps(nextItems.map((item) => item.id))
     },
     [appMenuItems, reorderApps, visibleApps]
-  )
-
-  const handleMiniAppsSortEnd = useCallback(
-    ({ oldIndex, newIndex }: { oldIndex: number; newIndex: number }) => {
-      const nextItems = arrayMove(
-        orderedMiniApps,
-        orderedMiniApps.findIndex((item) => item.appId === visibleMiniApps[oldIndex]?.appId),
-        orderedMiniApps.findIndex((item) => item.appId === visibleMiniApps[newIndex]?.appId)
-      )
-      setOrderedMiniApps(nextItems)
-      reorderMiniAppsByStatus('pinned', nextItems).catch(() => {
-        toast.error(t('miniApp.reorder_failed'))
-      })
-    },
-    [orderedMiniApps, reorderMiniAppsByStatus, t, visibleMiniApps]
   )
 
   const renderAppMenuItem = (
@@ -556,35 +468,6 @@ export function LaunchpadContent({
       dragHandleRef={state?.dragHandleProps?.ref}
       suppressTooltip={state?.dragging || state?.overlay}
     />
-  )
-
-  const renderMiniAppItem = (app: MiniAppType) => (
-    <div
-      key={app.appId}
-      className={`${itemClassName} flex justify-center rounded-[8px] px-0 py-2 transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none`}>
-      <App
-        app={app}
-        size={56}
-        variant="launchpad-overlay"
-        onOpen={openMiniApp}
-        onUpdateStatus={updateAppStatus}
-        onHide={hideMiniApp}
-        onRemoveCustom={removeCustomMiniApp}
-        onToggleSidebarFavorite={toggleMiniApp}
-        openActions={getOpenMenuItems(
-          {
-            url: `/app/mini-app/${encodeURIComponent(app.appId)}`,
-            title: app.nameKey ? t(app.nameKey) : app.name,
-            icon: app.logoSrc ?? app.logo
-          },
-          `mini-app.${app.appId}`
-        )}
-        isPinned
-        isSidebarFavorite={miniAppFavoriteIdSet.has(app.appId)}
-        isOpened={openedMiniAppIdSet.has(app.appId)}
-        isActive={miniAppShow && currentMiniAppId === app.appId}
-      />
-    </div>
   )
 
   const renderPluginPageItem = (item: (typeof pluginPageItems)[number]) => (
@@ -636,22 +519,6 @@ export function LaunchpadContent({
       renderItem={renderAppMenuItem}
     />
   )
-  const miniAppTiles = search ? (
-    visibleMiniApps.map(renderMiniAppItem)
-  ) : (
-    <Sortable
-      items={visibleMiniApps}
-      itemKey="appId"
-      layout="grid"
-      listStyle={SORTABLE_CONTENTS_STYLE}
-      onDragStart={handleSortableDragStart}
-      onDragEnd={handleSortableDragSettled}
-      onDragCancel={handleSortableDragSettled}
-      onSortEnd={handleMiniAppsSortEnd}
-      renderItem={(item) => renderMiniAppItem(item)}
-    />
-  )
-
   if (!compact) {
     return (
       <ScrollArea className="min-h-0 flex-1">
@@ -677,21 +544,7 @@ export function LaunchpadContent({
               <div className={LAUNCHPAD_SECTION_GRID_CLASS}>{filteredPlugins.map(renderPluginPageItem)}</div>
             </section>
           )}
-          {filteredMiniApps.length > 0 && (
-            <section aria-label={t('launchpad.miniApps')} className="flex flex-col gap-2">
-              <h2 className={LAUNCHPAD_SECTION_HEADING_CLASS}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={LAUNCHPAD_SECTION_LINK_CLASS}
-                  onClick={() => onOpen('/app/mini-app')}>
-                  {t('launchpad.miniApps')}
-                </Button>
-              </h2>
-              <div className={LAUNCHPAD_SECTION_GRID_CLASS}>{miniAppTiles}</div>
-            </section>
-          )}
-          {filteredApps.length + filteredPlugins.length + filteredMiniApps.length === 0 && (
+          {filteredApps.length + filteredPlugins.length === 0 && (
             <p role="status" className="self-center text-muted-foreground">
               {t('common.no_results')}
             </p>
@@ -719,7 +572,6 @@ export function LaunchpadContent({
             className="grid w-full flex-1 content-start justify-items-center gap-x-2"
             style={{
               gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
-              gridTemplateRows: showDivider ? `repeat(${rowsBeforeDivider}, ${LAUNCHPAD_ROW_HEIGHT}px) 0px` : undefined,
               gridAutoRows: `${LAUNCHPAD_ROW_HEIGHT}px`
             }}
             onPointerDown={handleGridPointerDown}
@@ -739,13 +591,6 @@ export function LaunchpadContent({
             ) : null}
             {appTiles}
             {visiblePlugins.map(renderPluginPageItem)}
-            {showDivider && (
-              <Separator
-                decorative={false}
-                className="pointer-events-none col-span-full max-w-[calc(100%-4.5rem)] -translate-y-3"
-              />
-            )}
-            {miniAppTiles}
           </div>
         </ScrollArea>
         {needsPagination && (
@@ -778,13 +623,4 @@ export function LaunchpadContent({
       </div>
     </div>
   )
-}
-
-/** Same pinned mini app objects in the same order. */
-function sameMiniAppItems(a: MiniAppType[], b: MiniAppType[]): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false
-  }
-  return true
 }

@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from 'fs'
+import { readFileSync } from 'fs'
 import { createRequire } from 'node:module'
-import { join, posix, resolve } from 'path'
+import { posix, resolve } from 'path'
 
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
@@ -14,16 +14,9 @@ import type { Plugin } from 'vite'
 // Import attributes are not supported by the current Electron config loader.
 // import pkg from './package.json' assert { type: 'json' }
 import pkg from './package.json'
-import { buildFlatContractCss } from './packages/ui/scripts/build-theme-css'
 import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
 import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
-import {
-  buildLocalAgentAvatarAssets,
-  listLocalAgentAvatarSourceFiles,
-  REMOTE_AGENT_AVATAR_ASSET_DIR
-} from './src/main/services/remoteAccess/localAgentAvatarAssets'
-
 const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(import.meta.url)(
   './native/selection-panel/build'
 )
@@ -96,30 +89,6 @@ export const isMainExternalModule = (id: string) => {
   return mainExternalModules.some((moduleId) => id === moduleId || id.startsWith(`${moduleId}/`))
 }
 
-// Ships the flat theme contract next to the main bundle so mini apps can be served
-// `assets/miniAppTheme.css`. Built in-process: nothing in the app pipeline runs the ui package build.
-const miniAppThemeAssetPlugin = (): Plugin => ({
-  name: 'cherry-mini-app-theme-asset',
-  // The sources live outside the main bundle's module graph, so `electron-vite dev` would
-  // serve a stale `miniAppTheme.css` after a token edit. Registered in `buildStart` because
-  // `addWatchFile` is a build-phase call — it is not available from `generateBundle`.
-  buildStart() {
-    const stylesDir = resolve('packages/ui/src/styles')
-    for (const name of readdirSync(stylesDir, { recursive: true, encoding: 'utf8' })) {
-      if (name.endsWith('.css')) this.addWatchFile(join(stylesDir, name))
-    }
-  },
-  async generateBundle() {
-    let source: string
-    try {
-      source = await buildFlatContractCss()
-    } catch (error) {
-      return this.error(`failed to build assets/miniAppTheme.css: ${error instanceof Error ? error.message : error}`)
-    }
-    this.emitFile({ type: 'asset', fileName: 'assets/miniAppTheme.css', source })
-  }
-})
-
 const commandParserAssetsPlugin = (): Plugin => ({
   name: 'cherry-command-parser-assets',
   apply: 'build',
@@ -132,25 +101,6 @@ const commandParserAssetsPlugin = (): Plugin => ({
   }
 })
 
-const remoteAgentAvatarsPlugin = (): Plugin => ({
-  name: 'cherry-remote-agent-avatars',
-  buildStart() {
-    for (const file of listLocalAgentAvatarSourceFiles(resolve('packages/ui/icons'))) {
-      this.addWatchFile(file)
-    }
-  },
-  async generateBundle() {
-    const { manifest, assets } = await buildLocalAgentAvatarAssets(resolve('packages/ui/icons'))
-    this.emitFile({
-      type: 'asset',
-      fileName: `${REMOTE_AGENT_AVATAR_ASSET_DIR}/manifest.json`,
-      source: JSON.stringify(manifest)
-    })
-    for (const [digest, source] of assets) {
-      this.emitFile({ type: 'asset', fileName: `${REMOTE_AGENT_AVATAR_ASSET_DIR}/${digest}.webp`, source })
-    }
-  }
-})
 
 /** Shared with the utility-process entries build, which must resolve identically. */
 export const mainResolveAlias = {
@@ -291,18 +241,10 @@ const rendererOutDir =
 // Build the windows that share document previews in the same module graph.
 const RENDERER_MAIN_INPUTS = {
   index: resolve(__dirname, 'src/renderer/windows/main/index.html'),
-  subWindow: resolve(__dirname, 'src/renderer/windows/subWindow/index.html'),
-  quickAssistant: resolve(__dirname, 'src/renderer/windows/quickAssistant/index.html'),
-  selectionAction: resolve(__dirname, 'src/renderer/windows/selection/action/index.html'),
-  selectionAgent: resolve(__dirname, 'src/renderer/windows/selection/agent/index.html')
 }
 const RENDERER_AUX_INPUTS = {
-  selectionToolbar: resolve(__dirname, 'src/renderer/windows/selection/toolbar/index.html'),
-  selectionCapsule: resolve(__dirname, 'src/renderer/windows/selection/capsule/index.html'),
   databaseUpgrade: resolve(__dirname, 'src/renderer/windows/databaseUpgrade/index.html'),
   legacyUpgrade: resolve(__dirname, 'src/renderer/windows/legacyUpgrade/index.html'),
-  userDataRelocation: resolve(__dirname, 'src/renderer/windows/userDataRelocation/index.html'),
-  screenshot: resolve(__dirname, 'src/renderer/windows/screenshot/index.html')
 }
 const rendererGroup = process.env.CHERRY_RENDERER_GROUP?.trim()
 if (rendererGroup && rendererGroup !== 'main' && rendererGroup !== 'aux') {
@@ -349,9 +291,7 @@ const allConfigs: UserConfig = {
           if (process.env.CHERRY_RELEASE_JS_ONLY !== 'true') buildTerminalScope()
         }
       },
-      miniAppThemeAssetPlugin(),
       commandParserAssetsPlugin(),
-      remoteAgentAvatarsPlugin(),
       ...visualizerPlugin('main'),
       ...sentrySourceMapPlugins(mainOutDir ?? 'main')
     ],
@@ -427,8 +367,7 @@ const allConfigs: UserConfig = {
           preload: resolve(__dirname, 'src/preload/preload.ts'),
           databaseUpgrade: resolve(__dirname, 'src/preload/databaseUpgrade.ts'),
           simplest: resolve(__dirname, 'src/preload/simplest.ts'), // Minimal preload
-          webview: resolve(__dirname, 'src/preload/webview.ts'), // Site `<webview>` guests
-          miniAppBridge: resolve(__dirname, 'src/preload/miniAppBridge.ts'), // Local mini app guests (`window.cherry`)
+ // Local mini app guests (`window.cherry`)
           mcpAppGuest: resolve(__dirname, 'src/preload/mcpAppGuest.ts')
         },
         external: ['electron'],

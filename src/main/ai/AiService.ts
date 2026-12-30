@@ -49,7 +49,6 @@ import { modelService } from '@main/data/services/ModelService'
 import { providerService } from '@main/data/services/ProviderService'
 import { topicService } from '@main/data/services/TopicService'
 import { t } from '@main/i18n'
-import { installBuiltinSkills } from '@main/utils/builtinSkills'
 import {
   downloadImageAsBase64,
   downloadPublicImageAsBase64,
@@ -116,7 +115,7 @@ import {
 import { applyHttpTrace } from './observability'
 import { resolveProviderAiSdkConfig } from './provider/config'
 import { hasImageTransport, resolveImageTransport } from './provider/custom/imageTransportRegistry'
-import { deleteImageInputEntries, imageGenerationJobHandler } from './provider/custom/tasks/imageGenerationJobHandler'
+import { deleteImageInputEntries} from './provider/custom/tasks/imageGenerationJobHandler'
 import type { ImageGenerationJobOutput, ImageGenerationJobPayload } from './provider/custom/tasks/jobTypes'
 import { buildVendorProviderOptions } from './provider/custom/wire/buildImageRequest'
 import { DEFAULT_DIFFUSION_REGISTRATION, WIRE_REGISTRY } from './provider/custom/wire/wireProfile'
@@ -153,10 +152,13 @@ import {
   resolveModelRetryPolicy,
   type RetryPolicy
 } from './runtime/aiSdk'
-import { skillService } from './skills/SkillService'
 import type { AiStreamSource } from './streamManager'
 import { AiStreamAdmissionError, type MessageRuntimeTimingSink } from './streamManager'
 import { resolveModelTokenDialect } from './tokens/dialect'
+import {
+  builtinAgentPlugins,
+  initializeBuiltinPlugins
+} from '@main/services/plugins/builtinAgentPlugins'
 import { registerBuiltinTools } from './tools/adapters/aiSdk/builtin/registerBuiltinTools'
 import type { RequestContext } from './tools/adapters/aiSdk/context'
 import { resolveServersForAssistant } from './tools/adapters/aiSdk/mcp/resolveAssistantMcpTools'
@@ -803,7 +805,6 @@ function offersMcpServers(assistant: Assistant): boolean {
   'McpCatalogService',
   'AiStreamManager',
   'JobManager',
-  'AutomationReplService',
   'RuntimeActivityService'
 ])
 export class AiService extends BaseService {
@@ -816,32 +817,10 @@ export class AiService extends BaseService {
   private readonly requests = new Map<string, AbortController>()
 
   protected async onInit(): Promise<void> {
+    // Initialize builtin plugin tool toggles in DB before registering builtin chat tools.
+    initializeBuiltinPlugins(builtinAgentPlugins.map((plugin) => plugin.id))
     registerBuiltinTools()
-    // Restore provider custom `User-Agent` headers that Chromium's net.fetch stack
-    // would otherwise overwrite (see installProviderUserAgentInterceptor).
     this.registerDisposable(installProviderUserAgentInterceptor())
-    application.get('JobManager').registerHandler('image-generation.generate', imageGenerationJobHandler)
-    this.registerDisposable(
-      application.get('PreferenceService').subscribeChange('agent.skills.external_export.enabled', () => {
-        void skillService.syncExternalExports().catch((error) => {
-          logger.warn('Failed to sync external skill exports after preference change', { error })
-        })
-      })
-    )
-    // Install built-in skills, then heal the CLAUDE_CONFIG_DIR/skills mirror once at
-    // startup — chained (not two independent fire-and-forgets) so the mirror reconcile
-    // always runs after builtin skills have synced to agent_global_skill this boot,
-    // regardless of whether the install succeeded. Fire-and-forget as a pair so
-    // neither blocks init.
-    void installBuiltinSkills()
-      .catch((error) => {
-        logger.error('Failed to install built-in skills', error as Error)
-      })
-      .then(() =>
-        skillService.reconcileSkills().catch((error) => {
-          logger.error('Failed to reconcile skills', error)
-        })
-      )
     logger.info('AiService initialized')
   }
 

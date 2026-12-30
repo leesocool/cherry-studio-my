@@ -167,10 +167,6 @@ describe('session item actions', () => {
       'session.save-notes',
       'internal'
     ])
-    expect(exportAction?.children.map((action) => [action.id, action.group])).toContainEqual([
-      'session.save-knowledge',
-      'internal'
-    ])
     expect(exportAction?.children.map((action) => action.id)).not.toContain('session.export.image')
 
     const copyAction = actions.find((action) => action.id === 'session.copy')

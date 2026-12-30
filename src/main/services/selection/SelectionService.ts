@@ -18,7 +18,7 @@ import { isDev, isLinux, isMac, isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getApplicationId } from '@main/utils/appEdition'
 import { SelectionTriggerMode } from '@shared/data/preference/preferenceTypes'
-import { isAgentSelectionAction, type SelectionAction, type SelectionActionSession } from '@shared/types/selection'
+import { type SelectionAction, SelectionActionSchema, type SelectionActionSession } from '@shared/types/selection'
 
 import { decideMainLagHookAction, MAIN_LAG_HOOK_SAMPLE_INTERVAL_MS } from './mainLagHookPolicy'
 import { SELECTION_FINETUNED_LIST, SELECTION_PREDEFINED_BLACKLIST } from './selectionConfig'
@@ -229,7 +229,6 @@ export class SelectionService extends BaseService implements Activatable {
       // so the first user-triggered action recycles instantly instead of going through
       // the fresh-path (create + load HTML + wait for React to mount).
       wm.resumePool(WindowType.SelectionAction)
-      wm.resumePool(WindowType.SelectionAgent)
 
       // Open the toolbar (singleton) — registry's show: false ensures no auto-show here,
       // showToolbarAtPosition controls positioning and visibility.
@@ -335,10 +334,8 @@ export class SelectionService extends BaseService implements Activatable {
         // Both calls are idempotent.
         if (!enabled) {
           wm.suspendPool(WindowType.SelectionAction)
-          wm.suspendPool(WindowType.SelectionAgent)
         } else if (this.isActivated) {
           wm.resumePool(WindowType.SelectionAction)
-          wm.resumePool(WindowType.SelectionAgent)
         }
         this.reconciler.request()
       })
@@ -348,7 +345,6 @@ export class SelectionService extends BaseService implements Activatable {
     // feature is off; onActivate()'s resumePool() re-enables it.
     if (!preferenceService.get('feature.selection.enabled')) {
       wm.suspendPool(WindowType.SelectionAction)
-      wm.suspendPool(WindowType.SelectionAgent)
     }
   }
 
@@ -1386,7 +1382,6 @@ export class SelectionService extends BaseService implements Activatable {
     // resumePool() is called on next activate. In-use windows are NOT destroyed here,
     // preserving user-visible results.
     wm.suspendPool(WindowType.SelectionAction)
-    wm.suspendPool(WindowType.SelectionAgent)
   }
 
   /**
@@ -1395,14 +1390,11 @@ export class SelectionService extends BaseService implements Activatable {
    * @param isFullScreen [macOS] only macOS has the available isFullscreen mode
    */
   public processAction(actionItem: SelectionAction, isFullScreen: boolean = false): void {
-    if (isAgentSelectionAction(actionItem)) {
-      application.get('SelectionAgentWindowService').open(actionItem, {
-        anchor: this.isFollowToolbar && this.toolbarWindow ? this.toolbarWindow.getBounds() : null,
-        isFullScreen
-      })
+    const parsed = SelectionActionSchema.safeParse(actionItem)
+    if (!parsed.success) {
+      logger.warn('Ignoring unsupported selection action', { actionId: actionItem?.id })
       return
     }
-
     const wm = application.get('WindowManager')
 
     // open({ initData }) atomically stores the action payload and, for the
@@ -1414,7 +1406,7 @@ export class SelectionService extends BaseService implements Activatable {
     // paints before the user notices. This mirrors the behavior of the
     // pre-WindowManager SelectionService: push data, then show immediately.
     const windowId = wm.open(WindowType.SelectionAction, {
-      initData: { ...actionItem, sessionId: randomUUID() } satisfies SelectionActionSession,
+      initData: { ...parsed.data, sessionId: randomUUID() } satisfies SelectionActionSession,
       options: {
         width: this.isRemeberWinSize ? this.lastActionWindowSize.width : this.ACTION_WINDOW_WIDTH,
         height: this.isRemeberWinSize ? this.lastActionWindowSize.height : this.ACTION_WINDOW_HEIGHT

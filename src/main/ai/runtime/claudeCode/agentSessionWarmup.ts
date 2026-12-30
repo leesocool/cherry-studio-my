@@ -862,7 +862,7 @@ function deriveRouteFacts(
     toGatewayModelId(ref, isFirstPartyAnthropicSlot(ref, primaryRef, primaryBaseUrl))
   return {
     branch: 'gateway',
-    baseUrl: application.get('ApiGatewayService').getInternalGatewayOrigin(),
+    baseUrl: (application as any).get('ApiGatewayService' as any).getInternalGatewayOrigin(),
     credentialsFingerprint: gatewayCredentialsFingerprint(),
     toolSearchCompatible,
     supportsDocuments: gatewayRefs.every((ref) => supportsGatewaySlotDocuments(ref, primaryRef, primaryBaseUrl)),

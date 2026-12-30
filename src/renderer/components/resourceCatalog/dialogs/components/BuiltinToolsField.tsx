@@ -54,7 +54,6 @@ export function BuiltinToolsField({
 }) {
   const { t } = useTranslation()
   const [browserEnabled] = usePreference('app.browser.agent_control.enabled')
-  const [computerUseEnabled] = usePreference('app.computer_use.agent_control.enabled')
   const [genUiEnabled] = usePreference('chat.gen_ui.enabled')
   const disabled = useMemo(() => new Set(disabledTools), [disabledTools])
   const isDisabled = (id: string) => disabled.has(id) || isAgentMcpToolDisabled(id, disabled)
@@ -69,7 +68,6 @@ export function BuiltinToolsField({
 
   const preferenceAvailable: Record<BuiltinPluginToolPreference, boolean> = {
     'app.browser.agent_control.enabled': browserEnabled !== false,
-    'app.computer_use.agent_control.enabled': computerUseEnabled !== false,
     'chat.gen_ui.enabled': genUiEnabled !== false
   }
   const isAvailable = (preference?: BuiltinPluginToolPreference) =>

@@ -14,7 +14,6 @@ import { agentGlobalSkillService } from '@data/services/AgentGlobalSkillService'
 import { agentService } from '@data/services/AgentService'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { assistantDataService } from '@data/services/AssistantService'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { mcpServerService } from '@data/services/McpServerService'
 import { modelService } from '@data/services/ModelService'
 import { providerService } from '@data/services/ProviderService'
@@ -174,7 +173,7 @@ function listSkillCatalog(): CatalogItem[] {
 }
 
 function listKnowledgeBaseCatalog(): CatalogItem[] {
-  return [...knowledgeBaseService.listAllIds()].map((id) => ({ id, name: knowledgeBaseService.getById(id).name }))
+  return []
 }
 
 function listMcpServerCatalog(target: 'assistant' | 'agent', current: readonly string[] = []): CatalogItem[] {
@@ -468,7 +467,7 @@ function displayValue(field: SummaryField, form: AgentFormState): string {
     case 'skills':
       return nameList(form.skillIds, (id) => agentGlobalSkillService.getById(id)?.name)
     case 'knowledgeBases':
-      return nameList(form.knowledgeBaseIds, (id) => safeName(() => knowledgeBaseService.getById(id)))
+      return nameList([], () => undefined)
     case 'mcpServers':
       return nameList(form.mcps, (id) => safeName(() => mcpServerService.getById(id)))
     case 'disabledTools':

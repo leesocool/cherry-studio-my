@@ -1120,7 +1120,7 @@ export const DefaultPreferences: PreferenceSchemas = {
     'feature.remote_access.relay_origin': '',
     'feature.screenshot.auto_ocr': true,
     'feature.screenshot.enabled': false,
-    'feature.selection.action_items': [{ enabled: true, icon: 'languages', id: 'translate', isBuiltIn: true, name: 'selection.action.builtin.translate' }, { enabled: true, icon: 'file-question', id: 'explain', isBuiltIn: true, name: 'selection.action.builtin.explain' }, { enabled: true, icon: 'scan-text', id: 'summary', isBuiltIn: true, name: 'selection.action.builtin.summary' }, { enabled: true, icon: 'search', id: 'search', isBuiltIn: true, name: 'selection.action.builtin.search', searchEngine: 'Google|https://www.google.com/search?q={{queryString}}' }, { enabled: true, icon: 'clipboard-copy', id: 'copy', isBuiltIn: true, name: 'selection.action.builtin.copy' }, { enabled: true, icon: 'bot', id: 'ask-agent', isBuiltIn: true, name: 'selection.action.builtin.ask_agent' }, { enabled: false, icon: 'wand-sparkles', id: 'refine', isBuiltIn: true, name: 'selection.action.builtin.refine' }, { enabled: false, icon: 'quote', id: 'quote', isBuiltIn: true, name: 'selection.action.builtin.quote' }],
+    'feature.selection.action_items': [{ enabled: true, icon: 'languages', id: 'translate', isBuiltIn: true, name: 'selection.action.builtin.translate' }, { enabled: true, icon: 'file-question', id: 'explain', isBuiltIn: true, name: 'selection.action.builtin.explain' }, { enabled: true, icon: 'scan-text', id: 'summary', isBuiltIn: true, name: 'selection.action.builtin.summary' }, { enabled: true, icon: 'search', id: 'search', isBuiltIn: true, name: 'selection.action.builtin.search', searchEngine: 'Google|https://www.google.com/search?q={{queryString}}' }, { enabled: true, icon: 'clipboard-copy', id: 'copy', isBuiltIn: true, name: 'selection.action.builtin.copy' }, { enabled: false, icon: 'wand-sparkles', id: 'refine', isBuiltIn: true, name: 'selection.action.builtin.refine' }, { enabled: false, icon: 'quote', id: 'quote', isBuiltIn: true, name: 'selection.action.builtin.quote' }],
     'feature.selection.action_window_opacity': 100,
     'feature.selection.auto_close': false,
     'feature.selection.auto_pin': false,
@@ -1233,8 +1233,8 @@ export const DefaultPreferences: PreferenceSchemas = {
     'ui.marketplace.skill_sources': [],
     'ui.mode': 'efficiency',
     'ui.navbar.position': 'top',
-    'ui.sidebar.favorites': [{ id: 'agents', type: 'app' }, { id: 'assistants', type: 'app' }, { id: 'translate', type: 'app' }, { id: 'paintings', type: 'app' }, { id: 'knowledge', type: 'app' }],
-    'ui.sidebar_shortcut': [{ id: 'sidebar-shortcut:core.app:agents', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'agents' } }, type: 'shortcut' }, { id: 'sidebar-shortcut:core.app:assistants', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'assistants' } }, type: 'shortcut' }, { id: 'sidebar-shortcut:core.app:translate', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'translate' } }, type: 'shortcut' }, { id: 'sidebar-shortcut:core.app:paintings', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'paintings' } }, type: 'shortcut' }, { id: 'sidebar-shortcut:core.app:marketplace', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'marketplace' } }, type: 'shortcut' }],
+    'ui.sidebar.favorites': [{ id: 'assistants', type: 'app' }, { id: 'translate', type: 'app' }],
+    'ui.sidebar_shortcut': [{ id: 'sidebar-shortcut:core.app:assistants', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'assistants' } }, type: 'shortcut' }, { id: 'sidebar-shortcut:core.app:translate', target: { kind: 'resource', locator: { providerId: 'core.app', resourceId: 'translate' } }, type: 'shortcut' }],
     'ui.tabs.connected': false,
     'ui.theme_mode': PreferenceTypes.ThemeMode.system,
     'ui.theme_user.code_font_family': '',
@@ -1261,7 +1261,6 @@ export const preferenceSensitivity = {
   'feature.binary.install_settings': { githubToken: true },
   'app.notification.daily_budget.tokens': false
 } as const
-
 
 // === AUTO-GENERATED CONTENT END ===
 

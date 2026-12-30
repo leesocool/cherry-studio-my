@@ -170,21 +170,8 @@ describe('built-in plugin presets', () => {
     expect(read(owner).servers.workspace.toolSettings.update_agent.autoApprove).toBe(false)
   })
 
-  it('rejects components outside the plugin and shares a single approval for the automation REPL', () => {
-    initializeBuiltinPlugins(['builtin.browser', 'builtin.computer-use'])
+  it('rejects components outside the plugin', () => {
+    initializeBuiltinPlugins(['builtin.browser'])
     expect(() => patch({ ...approval, name: 'web_fetch', value: true })).toThrow()
-    const js = { ...approval, server: 'automation', name: 'js' }
-    patch({ ...js, value: false }, 'builtin.computer-use')
-    patch({ ...js, field: 'enabled', value: false }, 'builtin.computer-use')
-    expect(read('builtin.browser').servers.automation.toolSettings.js).toEqual({
-      enabled: true,
-      autoApprove: false
-    })
-    patch({ ...js, value: null }, 'builtin.computer-use')
-    expect(read('builtin.browser').servers.automation.toolSettings.js.autoApprove).toBe(true)
-    expect(read('builtin.computer-use').servers.automation.toolSettings.js).toEqual({
-      enabled: false,
-      autoApprove: true
-    })
   })
 })

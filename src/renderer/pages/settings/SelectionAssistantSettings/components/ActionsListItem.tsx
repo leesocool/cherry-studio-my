@@ -5,12 +5,8 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, Tooltip } from '@cherrystudio/ui'
-import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
-import { SELECTION_AGENT_ISSUE_LABEL_KEYS } from '@renderer/utils/selectionAction'
 import { cn } from '@renderer/utils/style'
 import { SELECTION_BUILTIN_ACTION_ID, type SelectionAction } from '@shared/types/selection'
-
-import type { SelectionActionAgentInfo } from '../hooks/useSettingsActionsList'
 
 interface ActionItemProps {
   item: SelectionAction
@@ -18,48 +14,31 @@ interface ActionItemProps {
   onEdit: (item: SelectionAction) => void
   onDelete: (id: string) => void
   getSearchEngineInfo: (engine: string) => { icon: any; name: string } | null
-  getAgentInfo: (item: SelectionAction) => SelectionActionAgentInfo | null
 }
 
-const ActionsListItem = memo(
-  ({ item, dragDisabled, onEdit, onDelete, getSearchEngineInfo, getAgentInfo }: ActionItemProps) => {
-    const { t } = useTranslation()
-    const isEnabled = item.enabled
-    const agentInfo = getAgentInfo(item)
+const ActionsListItem = memo(({ item, dragDisabled, onEdit, onDelete, getSearchEngineInfo }: ActionItemProps) => {
+  const { t } = useTranslation()
+  const isEnabled = item.enabled
 
-    return (
-      <Item className={dragDisabled ? 'cursor-default' : 'cursor-move'}>
-        <ItemLeft>
-          <ItemIcon disabled={!isEnabled}>
-            <DynamicIcon name={item.icon as any} size={16} fallback={() => <div style={{ width: 16, height: 16 }} />} />
-          </ItemIcon>
-          <ItemName disabled={!isEnabled}>{item.isBuiltIn ? t(item.name) : item.name}</ItemName>
-          {item.isBuiltIn && item.id === SELECTION_BUILTIN_ACTION_ID.SEARCH && item.searchEngine && (
-            <ItemDescription>
-              {getSearchEngineInfo(item.searchEngine)?.icon}
-              <span className="truncate">{getSearchEngineInfo(item.searchEngine)?.name}</span>
-            </ItemDescription>
-          )}
-          {agentInfo?.agent && (
-            <ItemDescription>
-              <span aria-hidden="true">
-                <AssistantAvatarImage alt="" size={16} animated={false} fallback={agentInfo.agent.emoji} />
-              </span>
-              <span className="truncate">{agentInfo.agent.name}</span>
-            </ItemDescription>
-          )}
-          {agentInfo?.issue && (
-            <ItemDescription className="text-warning">
-              {t(SELECTION_AGENT_ISSUE_LABEL_KEYS[agentInfo.issue])}
-            </ItemDescription>
-          )}
-        </ItemLeft>
+  return (
+    <Item className={dragDisabled ? 'cursor-default' : 'cursor-move'}>
+      <ItemLeft>
+        <ItemIcon disabled={!isEnabled}>
+          <DynamicIcon name={item.icon as any} size={16} fallback={() => <div style={{ width: 16, height: 16 }} />} />
+        </ItemIcon>
+        <ItemName disabled={!isEnabled}>{item.isBuiltIn ? t(item.name) : item.name}</ItemName>
+        {item.isBuiltIn && item.id === SELECTION_BUILTIN_ACTION_ID.SEARCH && item.searchEngine && (
+          <ItemDescription>
+            {getSearchEngineInfo(item.searchEngine)?.icon}
+            <span className="truncate">{getSearchEngineInfo(item.searchEngine)?.name}</span>
+          </ItemDescription>
+        )}
+      </ItemLeft>
 
-        <ActionOperations item={item} onEdit={onEdit} onDelete={onDelete} />
-      </Item>
-    )
-  }
-)
+      <ActionOperations item={item} onEdit={onEdit} onDelete={onDelete} />
+    </Item>
+  )
+})
 
 interface ActionOperationsProps {
   item: SelectionAction
@@ -93,7 +72,7 @@ const ActionOperations = memo(({ item, onEdit, onDelete }: ActionOperationsProps
     )
   }
 
-  if (item.id === SELECTION_BUILTIN_ACTION_ID.SEARCH || item.id === SELECTION_BUILTIN_ACTION_ID.ASK_AGENT) {
+  if (item.id === SELECTION_BUILTIN_ACTION_ID.SEARCH) {
     return (
       <UserActionOpSection>
         <Tooltip content={editLabel} asChild>

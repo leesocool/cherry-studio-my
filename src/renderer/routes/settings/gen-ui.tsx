@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { GenUiSettings } from '@renderer/pages/settings/GenUiSettings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/settings/gen-ui')({
-  component: GenUiSettings
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
 })

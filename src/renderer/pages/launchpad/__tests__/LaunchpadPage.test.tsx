@@ -21,17 +21,12 @@ import {
   type SidebarShortcutItem,
   type SidebarShortcutTarget
 } from '@shared/data/preference/preferenceTypes'
-import type { SiteMiniApp } from '@shared/data/types/miniApp'
-
 const mocks = vi.hoisted(() => ({
   useRealSortable: false,
   gatewayLabel: 'Unified Gateway',
   sortState: { dragging: false, overlay: false },
   navigate: vi.fn(),
   openWorkspace: vi.fn(),
-  pinnedMiniApps: [] as any[],
-  openedMiniApps: [] as any[],
-  reorderMiniAppsByStatus: vi.fn(() => Promise.resolve()),
   setSidebarFavorites: vi.fn<(value: SidebarShortcutItem[]) => Promise<void>>(() => Promise.resolve()),
   sidebarFavorites: [] as SidebarShortcutItem[],
   setAppOrder: vi.fn(() => Promise.resolve()),
@@ -110,24 +105,8 @@ vi.mock('@renderer/components/command', () => ({
     )
 }))
 
-vi.mock('@renderer/components/MiniApp/MiniApp', () => ({
-  default: ({ app, onOpen }: { app: { appId: string; name: string }; onOpen?: (appId: string) => void }) => (
-    <button type="button" onClick={() => onOpen?.(app.appId)}>
-      {app.name}
-    </button>
-  )
-}))
-
 vi.mock('@renderer/components/ProviderAvatar', () => ({
   ProviderAvatarPrimitive: () => <svg aria-hidden="true" />
-}))
-
-vi.mock('@renderer/hooks/useMiniApps', () => ({
-  useMiniApps: () => ({
-    openedKeepAliveMiniApps: mocks.openedMiniApps,
-    pinned: mocks.pinnedMiniApps,
-    reorderMiniAppsByStatus: mocks.reorderMiniAppsByStatus
-  })
 }))
 
 vi.mock('@renderer/hooks/useSidebarShortcuts', () => ({
@@ -179,11 +158,8 @@ vi.mock('react-i18next', () => ({
           'files.title': 'Files',
           'knowledge.title': 'Knowledge',
           'launchpad.apps': 'Apps',
-          'launchpad.miniApps': 'Mini Apps',
           'launchpad.pin_to_sidebar': 'Add to Sidebar',
           'launchpad.unpin_from_sidebar': 'Remove from Sidebar',
-          'miniApp.reorder_failed': 'Failed to reorder mini apps',
-          'miniApp.title': 'Mini Apps',
           'notes.title': 'Notes',
           'openclaw.title': 'OpenClaw',
           'paintings.title': 'Paintings',
@@ -208,17 +184,6 @@ const shortcut = (providerId: string, resourceId: string): SidebarShortcutItem =
   return { type: 'shortcut', id: createSidebarShortcutId(target), target }
 }
 const appFavorite = (id: SidebarAppId) => shortcut('core.app', id)
-const createMiniApp = (appId: string, overrides: Partial<SiteMiniApp> = {}): SiteMiniApp => ({
-  appId,
-  kind: 'site',
-  name: `${appId[0].toUpperCase()}${appId.slice(1)}`,
-  logo: `${appId}-logo`,
-  url: `https://${appId}.example.com`,
-  presetMiniAppId: appId,
-  status: 'pinned',
-  orderKey: '',
-  ...overrides
-})
 
 afterEach(() => {
   cleanup()
@@ -228,52 +193,26 @@ afterEach(() => {
 
 describe('LaunchpadPage', () => {
   beforeEach(() => {
-    mocks.pinnedMiniApps = []
-    mocks.openedMiniApps = []
     mocks.sidebarFavorites = [appFavorite('assistants')]
     mocks.appOrder = []
     mocks.sortableCalls.length = 0
     mocks.setSidebarFavorites.mockResolvedValue(undefined)
     mocks.setAppOrder.mockResolvedValue(undefined)
-    mocks.reorderMiniAppsByStatus.mockResolvedValue(undefined)
   })
 
-  it('searches across apps and mini apps without changing saved order', async () => {
-    mocks.pinnedMiniApps = [createMiniApp('calculator')]
+  it('searches across apps without changing saved order', async () => {
     render(<LaunchpadPage />)
     const search = screen.getByRole('searchbox')
-    await userEvent.type(search, 'CALC')
-    expect(screen.getByRole('button', { name: 'Calculator' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Translate' })).not.toBeInTheDocument()
+    await userEvent.type(search, 'TRANSLATE')
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument()
     await userEvent.clear(search)
     await userEvent.type(search, 'unknown-launchpad-app')
     expect(screen.getByRole('status')).toHaveTextContent('No results')
     expect(mocks.setAppOrder).not.toHaveBeenCalled()
-    expect(mocks.reorderMiniAppsByStatus).not.toHaveBeenCalled()
-  })
-
-  it('reaches later pages through pagination dots and returns to matching results when searching', async () => {
-    mocks.pinnedMiniApps = Array.from({ length: 35 }, (_, i) =>
-      createMiniApp(`tool${i}`, { orderKey: String(i).padStart(2, '0') })
-    )
-    const onOpen = vi.fn()
-    render(<LaunchpadContent compact onOpen={onOpen} onDismiss={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Tool34' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Previous' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /^3 \/ / }))
-    await userEvent.click(screen.getByRole('button', { name: 'Tool34' }))
-    expect(onOpen).toHaveBeenCalledWith('/app/mini-app/tool34')
-    await userEvent.type(screen.getByRole('searchbox'), 'translate')
-    expect(screen.getByRole('button', { name: 'Translate' })).toBeVisible()
-    expect(screen.queryByRole('navigation', { name: 'Launchpad' })).not.toBeInTheDocument()
   })
 
   it('handles light swipes in both directions without paging on same-direction momentum', () => {
-    mocks.pinnedMiniApps = Array.from({ length: 35 }, (_, i) =>
-      createMiniApp(`tool${i}`, { orderKey: String(i).padStart(2, '0') })
-    )
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
     try {
       render(<LaunchpadContent compact onOpen={vi.fn()} onDismiss={vi.fn()} />)
@@ -317,39 +256,6 @@ describe('LaunchpadPage', () => {
       expect(screen.getByRole('button', { name: /^2 \/ /, current: 'page' })).toBeVisible()
     } finally {
       clock.mockRestore()
-    }
-  })
-
-  it('uses the pagination space for a fifth row when every app fits on one page', async () => {
-    const user = userEvent.setup()
-    mocks.pinnedMiniApps = Array.from({ length: 35 }, (_, i) =>
-      createMiniApp(`capacity${i}`, { orderKey: String(i).padStart(2, '0') })
-    )
-    let resize: (height: number) => void = () => {}
-    const observer = vi.spyOn(globalThis, 'ResizeObserver').mockImplementation(function (callback) {
-      const instance = {
-        observe(element: Element) {
-          if (!element.querySelector('[role="region"]')) return
-          resize = (height) =>
-            callback([{ contentRect: new DOMRect(0, 0, 900, height) } as ResizeObserverEntry], instance)
-        },
-        unobserve() {},
-        disconnect() {}
-      }
-      return instance
-    })
-    try {
-      render(<LaunchpadContent compact onOpen={vi.fn()} onDismiss={vi.fn()} />)
-      await user.type(screen.getByRole('searchbox'), 'capacity')
-      act(() => resize(599))
-      expect(screen.getByRole('button', { name: '2 / 2' })).toBeVisible()
-      expect(screen.queryByRole('button', { name: 'Capacity34' })).not.toBeInTheDocument()
-
-      act(() => resize(600))
-      expect(screen.getByRole('button', { name: 'Capacity34' })).toBeVisible()
-      expect(screen.queryByRole('navigation', { name: 'Launchpad' })).not.toBeInTheDocument()
-    } finally {
-      observer.mockRestore()
     }
   })
 
@@ -645,7 +551,6 @@ describe('LaunchpadPage', () => {
           'Scheduled Tasks',
           'Paintings',
           'Library',
-          'Mini Apps',
           'Knowledge',
           'Files',
           'Agents',
@@ -741,130 +646,6 @@ describe('LaunchpadPage', () => {
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/app/agents' })
   })
 
-  it('sorts every pinned mini app by order key and persists to order keys, not favorites', () => {
-    const calculator = createMiniApp('calculator', { orderKey: 'a' })
-    const docs = createMiniApp('docs', { orderKey: 'b' })
-    // Order-key order is 'a' < 'b', regardless of the array order passed in.
-    mocks.pinnedMiniApps = [docs, calculator]
-    mocks.sidebarFavorites = [appFavorite('assistants')]
-
-    render(<LaunchpadPage />)
-
-    const miniAppSortable = mocks.sortableCalls.find((call) => call.itemKey === 'appId')
-
-    expect(miniAppSortable.items.map((app: { appId: string }) => app.appId)).toEqual(['calculator', 'docs'])
-
-    act(() => {
-      miniAppSortable.onSortEnd({ oldIndex: 0, newIndex: 1 })
-    })
-
-    // The launchpad persists mini app order to the shared order key (independent of
-    // the sidebar favorites), never writing `ui.sidebar_shortcut`.
-    expect(mocks.reorderMiniAppsByStatus).toHaveBeenCalledWith('pinned', [
-      expect.objectContaining({ appId: 'docs' }),
-      expect.objectContaining({ appId: 'calculator' })
-    ])
-    expect(mocks.setSidebarFavorites).not.toHaveBeenCalled()
-  })
-
-  it('reports a mini app reorder persistence failure', async () => {
-    mocks.pinnedMiniApps = [createMiniApp('calculator', { orderKey: 'a' }), createMiniApp('docs', { orderKey: 'b' })]
-    mocks.reorderMiniAppsByStatus.mockRejectedValueOnce(new Error('write failed'))
-
-    render(<LaunchpadPage />)
-
-    act(() => {
-      const miniAppSortable = mocks.sortableCalls.find((call) => call.itemKey === 'appId')
-      miniAppSortable.onSortEnd({ oldIndex: 0, newIndex: 1 })
-    })
-
-    await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith('Failed to reorder mini apps')
-    })
-  })
-
-  it('holds the dropped mini app order optimistically before the data refetches', () => {
-    const calculator = createMiniApp('calculator', { orderKey: 'a' })
-    const docs = createMiniApp('docs', { orderKey: 'b' })
-    mocks.pinnedMiniApps = [calculator, docs]
-
-    render(<LaunchpadPage />)
-
-    act(() => {
-      const miniAppSortable = mocks.sortableCalls.find((call) => call.itemKey === 'appId')
-      miniAppSortable.onSortEnd({ oldIndex: 0, newIndex: 1 })
-    })
-
-    // Upstream `pinned` has NOT changed (no refetch yet); the sortable still shows
-    // the dropped order from local optimistic state, so the tile never snaps back.
-    const latestMiniAppSortable = mocks.sortableCalls.filter((call) => call.itemKey === 'appId').at(-1)
-    expect(latestMiniAppSortable.items.map((app: { appId: string }) => app.appId)).toEqual(['docs', 'calculator'])
-  })
-
-  it('replaces the optimistic mini app order when the refreshed pinned set changes', async () => {
-    const calculator = createMiniApp('calculator', { orderKey: 'a' })
-    const docs = createMiniApp('docs', { orderKey: 'b' })
-    const weather = createMiniApp('weather', { orderKey: 'c' })
-    mocks.pinnedMiniApps = [calculator, docs]
-
-    const { rerender } = render(<LaunchpadPage />)
-
-    act(() => {
-      const miniAppSortable = mocks.sortableCalls.find((call) => call.itemKey === 'appId')
-      miniAppSortable.onSortEnd({ oldIndex: 0, newIndex: 1 })
-    })
-
-    mocks.pinnedMiniApps = [docs, weather]
-    rerender(<LaunchpadPage />)
-
-    await waitFor(() => {
-      const latestMiniAppSortable = mocks.sortableCalls.filter((call) => call.itemKey === 'appId').at(-1)
-      expect(latestMiniAppSortable.items.map((app: { appId: string }) => app.appId)).toEqual(['docs', 'weather'])
-    })
-    expect(screen.queryByRole('button', { name: 'Calculator' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Weather' })).toBeInTheDocument()
-  })
-
-  it('adopts fresh mini app objects when the order is unchanged', async () => {
-    const calculator = createMiniApp('calculator', { orderKey: 'a' })
-    mocks.pinnedMiniApps = [calculator]
-
-    const { rerender } = render(<LaunchpadPage />)
-
-    expect(screen.getByRole('button', { name: 'Calculator' })).toBeInTheDocument()
-
-    mocks.pinnedMiniApps = [{ ...calculator, name: 'Calculator Pro' }]
-    rerender(<LaunchpadPage />)
-
-    expect(await screen.findByRole('button', { name: 'Calculator Pro' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Calculator' })).not.toBeInTheDocument()
-  })
-
-  it('shows only launchpad-pinned mini apps, excluding opened-but-unpinned ones', () => {
-    const calculator = createMiniApp('calculator', { orderKey: 'a' })
-    const scratch = createMiniApp('scratch', { orderKey: 'b', status: 'enabled' })
-    mocks.pinnedMiniApps = [calculator]
-    // scratch is opened (e.g. via the sidebar) but not added to the launchpad —
-    // launchpad membership must stay independent of what is merely opened.
-    mocks.openedMiniApps = [calculator, scratch]
-
-    render(<LaunchpadPage />)
-
-    // Launchpad membership is driven by pinned status, not by what is merely opened.
-    expect(screen.getByRole('button', { name: 'Calculator' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Scratch' })).not.toBeInTheDocument()
-  })
-
-  it('hides the mini apps section when only opened-but-unpinned apps exist', () => {
-    const scratch = createMiniApp('scratch', { orderKey: 'b', status: 'enabled' })
-    mocks.pinnedMiniApps = []
-    mocks.openedMiniApps = [scratch]
-
-    render(<LaunchpadPage />)
-
-    expect(screen.queryByRole('button', { name: 'Scratch' })).not.toBeInTheDocument()
-  })
-
   it('adds an app icon to the sidebar from the context menu', async () => {
     const user = userEvent.setup()
 
@@ -921,17 +702,13 @@ describe('LaunchpadPage', () => {
     )
 
     try {
-      mocks.pinnedMiniApps = [createMiniApp('calculator')]
       const { rerender } = render(<LaunchpadPage />)
 
       const sectionHeading = screen.getByRole('button', { name: 'settings.plugins.title' })
       const apps = screen.getByRole('region', { name: 'Apps' })
       const plugins = screen.getByRole('region', { name: 'settings.plugins.title' })
-      const miniApps = screen.getByRole('region', { name: 'Mini Apps' })
       expect(plugins).toContainElement(sectionHeading)
       expect(apps.compareDocumentPosition(plugins) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(plugins.compareDocumentPosition(miniApps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(miniApps).toContainElement(screen.getByRole('button', { name: 'Calculator' }))
 
       const boardButton = screen.getByRole('button', { name: 'page.board' })
       expect(plugins).toContainElement(boardButton)

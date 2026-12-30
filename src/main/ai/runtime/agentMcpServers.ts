@@ -1,27 +1,23 @@
 import { pathToFileURL } from 'node:url'
 
 import type { McpServer, Server, Transport } from '@modelcontextprotocol/server'
+import { McpServer as RuntimeMcpServer } from '@modelcontextprotocol/server'
 import { serveStdio } from '@modelcontextprotocol/server/stdio'
 
 import { application } from '@application'
-import { agentService } from '@data/services/AgentService'
 import { mcpServerService } from '@data/services/McpServerService'
 import { loggerService } from '@logger'
-import { resolveAgentCapabilities } from '@main/ai/agents/builtin/builtinAgentCapabilities'
 import { type BuiltinMcpContext, resolveBuiltinMcpExposure } from '@main/ai/agents/builtin/builtinMcpContext'
 import { createMcpBridgeServer } from '@main/ai/mcp/createMcpBridgeServer'
 import { bindHostedMount } from '@main/ai/mcp/hostedMount'
 import { createAppServer } from '@main/ai/mcp/servers/appServer'
-import { createAutomationReplServer } from '@main/ai/mcp/servers/automationRepl'
 import { createExtensionsServer } from '@main/ai/mcp/servers/extensionsServer'
 import { createFilesServer } from '@main/ai/mcp/servers/filesServer'
 import { createGenUiServer } from '@main/ai/mcp/servers/genUiServer'
 import { createImageGenerationServer } from '@main/ai/mcp/servers/imageGenerationServer'
-import { createKnowledgeServer } from '@main/ai/mcp/servers/knowledgeServer'
 import { createSchedulesServer } from '@main/ai/mcp/servers/schedulesServer'
 import { createWebSearchServer } from '@main/ai/mcp/servers/webSearchServer'
 import { createWorkspaceServer } from '@main/ai/mcp/servers/workspaceServer'
-import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
 import { CHERRY_MCP_SERVER, type CherryMcpServerId } from '@shared/ai/tools/cherryToolIdentity'
 import { type McpConnector, resolveMcpConnector } from '@shared/ai/tools/mcpConnector'
@@ -210,7 +206,7 @@ export function buildAgentMcpServers(
 
   // Exhaustive across `CherryMcpServerId` so adding a new built-in domain server fails compilation until wired here.
   const builtinFactories: Readonly<Record<CherryMcpServerId, () => McpServer | Server>> = {
-    [CHERRY_MCP_SERVER.AUTOMATION]: () => createAutomationReplServer(session.id, agent.id),
+    [CHERRY_MCP_SERVER.AUTOMATION]: () => new RuntimeMcpServer({ name: 'automation-disabled', version: '1.0.0' }),
     [CHERRY_MCP_SERVER.WORKSPACE]: () =>
       createWorkspaceServer({
         ...autonomyContext,
@@ -220,18 +216,7 @@ export function buildAgentMcpServers(
         allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.WORKSPACE),
         resolvedGuidance: serverGuidance(CHERRY_MCP_SERVER.WORKSPACE)
       }),
-    [CHERRY_MCP_SERVER.KNOWLEDGE]: () =>
-      createKnowledgeServer({
-        getKnowledgeAccess: () => {
-          const liveAgent = agentService.getAgent(agent.id)
-          return {
-            allKnowledgeBases: resolveAgentCapabilities(liveAgent).allKnowledgeBases,
-            baseIds: liveAgent ? resolveKnowledgeBaseScope(liveAgent.knowledgeBaseIds, selectedKnowledgeBaseIds) : []
-          }
-        },
-        allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.KNOWLEDGE),
-        resolvedGuidance: serverGuidance(CHERRY_MCP_SERVER.KNOWLEDGE)
-      }),
+    [CHERRY_MCP_SERVER.KNOWLEDGE]: () => new RuntimeMcpServer({ name: 'knowledge-disabled', version: '1.0.0' }),
     [CHERRY_MCP_SERVER.SCHEDULES]: () =>
       createSchedulesServer({
         ...autonomyContext,

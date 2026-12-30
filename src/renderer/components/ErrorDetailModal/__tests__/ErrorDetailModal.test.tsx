@@ -80,10 +80,10 @@ const transientResult: DoctorCheckResult = {
 }
 
 const erroredResult: DoctorCheckResult = {
-  id: 'install-native-modules',
+  id: 'install-architecture-match',
   status: 'error',
   durationMs: 1,
-  message: 'Native module check failed'
+  message: 'Architecture check failed'
 }
 
 const skippedResult: DoctorCheckResult = {
@@ -148,7 +148,6 @@ const translations: Record<string, string> = {
   'settings.doctor.checks.config-boot-config-valid.detail.invalid_keys':
     'Some startup settings are not recognized or valid.',
   'settings.doctor.checks.config-boot-config-valid.title': 'Startup configuration',
-  'settings.doctor.checks.install-native-modules.title': 'Native components',
   'settings.doctor.checks.logs-recent-findings.title': 'Recent findings',
   'settings.doctor.checks.network-online.title': 'Network availability',
   'settings.doctor.checks.network-model-endpoint.detail.unreachable': 'The configured Base URL could not be reached.',
@@ -670,7 +669,7 @@ describe('ErrorDetailContent diagnostics', () => {
     expect(within(result).queryByRole('button', { name: /Version and release channel/ })).not.toBeInTheDocument()
     expect(within(result).queryByRole('button', { name: /Recent findings/ })).not.toBeInTheDocument()
     expect(within(result).queryByRole('button', { name: /Network availability/ })).not.toBeInTheDocument()
-    expect(within(result).queryByRole('button', { name: /Native components/ })).not.toBeInTheDocument()
+    expect(within(result).queryByText('Architecture check failed')).not.toBeInTheDocument()
     expect(within(result).queryByRole('button', { name: /Provider API key/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Action required' })).not.toBeInTheDocument()
   })

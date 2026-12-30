@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { ApiGatewayProviderBundle } from '@renderer/hooks/useApiGatewayProvider'
 import {
   clearCliConfig,
   parseConfiguredModelId,
@@ -32,8 +31,13 @@ interface UseConfigPanelControllerOptions {
   deleteProviderConfig: (providerId: string) => Promise<void>
   setCurrentProvider: (providerId: string | null) => Promise<void>
   makeModelFilter: (providerId: string) => (model: Model) => boolean
-  /** Synthetic Cherry gateway bundle (null when the gateway config is unavailable). */
-  apiGatewayProvider?: ApiGatewayProviderBundle | null
+  /** Synthetic Cherry gateway bundle (disabled in Lite edition). */
+  apiGatewayProvider?: {
+    provider: Provider
+    apiKey: string | null
+    ensureRunning: () => Promise<void>
+    getApiKey: () => Promise<string>
+  } | null
   gatewayModelsById?: Map<UniqueModelId, Model>
   /** True while either query backing `gatewayModelsById` is still in flight. */
   isGatewayModelsLoading?: boolean
@@ -55,7 +59,6 @@ export function useConfigPanelController({
   deleteProviderConfig,
   setCurrentProvider,
   makeModelFilter,
-  apiGatewayProvider,
   gatewayModelsById,
   isGatewayModelsLoading
 }: UseConfigPanelControllerOptions): ConfigPanelController {
@@ -68,17 +71,15 @@ export function useConfigPanelController({
     selectedCliTool === CodeCli.OPENCLAW ||
     selectedCliTool === CodeCli.DEEPSEEK_HARNESS
 
-  // CLI files receive the gateway key while upstream credentials stay in Cherry.
+  // Unified Gateway is removed in Lite edition; direct provider configs never write through it.
   const resolveGatewayWriteContext = useCallback(
     async (providerId: string): Promise<CliConfigGatewayContext | undefined> => {
-      if (!writesCliConfig || !isApiGatewayProviderId(providerId) || !apiGatewayProvider) {
-        return undefined
+      if (isApiGatewayProviderId(providerId)) {
+        throw new Error('Unified Gateway is disabled in Lite edition')
       }
-      await apiGatewayProvider.ensureRunning()
-      const apiKey = await apiGatewayProvider.getApiKey()
-      return { provider: apiGatewayProvider.provider, apiKey }
+      return undefined
     },
-    [apiGatewayProvider, writesCliConfig]
+    []
   )
   // Prevent a second action from interleaving multi-file writes and rollback.
   const inFlightToolsRef = useRef<Set<CodeCli>>(new Set())
@@ -96,6 +97,9 @@ export function useConfigPanelController({
 
   const applyProviderConfig = useCallback(
     async (provider: Provider, values: ConfigEditPanelSubmitValues, enable = false) => {
+      if (isApiGatewayProviderId(provider.id)) {
+        throw new Error('Unified Gateway is disabled in Lite edition')
+      }
       const hasModelValue = 'modelId' in values
       const modelId = values.modelId ?? (hasModelValue ? null : (providerConfigs[provider.id]?.modelId ?? null))
       const hasConfigValue = 'config' in values
@@ -317,11 +321,8 @@ export function useConfigPanelController({
           providerConfig: providerConfigs[editingProvider.id] ?? null,
           isCurrentProvider: currentProviderId === editingProvider.id,
           modelFilter: makeModelFilter(editingProvider.id),
-          // Preview key only (may be null before first start); the actual write reads the configured key.
-          gateway:
-            isApiGatewayProviderId(editingProvider.id) && apiGatewayProvider
-              ? { provider: apiGatewayProvider.provider, apiKey: apiGatewayProvider.apiKey ?? '' }
-              : undefined,
+          // Unified Gateway preview key is not offered in Lite edition.
+          gateway: undefined,
           gatewayModels: isApiGatewayProviderId(editingProvider.id) ? gatewayModelsById : undefined,
           isGatewayModelsLoading: isApiGatewayProviderId(editingProvider.id) ? isGatewayModelsLoading : false,
           onSubmit: (values) => applyProviderConfig(editingProvider, values)

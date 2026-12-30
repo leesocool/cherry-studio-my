@@ -10,7 +10,6 @@ import {
   outboundMediaBudgetFor,
   RADEON_CLOUD_BODY_LIMIT
 } from '@main/ai/messages/outboundMediaBudget'
-import { createAutomationReplToolEntries } from '@main/ai/tools/adapters/aiSdk/builtin/AutomationReplTools'
 import { mcpResultToModelOutput } from '@main/ai/tools/adapters/aiSdk/mcp/utils'
 
 import { createToolSearchTool } from '../../tools/adapters/aiSdk/meta/toolSearch'
@@ -893,51 +892,7 @@ describe('coalesceConsecutiveSameRole', () => {
   })
 })
 
-describe('automation history output boundaries (#23303)', () => {
-  const NOTE =
-    'This automation tool result could not be read back from the conversation history. Ignore it and observe the current state again before acting.'
-  const automationTools: ToolSet = Object.fromEntries(
-    createAutomationReplToolEntries().map(({ name, tool }) => [name, tool])
-  )
-
-  describe.each(['automation_repl', 'automation_repl_reset'])('%s', (toolName) => {
-    it.each([
-      ['empty object', {}],
-      ['top-level marker', '<persisted-output>…</persisted-output>']
-    ])('keeps later turns usable after an unreadable %s', async (_label, output) => {
-      const input = toolName === 'automation_repl' ? { code: '1' } : {}
-      const history = [
-        ui('user', [{ type: 'text', text: 'observe' }], 'before'),
-        ui(
-          'assistant',
-          [{ type: 'dynamic-tool', toolName, toolCallId: 'automation-1', state: 'output-available', input, output }],
-          'result'
-        ),
-        ui('user', [{ type: 'text', text: 'continue' }], 'later')
-      ]
-      // oxlint-disable-next-line no-restricted-globals -- Keep an independent baseline to detect mutations of nested history.
-      const original = structuredClone(history)
-      const model = await toModelMessages(history, undefined, automationTools)
-      expect(model).toEqual([
-        { role: 'user', content: [{ type: 'text', text: 'observe' }] },
-        {
-          role: 'assistant',
-          content: [{ type: 'tool-call', toolName, toolCallId: 'automation-1', input, providerExecuted: undefined }]
-        },
-        {
-          role: 'tool',
-          content: [
-            { type: 'tool-result', toolName, toolCallId: 'automation-1', output: { type: 'text', value: NOTE } }
-          ]
-        },
-        { role: 'user', content: [{ type: 'text', text: 'continue' }] }
-      ])
-      expect(history).toEqual(original)
-      expect(await toModelMessages(history, undefined, automationTools)).toEqual(model)
-      expect(history).toEqual(original)
-    })
-  })
-
+describe('tool history output boundaries (#23303)', () => {
   it.each([false, true])(
     'bypasses a throwing formatter for output-error (providerExecuted=%s)',
     async (providerExecuted) => {

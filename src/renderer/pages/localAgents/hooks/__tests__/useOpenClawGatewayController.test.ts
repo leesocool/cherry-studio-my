@@ -8,7 +8,7 @@ import { CodeCli } from '@shared/types/codeCli'
 const mocks = vi.hoisted(() => ({
   gatewayPort: undefined as number | undefined,
   requestMock: vi.fn(),
-  openSmartMiniApp: vi.fn(),
+  openRoute: vi.fn(),
   toastError: vi.fn()
 }))
 
@@ -17,9 +17,7 @@ vi.mock('@data/hooks/usePreference', () => ({
 }))
 vi.mock('@data/hooks/useCache', async (importOriginal) => importOriginal())
 
-vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
-  useMiniAppPopup: () => ({ openSmartMiniApp: mocks.openSmartMiniApp })
-}))
+vi.mock('@renderer/services/mainWindowNavigation', () => ({ openRoute: mocks.openRoute }))
 
 vi.mock('@renderer/ipc', () => ({
   ipcApi: { request: mocks.requestMock }
@@ -100,7 +98,7 @@ describe('useOpenClawGatewayController', () => {
       await result.current.onOpenDashboard()
     })
 
-    const dashboardUrl = new URL(vi.mocked(mocks.openSmartMiniApp).mock.calls[0][0].url)
+    const dashboardUrl = new URL(mocks.openRoute.mock.calls[0][1].url)
     expect(dashboardUrl.searchParams.get('cherry_navigation_revision')).toBe('1774560000000')
     expect(dashboardUrl.searchParams.get('theme')).toBe('dark')
     expect(dashboardUrl.hash).toBe('#token=secret')
@@ -132,7 +130,7 @@ describe('useOpenClawGatewayController', () => {
         await result.current.onOpenDashboard()
       })
       expect(actions).toEqual(success ? ['retain', 'open'] : ['retain'])
-      expect(mocks.openSmartMiniApp.mock.calls).toHaveLength(success ? 1 : 0)
+      expect(mocks.openRoute.mock.calls).toHaveLength(success ? 1 : 0)
       expect(result.current.launching).toBe(false)
     }
   )
@@ -158,7 +156,7 @@ describe('useOpenClawGatewayController', () => {
     })
 
     expect(mocks.requestMock).toHaveBeenCalledWith('openclaw.start_gateway', { port: 18888 })
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
 
     act(() => cacheService.setShared('feature.openclaw.gateway_status', 'running'))
     expect(result.current.running).toBe(true)

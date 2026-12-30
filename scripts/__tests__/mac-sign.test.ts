@@ -12,7 +12,7 @@ const projectRoot = path.resolve(import.meta.dirname, '../..')
 const appPath = '/tmp/Cherry Studio.app'
 const helperPath = path.join(appPath, 'Contents', 'Helpers', 'cherry-system-speech')
 const metricsHelperPath = path.join(appPath, 'Contents', 'Helpers', 'cherry-inference-metrics')
-const helperEntitlements = path.join(projectRoot, 'build', 'entitlements.system-speech.plist')
+const helperEntitlements = path.join(projectRoot, 'build', 'entitlements.mac.plist')
 
 describe('macOS signing policy', () => {
   it('allows microphone capture in hardened Electron processes', () => {

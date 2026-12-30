@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next'
 
 import { useSharedCacheValue } from '@data/hooks/useCache'
 import { usePreference } from '@data/hooks/usePreference'
-import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { ipcApi } from '@renderer/ipc'
 import { resolveLaunchModelId } from '@renderer/services/cliConfig'
 import { loggerService } from '@renderer/services/LoggerService'
+import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
-import { cliTabIcon } from '@renderer/utils/tabIcons'
 import type { CliProviderConfig } from '@shared/data/preference/preferenceTypes'
 import type { Provider } from '@shared/data/types/provider'
 import { CodeCli, isApiGatewayProviderId } from '@shared/types/codeCli'
@@ -47,7 +46,6 @@ export function useOpenClawGatewayController({
   setCurrentProvider
 }: UseOpenClawGatewayControllerOptions): OpenClawGatewayController {
   const { t } = useTranslation()
-  const { openSmartMiniApp } = useMiniAppPopup()
   const [gatewayPort] = usePreference('feature.openclaw.gateway_port')
   const isOpenClawTool = selectedCliTool === CodeCli.OPENCLAW
   // Status comes from main-pushed events (single source of truth); only the local
@@ -60,16 +58,9 @@ export function useOpenClawGatewayController({
   const openDashboard = useCallback(async () => {
     const dashboardUrl = await ipcApi.request('openclaw.get_dashboard_url')
     const url = new URL(dashboardUrl)
-    // A per-open revision makes equal dashboard URLs observable through the
-    // cross-window transient descriptor registry after a gateway restart.
     url.searchParams.set('cherry_navigation_revision', String(Date.now()))
-    openSmartMiniApp({
-      appId: 'openclaw-dashboard',
-      name: 'OpenClaw',
-      url: url.toString(),
-      logo: cliTabIcon(CodeCli.OPENCLAW)
-    })
-  }, [openSmartMiniApp])
+    openRoute('/app/browser', { url: url.toString() })
+  }, [])
 
   const handleLaunch = useCallback(async () => {
     const parsedModelId = await resolveLaunchModelId({
@@ -81,13 +72,16 @@ export function useOpenClawGatewayController({
       logLabel: 'Invalid OpenClaw model id configured'
     })
     if (!parsedModelId) return
+    if (enabledProvider && isApiGatewayProviderId(enabledProvider.id)) {
+      toast.error('Unified Gateway is disabled in Lite edition')
+      return
+    }
 
     try {
       setLaunching(true)
       const syncResult = await ipcApi.request('openclaw.sync_config', {
         uniqueModelId: parsedModelId.uniqueModelId,
-        port: gatewayPort,
-        ...(enabledProvider && isApiGatewayProviderId(enabledProvider.id) && { viaGateway: true })
+        port: gatewayPort
       })
       if (!syncResult.success) {
         toast.error(syncResult.message)

@@ -2,7 +2,7 @@ import {
   executionFailureSchema,
   type AiFailureReason,
   type ExecutionFailure
-} from '@cherrystudio/remote-protocol/failure'
+} from '../data/remoteContract/failure'
 
 import type { SerializedError } from '../types/error'
 import { classifyErrorCategory, extractHttpStatus, isErrorCategory, type ErrorCategory } from '../utils/errorCategory'

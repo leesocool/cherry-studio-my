@@ -14,35 +14,9 @@ const { getImageGenerationSupport, getModelByKey, loggerWarn } = vi.hoisted(() =
   loggerWarn: vi.fn()
 }))
 
-const {
-  searchKeywords,
-  fetchUrls,
-  kbSearch,
-  kbReadConcept,
-  kbGrepConcept,
-  kbGetOrganizationTree,
-  kbAddItems,
-  kbDeleteConcepts,
-  kbRefreshConcepts,
-  kbCreateBase,
-  listBasesForDiscovery,
-  listRootItems,
-  getPreference,
-  generateImage,
-  fileRead
-} = vi.hoisted(() => ({
+const { searchKeywords, fetchUrls, getPreference, generateImage, fileRead } = vi.hoisted(() => ({
   searchKeywords: vi.fn(),
   fetchUrls: vi.fn(),
-  kbSearch: vi.fn(),
-  kbReadConcept: vi.fn(),
-  kbGrepConcept: vi.fn(),
-  kbGetOrganizationTree: vi.fn(),
-  kbAddItems: vi.fn(),
-  kbDeleteConcepts: vi.fn(),
-  kbRefreshConcepts: vi.fn(),
-  kbCreateBase: vi.fn(),
-  listBasesForDiscovery: vi.fn(),
-  listRootItems: vi.fn(),
   getPreference: vi.fn(),
   generateImage: vi.fn(),
   fileRead: vi.fn()
@@ -71,18 +45,6 @@ vi.mock('@main/services/webSearch', async (importOriginal) => {
 
 vi.mock('@application', async () => {
   const { mockApplicationFactory, MockApplicationUtils } = await import('@test-mocks/main/application')
-  MockApplicationUtils.setService('KnowledgeService', {
-    search: kbSearch,
-    readConcept: kbReadConcept,
-    grepConcept: kbGrepConcept,
-    getOrganizationTree: kbGetOrganizationTree,
-    addItems: kbAddItems,
-    deleteConcepts: kbDeleteConcepts,
-    refreshConcepts: kbRefreshConcepts,
-    createBase: kbCreateBase,
-    listBasesForDiscovery,
-    listRootItems
-  })
   MockApplicationUtils.setService('AiService', { generateImage })
   return mockApplicationFactory({ PreferenceService: { get: getPreference }, FileManager: { read: fileRead } })
 })
@@ -94,7 +56,6 @@ const { createExtensionsServer } = await import('../extensionsServer')
 const { createFilesServer } = await import('../filesServer')
 const { createGenUiServer } = await import('../genUiServer')
 const { createImageGenerationServer } = await import('../imageGenerationServer')
-const { createKnowledgeServer } = await import('../knowledgeServer')
 const { GENERATED_IMAGES_META_KEY, extractGeneratedImagesMeta } = await import('../registerImageGenerationTools')
 const { createSchedulesServer } = await import('../schedulesServer')
 const { createWebSearchServer } = await import('../webSearchServer')
@@ -104,7 +65,6 @@ const { createWorkspaceServer } = await import('../workspaceServer')
 async function connectDomainClient(
   name: string,
   options: {
-    getKnowledgeAccess?: () => KnowledgeAccess
     genUiEnabled?: boolean
     channelLinked?: boolean
     resourceCreateEnabled?: boolean
@@ -112,10 +72,8 @@ async function connectDomainClient(
     disabledTools?: readonly string[]
   } = {}
 ): Promise<Client> {
-  const getKnowledgeAccess = options.getKnowledgeAccess ?? (() => ({ allKnowledgeBases: false, baseIds: KB_SCOPE }))
   const makeServer = () => {
     if (name === 'web_search' || name === 'web_fetch') return createWebSearchServer()
-    if (name.startsWith('kb_')) return createKnowledgeServer({ getKnowledgeAccess })
     if (name === 'generate_image') return createImageGenerationServer()
     if (name === 'render_ui') return createGenUiServer()
     if (name === 'report_artifacts' || name === 'to_markdown')
@@ -142,14 +100,12 @@ async function connectDomainClient(
   return client
 }
 
-type KnowledgeAccess = { allKnowledgeBases: boolean; baseIds: readonly string[] }
 type Result = {
   isError?: boolean
   _meta?: Record<string, unknown>
   content: Array<{ type: string; text?: string; data?: string; mimeType?: string }>
 }
 
-const KB_SCOPE = ['b1', 'b2']
 const agentContext = {
   agentId: 'agent_1',
   agentDataPath: '/tmp/agent-data',
@@ -162,24 +118,17 @@ const agentContext = {
 const clients: Client[] = []
 
 /** A fresh connection, i.e. the factory's once-per-connection tool decisions run again. */
-async function connectCherryTools(
-  getKnowledgeAccess: () => KnowledgeAccess = () => ({ allKnowledgeBases: false, baseIds: KB_SCOPE }),
-  serverTool = 'kb_read'
-): Promise<Client> {
-  return connectDomainClient(serverTool, { getKnowledgeAccess })
+async function connectCherryTools(serverTool = 'web_search'): Promise<Client> {
+  return connectDomainClient(serverTool)
 }
 
-const restrictedTo = (baseIds: readonly string[]) => () => ({ allKnowledgeBases: false, baseIds })
-
-async function callCherryTool(name: string, args: Record<string, unknown>, baseIds: readonly string[] = KB_SCOPE) {
-  return (await (await connectCherryTools(restrictedTo(baseIds), name)).callTool({ name, arguments: args })) as Result
+async function callCherryTool(name: string, args: Record<string, unknown>) {
+  return (await (await connectCherryTools(name)).callTool({ name, arguments: args })) as Result
 }
 
-async function listCherryTools(baseIds: readonly string[] = KB_SCOPE) {
-  const servers = ['web_search', 'kb_list', 'generate_image', 'report_artifacts', 'cron', 'cli_list', 'config']
-  const all = await Promise.all(
-    servers.map(async (tool) => (await (await connectCherryTools(restrictedTo(baseIds), tool)).listTools()).tools)
-  )
+async function listCherryTools() {
+  const servers = ['web_search', 'generate_image', 'report_artifacts', 'cron', 'cli_list', 'config']
+  const all = await Promise.all(servers.map(async (tool) => (await (await connectCherryTools(tool)).listTools()).tools))
   return all.flat()
 }
 
@@ -284,16 +233,6 @@ describe('cherry-tools builtin tools', () => {
   beforeEach(() => {
     searchKeywords.mockReset()
     fetchUrls.mockReset()
-    kbSearch.mockReset()
-    kbReadConcept.mockReset()
-    kbGrepConcept.mockReset()
-    kbGetOrganizationTree.mockReset()
-    kbAddItems.mockReset()
-    kbDeleteConcepts.mockReset()
-    kbRefreshConcepts.mockReset()
-    kbCreateBase.mockReset()
-    listBasesForDiscovery.mockReset()
-    listRootItems.mockReset()
     getPreference.mockReset()
     generateImage.mockReset()
     fileRead.mockReset()
@@ -306,21 +245,6 @@ describe('cherry-tools builtin tools', () => {
 
   afterEach(async () => {
     await Promise.all(clients.splice(0).map((client) => client.close()))
-  })
-
-  it('exposes every kb_* tool for unrestricted built-in Assistant access', async () => {
-    const client = await connectCherryTools(() => ({ allKnowledgeBases: true, baseIds: [] }))
-    const { tools } = await client.listTools()
-    expect(tools.find((tool) => tool.name === 'kb_list')?.title).toBe('Browse knowledge bases')
-    expect(tools.filter((tool) => !tool.title?.trim()).map((tool) => tool.name)).toEqual([])
-    expect(tools.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining(['kb_search', 'kb_read', 'kb_list', 'kb_manage'])
-    )
-
-    listBasesForDiscovery.mockResolvedValue({ items: [], total: 0 })
-    await client.callTool({ name: 'kb_list', arguments: {} })
-
-    expect(listBasesForDiscovery).toHaveBeenCalledWith({ limit: 20, scope: { kind: 'unrestricted' } })
   })
 
   it('routes web_search through WebSearchService and returns mapped json content', async () => {
@@ -357,7 +281,7 @@ describe('cherry-tools builtin tools', () => {
       return new Promise(() => {})
     })
     const controller = new AbortController()
-    const pending = (await connectCherryTools(undefined, 'web_search')).callTool(
+    const pending = (await connectCherryTools('web_search')).callTool(
       { name: 'web_search', arguments: { query: 'hello' } },
       { signal: controller.signal }
     )
@@ -434,344 +358,6 @@ describe('cherry-tools builtin tools', () => {
 
     expect(result.isError).toBe(true)
     expect(textOf(result)).toContain('Web access failed because of the current network environment')
-  })
-
-  it('runs kb_search over the model-provided baseIds that fall within the bound scope', async () => {
-    kbSearch.mockResolvedValue([{ pageContent: 'doc', score: 0.9 }])
-
-    const result = await callCherryTool('kb_search', { query: 'topic', baseIds: ['b1', 'b2'] })
-
-    expect(kbSearch).toHaveBeenCalledWith('b1', 'topic')
-    expect(kbSearch).toHaveBeenCalledWith('b2', 'topic')
-    expect(JSON.parse(textOf(result))[0]).toMatchObject({
-      id: expect.stringMatching(/^[0-9a-f]{8}-1$/),
-      content: 'doc'
-    })
-  })
-
-  it('scopes kb_search to the bound bases, dropping model-provided baseIds outside the binding', async () => {
-    kbSearch.mockResolvedValue([{ pageContent: 'doc', score: 0.9 }])
-
-    // Binding = ['b1'] only; the model asks for b1 + b2 → b2 is out of scope and must not be searched.
-    await callCherryTool('kb_search', { query: 'topic', baseIds: ['b1', 'b2'] }, ['b1'])
-
-    expect(kbSearch).toHaveBeenCalledWith('b1', 'topic')
-    expect(kbSearch).not.toHaveBeenCalledWith('b2', 'topic')
-  })
-
-  it('rejects a kb_* call once the effective knowledge scope has emptied', async () => {
-    let baseIds: readonly string[] = KB_SCOPE
-    const client = await connectCherryTools(() => ({ allKnowledgeBases: false, baseIds }))
-    baseIds = []
-
-    const result = (await client.callTool({
-      name: 'kb_search',
-      arguments: { query: 'topic', baseIds: ['b1'] }
-    })) as Result
-
-    expect(result.isError).toBe(true)
-    // "in scope", not "bound": an empty scope means no binding AND no composer selection, so naming
-    // only the binding would send the model after the wrong remedy.
-    expect(textOf(result)).toContain('no knowledge base in scope')
-    expect(kbSearch).not.toHaveBeenCalled()
-  })
-
-  it('does not serve kb_* calls on a connection opened with an empty knowledge scope', async () => {
-    await expect(callCherryTool('kb_search', { query: 'topic', baseIds: ['b1'] }, [])).rejects.toThrow('kb_search')
-    expect(kbSearch).not.toHaveBeenCalled()
-  })
-
-  it('elevates a session-created base into the creating connection for its lifetime', async () => {
-    kbCreateBase.mockResolvedValue({ id: 'kb-new', name: 'Research' })
-    // One connection, several calls: the elevation lives per connection, not per call.
-    const client = await connectCherryTools(restrictedTo(['b1']))
-
-    const created = await client.callTool({ name: 'kb_manage', arguments: { action: 'create', name: 'Research' } })
-    expect(kbCreateBase).toHaveBeenCalledWith({ name: 'Research' })
-    expect(JSON.parse(textOf(created))).toEqual({
-      action: 'create',
-      created: { baseId: 'kb-new', name: 'Research' }
-    })
-
-    // kb_search reaches the created base even though the binding is ['b1']…
-    kbSearch.mockResolvedValue([{ pageContent: 'hit', score: 0.9 }])
-    await client.callTool({ name: 'kb_search', arguments: { query: 'topic', baseIds: ['kb-new'] } })
-    expect(kbSearch).toHaveBeenCalledWith('kb-new', 'topic')
-
-    // …and so does kb_manage add — the agent can fill in the base it just created.
-    kbAddItems.mockResolvedValueOnce({ status: 'added' })
-    await client.callTool({
-      name: 'kb_manage',
-      arguments: { baseId: 'kb-new', action: 'add', type: 'note', content: 'insight' }
-    })
-    expect(kbAddItems).toHaveBeenCalledWith('kb-new', [
-      { type: 'note', data: { source: 'insight', content: 'insight' } }
-    ])
-  })
-
-  it('does not leak a session-created base into a fresh connection', async () => {
-    kbCreateBase.mockResolvedValue({ id: 'kb-new', name: 'Research' })
-    const first = await connectCherryTools(restrictedTo(['b1']))
-    await first.callTool({ name: 'kb_manage', arguments: { action: 'create', name: 'Research' } })
-
-    // A new connection with the same binding must not inherit the elevation: the set is
-    // connection-scoped and never persisted.
-    const second = await connectCherryTools(restrictedTo(['b1']))
-    await second.callTool({ name: 'kb_search', arguments: { query: 'topic', baseIds: ['kb-new'] } })
-    expect(kbSearch).not.toHaveBeenCalled()
-  })
-
-  it('fails closed even for session-created bases once the effective scope empties', async () => {
-    kbCreateBase.mockResolvedValue({ id: 'kb-new', name: 'Research' })
-    let baseIds: readonly string[] = ['b1']
-    const client = await connectCherryTools(() => ({ allKnowledgeBases: false, baseIds }))
-    await client.callTool({ name: 'kb_manage', arguments: { action: 'create', name: 'Research' } })
-
-    baseIds = []
-    const result = (await client.callTool({
-      name: 'kb_search',
-      arguments: { query: 'topic', baseIds: ['kb-new'] }
-    })) as Result
-
-    expect(result.isError).toBe(true)
-    expect(textOf(result)).toContain('no knowledge base in scope')
-  })
-
-  it('clamps kb_search scores into the [0,1] contract range', async () => {
-    // Providers can return out-of-range scores; this clamp is the ONLY enforcement of the schema's
-    // [0,1] bound — ai@6.0.143 does not validate a tool outputSchema on the execute path.
-    kbSearch.mockResolvedValue([
-      { pageContent: 'hi', score: 1.7 },
-      { pageContent: 'lo', score: -0.4 }
-    ])
-
-    const result = await callCherryTool('kb_search', { query: 'topic', baseIds: ['b1'] })
-
-    expect(JSON.parse(textOf(result)).map((r: { score: number }) => r.score)).toEqual([1, 0])
-  })
-
-  it('returns the error note (not "no matches") when every targeted kb base fails', async () => {
-    kbSearch.mockRejectedValue(new Error('embedding key revoked'))
-
-    const result = await callCherryTool('kb_search', { query: 'topic', baseIds: ['b1', 'b2'] })
-
-    expect(result.isError).toBeFalsy()
-    expect(textOf(result)).toContain('Knowledge base search failed')
-  })
-
-  it('runs kb_read within the bound scope and returns the document json with itemType mapped to type', async () => {
-    kbReadConcept.mockResolvedValue({
-      conceptId: 'docs/intro.md',
-      title: 'intro.md',
-      itemType: 'file',
-      totalChars: 11,
-      charStart: 0,
-      charEnd: 11,
-      content: 'hello world',
-      truncated: false
-    })
-
-    const result = await callCherryTool('kb_read', {
-      baseId: 'b1',
-      conceptId: 'docs/intro.md',
-      charStart: 0,
-      charEnd: 11
-    })
-
-    expect(kbReadConcept).toHaveBeenCalledWith('b1', 'docs/intro.md', { charStart: 0, charEnd: 11 })
-    expect(result.isError).toBeFalsy()
-    expect(JSON.parse(textOf(result))).toMatchObject({
-      id: expect.stringMatching(/^[0-9a-f]{8}-1$/),
-      conceptId: 'docs/intro.md',
-      type: 'file',
-      content: 'hello world'
-    })
-  })
-
-  it('rejects kb_read outside the bound scope without reading the document', async () => {
-    const result = await callCherryTool('kb_read', { baseId: 'b2', conceptId: 'docs/intro.md' }, ['b1'])
-
-    expect(textOf(result)).toContain('not available')
-    expect(kbReadConcept).not.toHaveBeenCalled()
-  })
-
-  it('steers kb_read to re-check the conceptId when the document is not found', async () => {
-    const { DataApiErrorFactory } = await import('@shared/data/api/errors')
-    kbReadConcept.mockRejectedValue(DataApiErrorFactory.notFound('Knowledge concept', 'docs/gone.md'))
-
-    const result = await callCherryTool('kb_read', { baseId: 'b1', conceptId: 'docs/gone.md' })
-
-    expect(result.isError).toBeFalsy()
-    expect(textOf(result)).toContain('docs/gone.md')
-    expect(textOf(result)).toContain('conceptId')
-  })
-
-  it('runs kb_read in grep mode (pattern) within the bound scope and returns matches json', async () => {
-    kbGrepConcept.mockResolvedValue({
-      conceptId: 'docs/intro.md',
-      title: 'intro.md',
-      itemType: 'note',
-      totalMatches: 1,
-      matches: [{ line: 2, charStart: 9, charEnd: 14, snippet: 'match' }]
-    })
-
-    const result = await callCherryTool('kb_read', { baseId: 'b1', conceptId: 'docs/intro.md', pattern: 'match' })
-
-    expect(kbGrepConcept).toHaveBeenCalledWith('b1', 'docs/intro.md', {
-      pattern: 'match',
-      ignoreCase: undefined,
-      maxMatches: undefined
-    })
-    // read mode must NOT run when a pattern is present.
-    expect(kbReadConcept).not.toHaveBeenCalled()
-    expect(JSON.parse(textOf(result))).toMatchObject({
-      id: expect.stringMatching(/^[0-9a-f]{8}-1$/),
-      conceptId: 'docs/intro.md',
-      type: 'note',
-      totalMatches: 1
-    })
-  })
-
-  it('runs kb_list in outline mode (baseId) and returns the outline json with itemType mapped to type', async () => {
-    kbGetOrganizationTree.mockReturnValue({
-      baseId: 'b1',
-      totalItems: 2,
-      truncated: false,
-      nodes: [
-        { depth: 0, title: 'docs', itemType: 'directory', status: 'completed', conceptId: undefined },
-        { depth: 1, title: 'report.pdf', itemType: 'file', status: 'completed', conceptId: 'report.pdf' }
-      ]
-    })
-
-    const result = await callCherryTool('kb_list', { baseId: 'b1', maxDepth: 2 })
-
-    expect(kbGetOrganizationTree).toHaveBeenCalledWith('b1', { maxDepth: 2 })
-    // list mode must NOT run when a baseId is present.
-    expect(listBasesForDiscovery).not.toHaveBeenCalled()
-    const json = JSON.parse(textOf(result))
-    expect(json.totalItems).toBe(2)
-    expect(json.nodes[1]).toMatchObject({ type: 'file', conceptId: 'report.pdf' })
-  })
-
-  it('rejects kb_list outline outside the bound scope without reading the tree', async () => {
-    const result = await callCherryTool('kb_list', { baseId: 'b2' }, ['b1'])
-
-    expect(textOf(result)).toContain('not available')
-    expect(kbGetOrganizationTree).not.toHaveBeenCalled()
-  })
-
-  it('runs kb_manage add within the bound scope, storing the full path as source (REGRESSION #19954)', async () => {
-    kbAddItems.mockResolvedValue({ status: 'added' })
-
-    const result = await callCherryTool('kb_manage', {
-      baseId: 'b1',
-      action: 'add',
-      type: 'file',
-      path: '/Users/me/docs/report.pdf'
-    })
-
-    expect(kbAddItems).toHaveBeenCalledWith('b1', [
-      { type: 'file', data: { source: '/Users/me/docs/report.pdf', path: '/Users/me/docs/report.pdf' } }
-    ])
-    expect(result.isError).toBeFalsy()
-    expect(JSON.parse(textOf(result))).toEqual({ action: 'add', added: ['/Users/me/docs/report.pdf'] })
-  })
-
-  it('runs kb_manage delete within the bound scope, forwarding conceptIds and the applied/notFound split', async () => {
-    kbDeleteConcepts.mockResolvedValue({ applied: ['docs/a.md'], notFound: ['docs/gone.md'] })
-
-    const result = await callCherryTool('kb_manage', {
-      baseId: 'b1',
-      action: 'delete',
-      conceptIds: ['docs/a.md', 'docs/gone.md']
-    })
-
-    expect(kbDeleteConcepts).toHaveBeenCalledWith('b1', ['docs/a.md', 'docs/gone.md'])
-    expect(JSON.parse(textOf(result))).toEqual({
-      action: 'delete',
-      deleted: ['docs/a.md'],
-      notFound: ['docs/gone.md']
-    })
-  })
-
-  it('rejects kb_manage outside the bound scope without mutating the base', async () => {
-    const result = await callCherryTool('kb_manage', { baseId: 'b2', action: 'delete', conceptIds: ['docs/a.md'] }, [
-      'b1'
-    ])
-
-    expect(textOf(result)).toContain('not available')
-    expect(kbDeleteConcepts).not.toHaveBeenCalled()
-  })
-
-  it('steers kb_manage (not an error) when a required add field is missing', async () => {
-    const result = await callCherryTool('kb_manage', { baseId: 'b1', action: 'add', type: 'note' })
-
-    expect(result.isError).toBeFalsy()
-    expect(kbAddItems).not.toHaveBeenCalled()
-    expect(textOf(result)).toContain('content')
-  })
-
-  it('routes a bounded kb_list page through KnowledgeService with filters and cursor', async () => {
-    listBasesForDiscovery.mockReturnValue({
-      items: [{ id: 'b2', name: 'Invoices', groupId: 'g2', status: 'completed', documentCount: 1 }],
-      total: 21,
-      nextCursor: 'cursor-2'
-    })
-    listRootItems.mockReturnValue([{ type: 'note', status: 'completed', data: { content: 'Soup' } }])
-
-    const result = await callCherryTool('kb_list', { query: 'invoice', groupId: 'g2', limit: 10, cursor: 'cursor-1' })
-
-    const json = JSON.parse(textOf(result))
-    expect(json).toMatchObject({ total: 21, nextCursor: 'cursor-2' })
-    expect(json.items).toHaveLength(1)
-    expect(json.items[0]).toMatchObject({
-      id: 'b2',
-      name: 'Invoices',
-      groupId: 'g2',
-      itemCount: 1,
-      sampleSources: ['Soup']
-    })
-    expect(listBasesForDiscovery).toHaveBeenCalledWith({
-      limit: 10,
-      cursor: 'cursor-1',
-      query: 'invoice',
-      groupId: 'g2',
-      scope: { kind: 'restricted', baseIds: ['b1', 'b2'] }
-    })
-    expect(listRootItems).toHaveBeenCalledWith('b2')
-    expect(listRootItems).not.toHaveBeenCalledWith('b1')
-  })
-
-  it('omits the misleading documentCount from kb_list output, exposing only itemCount', async () => {
-    // base.documentCount is the configured retrieval top-K (search results to return), not a count of
-    // stored documents — it is usually null. Exposing it made the agent report "0 documents" for a
-    // populated base. itemCount (root items) is the real count the agent should see.
-    listBasesForDiscovery.mockReturnValue({
-      items: [{ id: 'b1', name: 'Recipes', groupId: 'g1', status: 'completed', documentCount: 5 }],
-      total: 1
-    })
-    listRootItems.mockReturnValue([
-      { type: 'note', status: 'completed', data: { content: 'Soup' } },
-      { type: 'note', status: 'completed', data: { content: 'Stew' } }
-    ])
-
-    const json = JSON.parse(textOf(await callCherryTool('kb_list', {})))
-
-    expect(json.items[0]).not.toHaveProperty('documentCount')
-    expect(json.items[0].itemCount).toBe(2)
-  })
-
-  it('returns a fixed note (not a raw error) when listing the knowledge bases fails', async () => {
-    listBasesForDiscovery.mockImplementation(() => {
-      throw new Error('sqlite gone')
-    })
-
-    const result = await callCherryTool('kb_list', {})
-
-    // Infra failure → fixed note, not 'Error: sqlite gone' leaked through the MCP catch-all.
-    expect(result.isError).toBeFalsy()
-    expect(textOf(result)).toContain('Listing the knowledge bases failed')
-    expect(textOf(result)).not.toContain('sqlite gone')
   })
 
   it('rejects invalid report_artifacts declarations', async () => {
@@ -875,7 +461,7 @@ describe('cherry-tools builtin tools', () => {
     getPreference.mockReturnValue('openai::dall-e-3')
     getImageGenerationSupport.mockReturnValue(support)
 
-    const tool = (await listCherryTools(['kb-1'])).find(({ name }) => name === 'generate_image')!
+    const tool = (await listCherryTools()).find(({ name }) => name === 'generate_image')!
     const schema = tool.inputSchema as {
       properties: Record<string, { enum?: string[]; maximum?: number }>
     }
@@ -940,7 +526,7 @@ describe('cherry-tools builtin tools', () => {
   it('honors a painting model configured after the session started', async () => {
     // One connection: the factory's once-per-connection tool decisions must not pin the model.
     getPreference.mockReturnValue(null)
-    const client = await connectCherryTools(undefined, 'generate_image')
+    const client = await connectCherryTools('generate_image')
 
     const before = (await client.callTool({ name: 'generate_image', arguments: { prompt: 'a cat' } })) as Result
     expect(textOf(before)).toContain('No painting model is configured')
@@ -964,7 +550,7 @@ describe('cherry-tools builtin tools', () => {
     } satisfies ImageGenerationSupport
     getPreference.mockReturnValue('dashscope::qwen-image-edit')
     getImageGenerationSupport.mockReturnValue(editOnly)
-    const client = await connectCherryTools(undefined, 'generate_image')
+    const client = await connectCherryTools('generate_image')
 
     // The schema is registered once for the edit-only model, so it must not require `image_ids`.
     const tool = (await client.listTools()).tools.find(({ name }) => name === 'generate_image')!
@@ -1132,8 +718,7 @@ describe('createCherryToolsServer tool registration', () => {
       {}
     ],
     ['builtin.image-generation', 'generate_image', ['generate_image'], { prompt: 'cat' }],
-    ['builtin.web-search', 'web_search', ['web_search', 'web_fetch'], { query: 'cats' }],
-    ['builtin.knowledge', 'kb_list', ['kb_list', 'kb_read', 'kb_search', 'kb_manage'], {}]
+    ['builtin.web-search', 'web_search', ['web_search', 'web_fetch'], { query: 'cats' }]
   ] as const)('withdraws only %s and rejects calls from existing connections', async (id, target, tools, args) => {
     const disabled: string[] = []
     mockBuiltinPlugins(disabled)
@@ -1161,7 +746,6 @@ describe('createCherryToolsServer tool registration', () => {
     mockBuiltinPlugins()
     try {
       const active = await connectDomainClient('cron')
-      const kb = await connectDomainClient('kb_read')
       expect(active.getInstructions()).toContain('Use cron only when the user asks for scheduled or recurring work')
       expect((await active.listTools()).tools.some((tool) => tool.name === 'cron')).toBe(true)
       mockBuiltinPlugins(['builtin.schedules'])
@@ -1172,43 +756,17 @@ describe('createCherryToolsServer tool registration', () => {
       })
       const disabled = await connectDomainClient('cron')
       expect((await disabled.listTools()).tools.map((tool) => tool.name)).not.toContain('cron')
-      expect((await kb.listTools()).tools.map((tool) => tool.name)).toContain('kb_read')
     } finally {
       getPreference.mockReset()
     }
   })
 
   it('advertises cron timeout_minutes as a concrete number for Gemini-compatible runtimes', async () => {
-    const cron = (await listCherryTools(['kb-1'])).find(({ name }) => name === 'cron')!
+    const cron = (await listCherryTools()).find(({ name }) => name === 'cron')!
     const properties = cron.inputSchema.properties as Record<string, Record<string, unknown>>
 
     expect(properties.timeout_minutes).toMatchObject({ type: 'number' })
     expect(properties.timeout_minutes).not.toHaveProperty('anyOf')
   })
 
-  it('rejects a previously bound base after the live scope narrows', async () => {
-    let knowledgeBaseIds = [...KB_SCOPE]
-    const client = await connectCherryTools(() => ({ allKnowledgeBases: false, baseIds: knowledgeBaseIds }))
-    const request = { name: 'kb_read', arguments: { baseId: 'b2', conceptId: 'docs/intro.md' } }
-    kbReadConcept.mockResolvedValue({
-      conceptId: 'docs/intro.md',
-      title: 'intro.md',
-      itemType: 'file',
-      totalChars: 11,
-      charStart: 0,
-      charEnd: 11,
-      content: 'hello world',
-      truncated: false
-    })
-
-    await client.callTool(request)
-    expect(kbReadConcept).toHaveBeenCalledTimes(1)
-
-    knowledgeBaseIds = ['b1']
-    kbReadConcept.mockClear()
-    const result = (await client.callTool(request)) as Result
-
-    expect(textOf(result)).toContain('not available')
-    expect(kbReadConcept).not.toHaveBeenCalled()
-  })
 })

@@ -9,7 +9,7 @@ import { application } from '@application'
  * Read-only by contract — this must never start the listener.
  */
 export function gatewayCredentialsFingerprint(): string {
-  return `internal-gateway:${application.get('ApiGatewayService').getInternalGatewayOrigin() ?? 'stopped'}`
+  return `internal-gateway:${(application as any).get('ApiGatewayService' as any).getInternalGatewayOrigin() ?? 'stopped'}`
 }
 
 /** Internal gateway route for an Agent session; starts the loopback listener on first use. */
@@ -18,7 +18,7 @@ export async function resolveApiGatewayRuntime(sessionId: string): Promise<{
   apiKey: string
   usageHeaders: Record<string, string>
 }> {
-  const apiGatewayService = application.get('ApiGatewayService')
+  const apiGatewayService = (application as any).get('ApiGatewayService' as any)
   const { baseUrl, apiKey } = await apiGatewayService.ensureInternalGateway(sessionId)
   return { baseUrl, apiKey, usageHeaders: apiGatewayService.getAgentSessionUsageHeaders(sessionId) }
 }

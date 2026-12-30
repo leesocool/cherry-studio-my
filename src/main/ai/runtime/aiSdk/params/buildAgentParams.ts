@@ -4,28 +4,23 @@ import { isPlainObject, omit } from 'es-toolkit'
 
 import { application } from '@application'
 import { type AiPlugin, definePlugin } from '@cherrystudio/ai-core'
-import { assistantDataService } from '@data/services/AssistantService'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
-import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
 import { resolveRequestedMaxOutputTokens } from '@main/ai/contextBuild/resolveOutputReservation'
 import { buildMcpInstructionsContext } from '@main/ai/mcp/serverInstructions'
 import { collectMcpToolResources } from '@main/ai/messages/mcpToolResources'
 import { bindChatApprovals } from '@main/ai/toolApproval/chatGate'
 import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
-import type { AutomationRun } from '@main/services/automation'
-import { knowledgeMcp } from '@main/services/plugins/builtin/knowledge/plugin'
 import {
-  browserPlugin,
-  isAutomationSurfaceEnabled,
+
+  
   isPluginToolEnabled,
   citableToolNames,
-  computerUsePlugin,
-  genUiPlugin,
+
+  
   isBuiltinEnabled,
   imagePlugin,
-  webPlugin,
-  knowledgePlugin
+  webPlugin
 } from '@main/services/plugins/builtinAgentPlugins'
 import { getProviderById, getProviderForCapability, isPermanentWebSearchConfigError } from '@main/services/webSearch'
 import { mergeHeaders } from '@main/utils/http'
@@ -80,7 +75,6 @@ import { registry, ToolRegistry } from '../../../tools/adapters/aiSdk/registry'
 import { createAiRepair } from '../../../tools/adapters/aiSdk/repair'
 import type { ToolEntry } from '../../../tools/adapters/aiSdk/types'
 import { GEN_UI_TOOL_NAME } from '../../../tools/genUi'
-import { resolveConfiguredPaintingModel } from '../../../tools/painting'
 import type { AiChatRequest, AppProviderId, CallOverrides } from '../../../types'
 import {
   adjustMaxOutputTokensForReasoning,
@@ -222,7 +216,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
           endpointType: resolvedEndpoint.endpointType,
           hasFunctionToolSignals: toolSignals
             ? toolSignals.browserEnabled === true ||
-              toolSignals.computerUseEnabled === true ||
               toolSignals.genUiEnabled ||
               toolSignals.mcpToolIds.size > 0 ||
               // Same `applies` gate the mcp_resource_* tools use, so a resource-only assistant is not
@@ -345,42 +338,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     runtimeProviderId
   })
 
-  let automationRun: Promise<AutomationRun> | undefined
-  const automationAbort = new AbortController()
-  let automationFinished = false
-  const getAutomationRun =
-    assistant && request.conversation.topicId && (toolSignals?.browserEnabled || toolSignals?.computerUseEnabled)
-      ? () => {
-          if (automationFinished) throw new Error('Automation request has finished')
-          const topicId = request.conversation.topicId!
-          automationRun ??= application.get('AutomationReplService').acquireRun(
-            {
-              kind: 'topic',
-              sessionId: topicId,
-              ownerId: assistant.id,
-              label: `${assistant.name} · ${topicId.slice(0, 8)}`
-            },
-            request.messageId ?? crypto.randomUUID(),
-            () => {
-              if (topicService.getById(topicId).assistantId !== assistant.id)
-                throw new Error('Conversation owner changed')
-              const settings = assistantDataService.getById(assistant.id).settings
-              return {
-                traceOperation: (runId, attributes) =>
-                  application.get('AiStreamManager').recordComputerOperation(topicId, runId, attributes),
-                computerApproval: { bypass: false, windowId: request.interactionWindowId },
-                browser:
-                  toolSignals?.browserEnabled === true &&
-                  settings.enableBrowser !== false &&
-                  isPluginToolEnabled(browserPlugin, 'js'),
-                computer: toolSignals?.computerUseEnabled === true && isPluginToolEnabled(computerUsePlugin, 'js')
-              }
-            },
-            signal ? AbortSignal.any([signal, automationAbort.signal]) : automationAbort.signal
-          )
-          return automationRun
-        }
-      : undefined
   const requestContext: RequestContext = {
     requestId: request.messageId ?? crypto.randomUUID(),
     topicId: request.conversation.topicId,
@@ -388,7 +345,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     model: request.uniqueModelId ?? createUniqueModelId(provider.id, model.id),
     assistant,
     abortSignal: signal,
-    automationRun: getAutomationRun,
     fileAttachments,
     knowledgeBaseIds,
     // fs_read's exact allow-list: blobs referenced by the conversation, plus
@@ -484,22 +440,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
   }
 
   const hookParts = [...contributions.hookParts]
-  if (getAutomationRun) {
-    const finish = async () => {
-      automationFinished = true
-      automationAbort.abort(new Error('Automation request has finished'))
-      const run = await automationRun?.catch(() => undefined)
-      await run?.finish()
-    }
-    hookParts.push({
-      onFinish: finish,
-      onAbort: finish,
-      onError: async () => {
-        await finish()
-        return 'abort' as const
-      }
-    })
-  }
 
   return {
     sdkConfig,
@@ -629,7 +569,6 @@ async function resolveRequestToolSignals(
   mcpResourceServerIds: ReadonlySet<string>
   hasAnyKnowledgeBase: boolean
   browserEnabled?: boolean
-  computerUseEnabled?: boolean
   genUiEnabled: boolean
 }> {
   let mcpIdList = request.mcpToolIds
@@ -639,25 +578,9 @@ async function resolveRequestToolSignals(
   return {
     mcpToolIds: new Set(mcpIdList ?? []),
     mcpResourceServerIds: new Set(resolveMcpResourceServers(assistant).map((server) => server.id)),
-    browserEnabled: Boolean(
-      request.conversation.topicId &&
-      assistant &&
-      assistant.settings.enableBrowser !== false &&
-      isAutomationSurfaceEnabled(browserPlugin)
-    ),
-    computerUseEnabled: Boolean(
-      request.conversation.topicId &&
-      assistant &&
-      request.contextOwner !== 'caller' &&
-      isAutomationSurfaceEnabled(computerUsePlugin)
-    ),
-    // Conversations only: a caller without a topic has no message list to draw the UI in, and a
-    // one-shot window cannot send the message a Button fills in.
-    genUiEnabled: Boolean(
-      request.conversation.topicId && !request.oneShot && assistant && isPluginToolEnabled(genUiPlugin, 'render_ui')
-    ),
-    hasAnyKnowledgeBase:
-      knowledgeMcp.tools.some((name) => isPluginToolEnabled(knowledgePlugin, name)) && resolveHasAnyKnowledgeBase()
+    browserEnabled: false,
+    genUiEnabled: false,
+    hasAnyKnowledgeBase: false
   }
 }
 
@@ -684,7 +607,7 @@ export async function resolveTools(
   mcpResourceServerIds: ReadonlySet<string>
   mcpServerIds: ReadonlySet<string>
 }> {
-  const { mcpToolIds, mcpResourceServerIds, hasAnyKnowledgeBase, browserEnabled, computerUseEnabled, genUiEnabled } =
+  const { mcpToolIds, mcpResourceServerIds, hasAnyKnowledgeBase, browserEnabled, genUiEnabled } =
     signals ?? (await resolveRequestToolSignals(request, assistant))
   if (mcpToolIds.size) {
     // Reconcile selected tool ids against every active server's cache-only catalog,
@@ -692,14 +615,11 @@ export async function resolveTools(
     await syncMcpToolsToRegistry(undefined, { selectedToolIds: mcpToolIds })
   }
 
-  const paintingModel = isPluginToolEnabled(imagePlugin, 'generate_image')
-    ? resolveConfiguredPaintingModel()
-    : undefined
+  const paintingModel = undefined
   const selected = registry.selectActive({
     assistant,
     paintingModel: paintingModel ?? undefined,
     browserEnabled,
-    computerUseEnabled,
     genUiEnabled,
     mcpToolIds,
     mcpResourceServerIds,
@@ -811,12 +731,7 @@ async function resolveRequestWebToolRoutes(
  * themselves steer gracefully when a lookup fails), so an error is treated as "present".
  */
 function resolveHasAnyKnowledgeBase(): boolean {
-  try {
-    return application.get('KnowledgeService').hasAnyBase()
-  } catch (error) {
-    logger.warn('Failed to check for knowledge bases during tool resolution; treating as present', { error })
-    return true
-  }
+  return false
 }
 
 /**

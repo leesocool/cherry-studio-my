@@ -285,7 +285,7 @@ describe('ShortcutSettings shortcut recorder', () => {
     render(
       <CommandSharedPreferencesContext
         value={{
-          shortcutPreferences: { 'screenshot.capture': { binding: ['F8'], enabled: true } },
+          shortcutPreferences: { 'selection.toggle': { binding: ['F8'], enabled: true } },
           menuPresentationMode: undefined
         }}>
         <ShortcutSettings />

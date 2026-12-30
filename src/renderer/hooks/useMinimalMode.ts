@@ -1,6 +1,4 @@
 import { createContext, type ReactNode, use, useLayoutEffect, useState } from 'react'
-
-import { usePreference } from '@data/hooks/usePreference'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import { isSettingsPath, type SettingsPath } from '@shared/data/types/settingsPath'
 
@@ -19,8 +17,7 @@ export const MinimalModeContext = createContext<MinimalModeContextValue | null>(
 
 /** The main window and popup hosts outside its tab tree read the same preference. */
 export function useMinimalModePreference() {
-  const [mode] = usePreference('ui.mode')
-  return mode === 'minimal'
+  return false
 }
 
 /** Window chrome and settings are independent of which tab owns the conversation. */

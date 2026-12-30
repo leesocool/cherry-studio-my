@@ -28,7 +28,7 @@ import {
   imagePlugin,
   isAppToolEnabled,
   isBuiltinEnabled,
-  knowledgePlugin,
+  
   schedulesPlugin,
   webPlugin,
   workspacePlugin
@@ -36,7 +36,6 @@ import {
 import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
 import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole, isProtectedBuiltinAgentRole } from '@shared/ai/builtinAgent'
 import { AGENT_CREATE_TOOL_NAME, ASSISTANT_CREATE_TOOL_NAME, CONFIG_UPDATE_TOOL_NAME } from '@shared/ai/builtinTools'
-import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import { CHERRY_MCP_SERVER } from '@shared/ai/tools/cherryToolIdentity'
 import { AGENT_TYPES, type AgentEntity, type AgentType } from '@shared/data/api/schemas/agents'
 
@@ -205,8 +204,9 @@ export function resolveAgentMcpToolExposure(
         case CHERRY_MCP_SERVER.GEN_UI:
           return genUiEnabled && access !== undefined
         case CHERRY_MCP_SERVER.AUTOMATION:
-          return openEnvironment && access !== undefined
+          return false
         case CHERRY_MCP_SERVER.KNOWLEDGE:
+          return false
         case CHERRY_MCP_SERVER.SCHEDULES:
         case CHERRY_MCP_SERVER.WEB_SEARCH:
         case CHERRY_MCP_SERVER.IMAGE_GENERATION:
@@ -234,7 +234,7 @@ export function resolveAutomationAccess(
   const local = !options.channelLinked && resolveAgentCapabilities(agent).environment === 'open'
   return {
     browser: local && options.browserEnabled === true && !agent.disabledTools?.includes(BROWSER_TOOL_GROUP),
-    computer: local && options.computerUseEnabled === true && !agent.disabledTools?.includes(COMPUTER_USE_TOOL_GROUP)
+    computer: false
   }
 }
 
@@ -257,7 +257,7 @@ export function resolveMountedMcpServers(
 ): ReadonlySet<string> {
   const mounted = new Set<string>([CHERRY_MCP_SERVER.EXTENSIONS])
   if (isBuiltinEnabled(workspacePlugin.id)) mounted.add(CHERRY_MCP_SERVER.WORKSPACE)
-  if (hasKnowledgeAccess && isBuiltinEnabled(knowledgePlugin.id)) mounted.add(CHERRY_MCP_SERVER.KNOWLEDGE)
+  void hasKnowledgeAccess // knowledge removed in Lite
   if (isBuiltinEnabled(schedulesPlugin.id)) mounted.add(CHERRY_MCP_SERVER.SCHEDULES)
   if (isBuiltinEnabled(filesPlugin.id)) mounted.add(CHERRY_MCP_SERVER.FILES)
   if (isBuiltinEnabled(webPlugin.id)) mounted.add(CHERRY_MCP_SERVER.WEB_SEARCH)
@@ -269,7 +269,7 @@ export function resolveMountedMcpServers(
   if (capabilities.environment === 'open') {
     if (!channelLinked && REDACTION_TOOL_NAMES.some(isAppToolEnabled)) mounted.add(CHERRY_MCP_SERVER.APP)
     const automation = resolveAutomationAccess(agent, { channelLinked, browserEnabled, computerUseEnabled })
-    if (automation.browser || automation.computer) mounted.add(CHERRY_MCP_SERVER.AUTOMATION)
+    void automation // automation REPL removed in Lite
   }
   const host = resolveHostTools(agent, { channelLinked })
   if (host && isBuiltinEnabled(appPlugin.id)) {

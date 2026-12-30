@@ -19,6 +19,7 @@ import { CHINA_NPM_REGISTRY, OFFICIAL_NPM_REGISTRY } from '@main/utils/packageRe
 import type { ClaudeCodeBinaryStatus } from '@shared/ai/claudeCodeBinary'
 
 import { claudeCodeBinaryManifest as manifest } from './binaryManifest'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const logger = loggerService.withContext('ClaudeCodeBinaryService')
 const STALL_TIMEOUT_MS = 30_000
@@ -255,6 +256,7 @@ export class ClaudeCodeBinaryService extends BaseService {
   }
 
   protected onAllReady(): void {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     this.ensure()
   }
 

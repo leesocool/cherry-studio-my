@@ -156,19 +156,10 @@ describe('EntitySearchService', () => {
               agentId: '22222222-2222-4222-8222-222222222222'
             }
           })
-        ],
-        [
-          expect.objectContaining({
-            type: 'knowledge-base',
-            id: '55555555-5555-4555-8555-555555555555',
-            title: 'Needle Knowledge',
-            target: {
-              knowledgeBaseId: '55555555-5555-4555-8555-555555555555'
-            }
-          })
         ]
       ])
     )
+    expect(result.groups.find((group) => group.type === 'knowledge-base')?.items).toEqual([])
   })
 
   it('honors type filters and limitPerType', async () => {

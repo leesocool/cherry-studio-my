@@ -9,14 +9,10 @@ export enum WindowType {
   Main = 'main',
   DatabaseUpgrade = 'databaseUpgrade',
   Print = 'print',
-  QuickAssistant = 'quickAssistant',
   SubWindow = 'subWindow',
   SelectionToolbar = 'selectionToolbar',
   SelectionAction = 'selectionAction',
-  SelectionAgent = 'selectionAgent',
-  SelectionCapsule = 'selectionCapsule',
-  McpBrowser = 'mcpBrowser',
-  Screenshot = 'screenshot'
+  McpBrowser = 'mcpBrowser'
 }
 
 /** Window lifecycle mode — determines how WindowManager handles creation, reuse, and destruction */

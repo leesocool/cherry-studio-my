@@ -17,7 +17,6 @@ vi.mock('@data/PreferenceService', async () => {
 const {
   windowServiceMock,
   openSettingsInMainWindowMock,
-  quickAssistantServiceMock,
   selectionServiceMock,
   windowManagerMock,
   handleZoomFactorMock,
@@ -27,9 +26,6 @@ const {
     toggleMainWindow: vi.fn()
   },
   openSettingsInMainWindowMock: vi.fn(),
-  quickAssistantServiceMock: {
-    toggleQuickAssistant: vi.fn()
-  },
   selectionServiceMock: {
     toggleEnabled: vi.fn(),
     processSelectTextByShortcut: vi.fn()
@@ -46,7 +42,6 @@ vi.mock('@application', async () => {
   const { mockApplicationFactory } = await import('@test-mocks/main/application')
   return mockApplicationFactory({
     MainWindowService: windowServiceMock,
-    QuickAssistantService: quickAssistantServiceMock,
     SelectionService: selectionServiceMock,
     WindowManager: windowManagerMock
   } as any)
@@ -92,12 +87,12 @@ describe('CommandService', () => {
   })
 
   it('blocks commands when enablement is not satisfied', () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.quick_assistant.enabled', false)
+    MockMainPreferenceServiceUtils.setPreferenceValue('feature.selection.enabled', false)
 
-    expect(service.canExecute('quick_assistant.toggle')).toBe(false)
-    service.execute('quick_assistant.toggle')
+    expect(service.canExecute('selection.toggle')).toBe(false)
+    service.execute('selection.toggle')
 
-    expect(quickAssistantServiceMock.toggleQuickAssistant).not.toHaveBeenCalled()
+    expect(selectionServiceMock.toggleEnabled).not.toHaveBeenCalled()
   })
 
   it('executes enabled feature commands', () => {
@@ -117,17 +112,6 @@ describe('CommandService', () => {
     service.execute('app.settings.open')
 
     expect(openSettingsInMainWindowMock).toHaveBeenLastCalledWith('/settings')
-  })
-
-  it('gates screenshot.capture on the feature preference through the command context', () => {
-    // The built-in handler lands with the overlay service; the gate under test is the context key.
-    service.registerHandler('screenshot.capture', vi.fn())
-
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.screenshot.enabled', true)
-    expect(service.canExecute('screenshot.capture')).toBe(true)
-
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.screenshot.enabled', false)
-    expect(service.canExecute('screenshot.capture')).toBe(false)
   })
 
   it('passes the target window to zoom commands', () => {
@@ -180,14 +164,14 @@ describe('CommandService', () => {
     })
 
     it('does not execute disabled commands and reports them as not handled', () => {
-      MockMainPreferenceServiceUtils.setPreferenceValue('feature.quick_assistant.enabled', false)
+      MockMainPreferenceServiceUtils.setPreferenceValue('feature.selection.enabled', false)
       void service.showNativePopupMenu(null, {}, undefined)
       const executeCommand = showNativePopupMenuMock.mock.calls.at(-1)?.[3] as (command: any, window?: any) => boolean
 
-      const executed = executeCommand('quick_assistant.toggle')
+      const executed = executeCommand('selection.toggle')
 
       expect(executed).toBe(false)
-      expect(quickAssistantServiceMock.toggleQuickAssistant).not.toHaveBeenCalled()
+      expect(selectionServiceMock.toggleEnabled).not.toHaveBeenCalled()
     })
   })
 })

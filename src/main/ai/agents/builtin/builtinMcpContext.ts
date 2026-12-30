@@ -4,7 +4,6 @@ import {
   allowsMcpTool,
   browserPlugin,
   builtinAgentPlugins,
-  computerUsePlugin,
   genUiPlugin,
   isAutomationSurfaceEnabled,
   isBuiltinEnabled
@@ -43,7 +42,7 @@ export function builtinMcpContext(
   const options = {
     channelLinked,
     browserEnabled: isAutomationSurfaceEnabled(browserPlugin),
-    computerUseEnabled: isAutomationSurfaceEnabled(computerUsePlugin),
+    computerUseEnabled: false,
     hasKnowledgeAccess,
     genUiEnabled
   }

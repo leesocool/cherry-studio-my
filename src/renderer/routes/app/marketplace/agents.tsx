@@ -1,14 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { ResourceCatalogView } from '@renderer/components/resourceCatalog/catalog'
-import { openRoute } from '@renderer/services/mainWindowNavigation'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/marketplace/agents')({
-  component: AgentsPage
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
+  }
 })
-
-function AgentsPage() {
-  return (
-    <ResourceCatalogView resourceType="agent" onOpenAgentChat={(agentId) => openRoute('/app/agents', { agentId })} />
-  )
-}

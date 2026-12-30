@@ -484,8 +484,7 @@ export class PluginManagerService extends BaseService {
       await this.mountBuiltin(mod)
     }
     const installed = pluginInstallationService.listAll()
-    if (installed.some((row) => row.source === 'official' && row.installState === 'installed-enabled'))
-      await this.official?.refresh().catch(() => logger.warn('Official catalog refresh unavailable'))
+
     for (const row of installed) {
       if (row.source === 'official' && this.activation) {
         await this.getPluginLock(row.id).runExclusive(async () => {

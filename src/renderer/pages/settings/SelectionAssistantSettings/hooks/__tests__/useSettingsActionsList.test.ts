@@ -6,6 +6,14 @@ import type { SelectionAction } from '@shared/types/selection'
 
 import { ACTIONS_DIVIDER, type ActionRow, actionItemsFromRows, useActionItems } from '../useSettingsActionsList'
 
+vi.mock('@renderer/services/popup', () => ({
+  popup: { confirm: vi.fn(async () => true) }
+}))
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key })
+}))
+
 const action = (id: string, enabled: boolean): SelectionAction => ({
   id,
   name: id,
@@ -92,5 +100,17 @@ describe('useActionItems handleReorderRows', () => {
     const setActionItems = dropFirstBelowDivider([action('a', true), action('b', false)])
 
     expect(setActionItems).not.toHaveBeenCalled()
+  })
+
+  it('resets to non-agent default actions plus disabled custom actions', async () => {
+    const setActionItems = vi.fn<(items: SelectionActionItem[]) => void>()
+    const items = [action('user-custom', true)]
+    const { result } = renderHook(() => useActionItems(items, setActionItems))
+
+    await result.current.handleReset()
+
+    const saved = setActionItems.mock.calls[0][0]
+    expect(saved.some((item) => item.id === 'ask-agent' || item.runner === 'agent')).toBe(false)
+    expect(saved.at(-1)).toMatchObject({ id: 'user-custom', enabled: false })
   })
 })

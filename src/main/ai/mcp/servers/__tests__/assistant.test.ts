@@ -503,21 +503,6 @@ describe('diagnose mcp_status', () => {
 })
 
 describe('diagnose config', () => {
-  it('reports the quick model used by topic naming', async () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.quick_assistant.model_id', 'openai::gpt-4o-mini')
-
-    const config = JSON.parse(toolResultText(await callTool('diagnose', { action: 'config' }))) as Record<
-      string,
-      unknown
-    >
-
-    expect(config.quickModel).toEqual({
-      id: 'openai::gpt-4o-mini',
-      provider: 'openai',
-      modelId: 'gpt-4o-mini'
-    })
-  })
-
   it('redacts assistant-visible proxy values to origin only', async () => {
     MockMainPreferenceServiceUtils.setPreferenceValue(
       'app.proxy.url',

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { LOCAL_LLM_PROVIDER_ID } from '@shared/data/presets/localLlm'
 
 import { useProviderMeta } from '../hooks/providerSetting/useProviderMeta'
-import { LocalModelSettingsDrawer } from '../LocalModelSettingsDrawer'
 import { modelListClasses } from '../primitives/ProviderSettingsPrimitives'
 import type { ModelWithStatus } from '../types/healthCheck'
 import { EditModelDrawer } from './ModelDrawer'
@@ -115,14 +114,7 @@ const ProviderModelList: React.FC<ProviderModelListProps> = ({
           onContinueApiSetup={showContinueApiSetup ? onContinueApiSetup : undefined}
         />
       </div>
-      {localModel && (
-        <LocalModelSettingsDrawer
-          key={localModel.bundleId}
-          modelId={localModel.bundleId}
-          name={localModel.name}
-          onClose={modelList.editDrawer.onClose}
-        />
-      )}
+
       {!isLocalProvider && (
         <EditModelDrawer
           providerId={providerId}

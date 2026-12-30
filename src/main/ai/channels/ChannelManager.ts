@@ -19,6 +19,7 @@ import { ChannelRegistration } from './ChannelRegistration'
 import { ChannelRuntime, type ChannelRuntimeDesired } from './ChannelRuntime'
 import type { ChannelLogEntry, ChannelStatusEvent } from './types'
 import { formatChannelError } from './utils'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const logger = loggerService.withContext('ChannelManager')
 
@@ -57,6 +58,7 @@ export class ChannelManager extends BaseService {
   }
 
   protected async onReady(): Promise<void> {
+    if (LITE_EDITION.channelsDisabled) return
     this.registerDisposable(application.get('PowerService').onResume(() => this.handleSystemResume()))
     this.registerDisposable(
       application.get('CacheService').subscribeSharedChange('network.online', (online, previous) => {
@@ -85,6 +87,7 @@ export class ChannelManager extends BaseService {
   }
 
   async start(): Promise<void> {
+    if (LITE_EDITION.channelsDisabled) return
     if (application.getExisting('VaultService')?.canAccessSecrets === false) return
     this.acceptingConnections = true
     let channels: ReturnType<typeof channelService.listChannels>

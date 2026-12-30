@@ -262,6 +262,7 @@ import {
 } from './sessionHistory'
 import { previewSessionTransition, resolveTargetAgentRuntime, resolveTurnHandover } from './sessionTransition'
 import { isLiveRuntimeKind } from './threadOwnership'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const logger = loggerService.withContext('AgentSessionRuntimeService')
 const MAX_SAME_TARGET_CONNECT_ATTEMPTS = 3
@@ -596,7 +597,6 @@ class AgentSessionRuntimeTerminalListener implements StreamListener {
 @DependsOn([
   'ClaudeCodeProcessManager',
   'ClaudeCodeWarmQueryManager',
-  'AutomationReplService',
   'LocalAgentMcpBridgeService',
   'TerminalService',
   'AgentTaskNotificationService',
@@ -793,6 +793,10 @@ export class AgentSessionRuntimeService extends BaseService {
   private readonly turnBeforeNotified = new WeakSet<AgentSessionRun>()
 
   protected override onAllReady(): Promise<void> {
+    if (LITE_EDITION.agentRuntimeDisabled) {
+      this.startupRecovery.resolve()
+      return Promise.resolve()
+    }
     this.recoveryDue = true
     enqueueToolMediaBackfill()
     return this.resumeRecovery().finally(() => this.startupRecovery.resolve())
@@ -849,6 +853,7 @@ export class AgentSessionRuntimeService extends BaseService {
   }
 
   protected async onInit(): Promise<void> {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     // Populate the AI runtime driver registry at a controlled lifecycle point (WhenReady, before
     // any agent session runs) instead of relying on an import-time side effect.
     registerRuntimeDrivers()

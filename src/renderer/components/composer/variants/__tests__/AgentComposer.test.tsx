@@ -81,10 +81,8 @@ const mocks = vi.hoisted(() => ({
   quotaExhaustion: null as CherryCloudQuotaExhaustion | null,
   exhaustedTargets: new Set<string>(),
   availabilityRevision: 1,
-  screenshotEnabled: false,
   renderAsMarkdown: false,
   promptSuggestionsEnabled: false,
-  screenshotListeners: new Map<string, (payload: any) => void>(),
   draftText: 'hello',
   useRealToolState: false,
   draftTokens: undefined as ComposerSerializedToken[] | undefined,
@@ -341,12 +339,7 @@ vi.mock('@renderer/hooks/tab', async (importOriginal) => ({
 }))
 vi.mock('@renderer/ipc', () => ({
   useIpcOn: (event: string, callback: (payload: any) => void) => {
-    useEffect(() => {
-      mocks.screenshotListeners.set(event, callback)
-      return () => {
-        mocks.screenshotListeners.delete(event)
-      }
-    }, [event, callback])
+    useEffect(() => mocks.ipcOn(event, callback), [event, callback])
   },
   ipcApi: {
     request: (route: string, input: unknown) => {
@@ -774,7 +767,6 @@ vi.mock('@renderer/hooks/useApiGatewayProvider', () => ({ useApiGatewayProvider:
 vi.mock('@renderer/data/hooks/usePreference', () => ({
   usePreference: (key: string) => {
     const values: Record<string, unknown> = {
-      'feature.screenshot.enabled': mocks.screenshotEnabled,
       'app.spell_check.enabled': true,
       'chat.message.font_size': 14,
       'chat.narrow_mode': false,
@@ -954,7 +946,6 @@ describe('AgentComposer', () => {
     mocks.getPhysicalPath.mockReset()
     mocks.getPhysicalPath.mockResolvedValue('/p/fe-1.png')
     mocks.ipcApiRequest.mockReset()
-    mocks.screenshotEnabled = false
     mocks.renderAsMarkdown = false
     followupQueue.reset()
     mocks.ipcApiRequest.mockImplementation(
@@ -1431,44 +1422,6 @@ describe('AgentComposer', () => {
     rerender(composer({ isStreaming: false, resolvedModel: cloudModel }))
     expect(queueHasNotice()).toBe(false)
   })
-  it('receives a screenshot and optional text into the Agent draft without sending', async () => {
-    mocks.screenshotEnabled = true
-    render(
-      <AgentComposer
-        agentId="agent-1"
-        sessionId="session-1"
-        sendMessage={mocks.sendMessage}
-        stop={mocks.stop}
-        isStreaming={false}
-      />
-    )
-    act(() => mocks.surfaceProps?.onTextChange('Agent draft'))
-    expect(mocks.surfaceProps?.rootPanelLeadingItems).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'composer:screenshot' })])
-    )
-    const scopeKey = mocks.ipcApiRequest.mock.calls.findLast(([route]) => route === 'chat.screenshot.target')?.[1]
-      .scopeKey
-    expect(scopeKey).toBeTruthy()
-    const capture = {
-      deliveryId: 'agent-capture',
-      scopeKey,
-      imageUrl: 'cherry-media://image/capture',
-      name: 'capture.png',
-      size: 42,
-      text: 'Explain this'
-    }
-    await act(async () => mocks.screenshotListeners.get('chat.screenshot.attachment')?.(capture))
-    expect(mocks.surfaceProps?.text).toBe('Agent draft\nExplain this')
-    expect(mocks.files).toEqual([expect.objectContaining({ blob: expect.any(Blob), type: 'image' })])
-    expect(mocks.sendMessage).not.toHaveBeenCalled()
-    await act(async () => mocks.screenshotListeners.get('chat.screenshot.attachment')?.(capture))
-    expect(mocks.files).toHaveLength(1)
-    expect(mocks.ipcApiRequest).toHaveBeenCalledWith('chat.screenshot.received', {
-      deliveryId: 'agent-capture',
-      accepted: true
-    })
-  })
-
   it('keeps the composer aligned with a message column a compact window narrows', () => {
     render(
       <ChatSidePaddingProvider sidePaddingPx={12}>

@@ -1,6 +1,6 @@
 import { MockDataApiUtils } from '@test-mocks/renderer/DataApiService'
 import { mockPreferenceService } from '@test-mocks/renderer/PreferenceService'
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SidebarIcon } from '@renderer/components/app/sidebarIcons'
@@ -44,7 +44,6 @@ describe('core sidebar shortcut providers', () => {
     ['core.app', 'phone_remote', 'workspace', '/app/phone-remote'],
     ['core.app', 'archive', 'workspace', '/app/archive'],
     ['core.app', 'code_tools', 'workspace', '/app/local-agents'],
-    ['core.mini-app', 'mini app/one', 'workspace', '/app/mini-app/mini%20app%2Fone'],
     ['core.agent', 'agent/one', 'workspace', '/app/agents?agentId=agent%2Fone'],
     ['core.assistant', 'assistant/one', 'workspace', '/app/chat?assistantId=assistant%2Fone'],
     ['core.knowledge-base', 'base/one', 'workspace', '/app/knowledge?baseId=base%2Fone'],
@@ -288,19 +287,6 @@ describe('core sidebar shortcut providers', () => {
       'code.cli_tools.openai_codex'
     ])
     expect(mocks.dataGet).not.toHaveBeenCalled()
-  })
-
-  it('keeps a configured Mini App image in the full icon slot', async () => {
-    mocks.dataGet.mockResolvedValue([{ appId: 'branded', name: 'Branded', logoSrc: '/brand.png' }])
-    const result = await provider('core.mini-app').resolveMany([
-      createSidebarShortcutTarget('core.mini-app', 'branded')
-    ])
-    const resource = [...result.values()][0]
-    if (!resource) throw new Error('Expected the Mini App shortcut to resolve')
-
-    render(resource.renderIcon({ slotSize: 18, glyphSize: 16 }))
-
-    expect(screen.getByRole('img', { name: 'Branded' })).toHaveStyle({ width: '18px', height: '18px' })
   })
 
   it('batch-resolves only requested topics through one exact-id query', async () => {

@@ -3176,10 +3176,9 @@ describe('PluginManagerService (SQLite integration)', () => {
     expect(installed.runtimeState).not.toBe('active')
   })
 
-  it('shares settings with the automation and Gen UI plugins without granting the other surface', async () => {
+  it('shares settings with the browser and Gen UI plugins', async () => {
     const values = new Map<string, boolean>([
       ['app.browser.agent_control.enabled', false],
-      ['app.computer_use.agent_control.enabled', true],
       ['chat.gen_ui.enabled', false]
     ])
     const listeners = new Map<string, () => void>()
@@ -3203,12 +3202,11 @@ describe('PluginManagerService (SQLite integration)', () => {
     vi.mocked(registerBuiltinPlugins.getBuiltinServerPlugins).mockRestore()
     const modules = registerBuiltinPlugins
       .getBuiltinServerPlugins()
-      .filter((mod) => ['builtin.browser', 'builtin.computer-use', 'builtin.gen-ui'].includes(mod.id))
+      .filter((mod) => ['builtin.browser', 'builtin.gen-ui'].includes(mod.id))
     vi.spyOn(registerBuiltinPlugins, 'getBuiltinServerPlugins').mockReturnValue(modules)
     const addSkill = (folderName: string) =>
       agentGlobalSkillService.insert({ name: folderName, folderName, source: 'builtin', contentHash: 'legacy' })
     const browser = addSkill('cherry-browser')
-    const computer = addSkill('cherry-computer')
     await manager._doInit()
     try {
       expect(await manager.getCatalogItem('builtin.browser')).toMatchObject({
@@ -3216,17 +3214,12 @@ describe('PluginManagerService (SQLite integration)', () => {
         skills: [{ installedSkillId: browser.id }],
         mcpServers: [{ name: 'automation', tools: ['js', 'reset'] }]
       })
-      expect(await manager.getCatalogItem('builtin.computer-use')).toMatchObject({
-        mcpServers: [{ name: 'automation', tools: ['js', 'reset'] }]
-      })
       expect(agentGlobalSkillService.getById(browser.id)?.isGlobalEnabled).toBe(false)
-      expect(agentGlobalSkillService.getById(computer.id)?.isGlobalEnabled).toBe(true)
       await manager.setEnabled('builtin.browser', true)
       expect(set).toHaveBeenCalledWith('app.browser.agent_control.enabled', true)
-      await set('app.computer_use.agent_control.enabled', false)
-      await vi.waitFor(() => expect(registry.getRuntime('builtin.computer-use').runtimeState).toBe('disposed'))
-      expect(agentGlobalSkillService.getById(browser.id)?.isGlobalEnabled).toBe(true)
-      expect(agentGlobalSkillService.getById(computer.id)?.isGlobalEnabled).toBe(false)
+      await set('app.browser.agent_control.enabled', false)
+      await vi.waitFor(() => expect(registry.getRuntime('builtin.browser').runtimeState).toBe('disposed'))
+      expect(agentGlobalSkillService.getById(browser.id)?.isGlobalEnabled).toBe(false)
       await set('chat.gen_ui.enabled', true)
       await vi.waitFor(() => expect(registry.getRuntime('builtin.gen-ui').runtimeState).toBe('active'))
       expect(await manager.getCatalogItem('builtin.gen-ui')).toMatchObject({

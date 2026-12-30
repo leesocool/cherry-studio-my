@@ -89,7 +89,6 @@ import type { WebviewAnnotationSavedPayload } from '@renderer/components/Webview
 import { usePreference } from '@renderer/data/hooks/usePreference'
 import { ProjectionReaderProvider } from '@renderer/hooks/agent/ProjectionReaderProvider'
 import { useAgentChildProjection } from '@renderer/hooks/agent/useAgentChildProjection'
-import { useAgentDesktopControls } from '@renderer/hooks/agent/useAgentDesktopControls'
 import { useAgentSessionBackgroundTasks } from '@renderer/hooks/agent/useAgentSessionBackgroundTasks'
 import { useAgentSessionCompaction } from '@renderer/hooks/agent/useAgentSessionCompaction'
 import { useAgentSessionContextUsage } from '@renderer/hooks/agent/useAgentSessionContextUsage'
@@ -2947,7 +2946,7 @@ export function AgentTaskProgressCapsule() {
 
 const EMPTY_TASK_CONVERSATIONS: readonly TaskConversation[] = []
 
-type DesktopControls = ReturnType<typeof useAgentDesktopControls>
+type DesktopControls = { controls: any[] | undefined; pending: ReadonlySet<string>; stopApp: (row: any) => Promise<void>; failed: boolean }
 const DesktopControlsContext = createContext<{
   rows: NonNullable<DesktopControls['controls']>
   failed: boolean
@@ -2996,7 +2995,7 @@ function AgentDetailsScope({
 }) {
   const meta = useAgentRightPaneMeta()
   const panel = useRightPanelState()
-  const desktopControls = useAgentDesktopControls()
+  const desktopControls: DesktopControls = useMemo(() => ({ controls: [], pending: new Set<string>(), stopApp: async () => {}, failed: false }), [])
   const ownerKey = meta.sessionId && meta.agentId ? `agent:${meta.sessionId}:${meta.agentId}` : undefined
   const rows =
     desktopControls.controls?.filter(

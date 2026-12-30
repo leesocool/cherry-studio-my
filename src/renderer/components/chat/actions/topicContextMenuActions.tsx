@@ -4,7 +4,6 @@ import {
   BrushCleaning,
   Check,
   Copy,
-  Database,
   Edit3,
   ExternalLink,
   FileText,
@@ -335,15 +334,6 @@ const items: ActionDescriptor<TopicActionContext>[] = [
         icon: () => <NotebookPen size={14} />,
         group: 'internal',
         order: 10,
-        surface: 'menu'
-      },
-      {
-        id: 'topic.save-knowledge',
-        commandId: 'topic.save-knowledge',
-        label: ({ t }) => t('chat.save.topic.knowledge.menu_title'),
-        icon: () => <Database size={14} />,
-        group: 'internal',
-        order: 20,
         surface: 'menu'
       },
       {

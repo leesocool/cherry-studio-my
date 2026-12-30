@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { ComputerUseSettings } from '@renderer/pages/settings/ComputerUseSettings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/settings/computer-use')({
-  component: ComputerUseSettings
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
 })

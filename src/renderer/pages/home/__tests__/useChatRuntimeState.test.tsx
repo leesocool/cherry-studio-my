@@ -2,8 +2,7 @@ import { act, render } from '@testing-library/react'
 import { Activity, useMemo } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AutoReadService } from '@renderer/services/voice/AutoReadService'
-import type { ExecutionFinishEvent, ExecutionContentUpdate } from '@renderer/types/message'
+import type { ExecutionFinishEvent } from '@renderer/types/message'
 import type { Topic } from '@renderer/types/topic'
 import type { ActiveExecution } from '@shared/ai/transport'
 import type { CherryUIMessage } from '@shared/data/types/message'
@@ -17,13 +16,9 @@ const mocks = vi.hoisted(() => ({
   activeExecutions: [] as ActiveExecution[],
   overlayExecutions: [] as ActiveExecution[],
   liveAssistants: [] as CherryUIMessage[],
-  overlayOnUpdate: null as ((executionId: string, event: ExecutionContentUpdate) => void) | null,
-  autoReadUpdate: vi.fn(),
   overlayOnFinish: null as ((executionId: string, event: ExecutionFinishEvent) => void) | null,
   sendTurn: vi.fn(),
-  autoReadConsume: vi.fn(async () => ({ status: 'started' })),
-  scrollToBottomOnSend: true,
-  autoReadEnabled: true
+  scrollToBottomOnSend: true
 }))
 
 vi.mock('@logger', () => ({
@@ -42,17 +37,9 @@ vi.mock('@data/hooks/useDataApi', () => ({
 vi.mock('@renderer/data/hooks/usePreference', () => ({
   usePreference: (key: string) => {
     const values: Record<string, boolean> = {
-      'feature.voice.auto_read.enabled': mocks.autoReadEnabled,
       'chat.message.scroll_to_bottom_on_send': mocks.scrollToBottomOnSend
     }
     return [values[key], vi.fn()]
-  }
-}))
-
-vi.mock('@renderer/services/voice', () => ({
-  autoReadService: {
-    update: mocks.autoReadUpdate,
-    consume: mocks.autoReadConsume
   }
 }))
 
@@ -102,11 +89,6 @@ vi.mock('@renderer/hooks/useHistoryReplies', () => ({
   useHistoryReplies: (_view: unknown, expected: ActiveExecution[]) => {
     mocks.overlayExecutions = expected
     return mocks.liveAssistants
-  }
-}))
-vi.mock('@renderer/hooks/useTopicSpeech', () => ({
-  useTopicSpeech: (_topicId: string, _expected: unknown, enabled: boolean, cb: typeof mocks.overlayOnUpdate) => {
-    mocks.overlayOnUpdate = enabled ? cb : null
   }
 }))
 vi.mock('@renderer/hooks/useTopicCompletion', () => ({
@@ -213,51 +195,12 @@ describe('useChatRuntimeState', () => {
     mocks.overlayOnFinish = null
     mocks.sendTurn.mockReset()
     mocks.sendTurn.mockResolvedValue(true)
-    mocks.autoReadUpdate.mockReset()
-    mocks.autoReadConsume.mockClear()
-    mocks.autoReadEnabled = true
     mocks.scrollToBottomOnSend = true
     latestRuntime = null
   })
 
-  it('reads eligible live text before completion through the incremental coordinator', async () => {
-    mocks.autoReadEnabled = true
-    const spoken: string[] = []
-    const coordinator = new AutoReadService({
-      supportsStreaming: async () => true,
-      playback: {
-        start: async (input) => {
-          spoken.push(input.text)
-          return { status: 'started' }
-        },
-        stopAutoRead: async () => true
-      }
-    })
-    mocks.autoReadUpdate.mockImplementation((input) => coordinator.update(input))
-    render(<RuntimeHost topicId="topic-1" activeNodeId="active-assistant" />)
-    await act(async () => {
-      mocks.overlayOnUpdate?.('provider::model', {
-        type: 'snapshot',
-        attemptId: 7,
-        message: {
-          id: 'active-assistant',
-          role: 'assistant',
-          parts: [
-            { type: 'reasoning', text: 'Private.' },
-            { type: 'text', text: 'Live answer. ' }
-          ]
-        }
-      })
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    expect(spoken).toEqual(['Live answer.'])
-    coordinator.cancelScope('topic-1')
-  })
-
   it.each([true, false])('gates scrolling after a successful send with preference %s', async (enabled) => {
     mocks.scrollToBottomOnSend = enabled
-    mocks.autoReadEnabled = !enabled
     const requestAnimationFrame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
       callback(0)
       return 1
@@ -339,19 +282,6 @@ describe('useChatRuntimeState', () => {
     })
     expect(scrollToBottom).toHaveBeenCalledOnce()
     requestAnimationFrame.mockRestore()
-  })
-
-  it('does not infer auto-read from hydrated or rerendered message history', () => {
-    const completed = {
-      id: 'persisted-assistant',
-      role: 'assistant',
-      parts: [{ type: 'text', text: 'already completed' }]
-    } as CherryUIMessage
-    const view = render(<RuntimeHost topicId="topic-1" activeNodeId="persisted-assistant" messages={[completed]} />)
-
-    view.rerender(<RuntimeHost topicId="topic-1" activeNodeId="persisted-assistant" messages={[completed]} />)
-
-    expect(mocks.autoReadConsume).not.toHaveBeenCalled()
   })
 
   it('keeps branch-live state across an <Activity> hide/show and clears it when the topic changes', async () => {
@@ -507,53 +437,5 @@ describe('useChatRuntimeState', () => {
     view.rerender(<RuntimeHost topicId="topic-1" />)
 
     expect(mocks.overlayExecutions).toEqual([])
-  })
-
-  it('forwards only the branch that is active at the real finish event to auto-read', async () => {
-    const activeMessage = {
-      id: 'active-assistant',
-      role: 'assistant',
-      parts: [{ type: 'text', text: 'active answer' }]
-    } as CherryUIMessage
-    const inactiveMessage = {
-      id: 'inactive-assistant',
-      role: 'assistant',
-      parts: [{ type: 'text', text: 'inactive answer' }]
-    } as CherryUIMessage
-    render(<RuntimeHost topicId="topic-1" activeNodeId="active-assistant" />)
-
-    await act(async () => {
-      mocks.overlayOnFinish?.('provider::active', {
-        attemptId: 11,
-        message: activeMessage,
-        isAbort: false,
-        isError: false
-      })
-      mocks.overlayOnFinish?.('provider::inactive', {
-        attemptId: 12,
-        message: inactiveMessage,
-        isAbort: false,
-        isError: false
-      })
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(mocks.autoReadConsume).toHaveBeenNthCalledWith(1, {
-      enabled: true,
-      message: activeMessage,
-      attemptId: 11,
-      isAbort: false,
-      isError: false,
-      eligible: true
-    })
-    expect(mocks.autoReadConsume).toHaveBeenNthCalledWith(2, {
-      enabled: true,
-      message: inactiveMessage,
-      attemptId: 12,
-      isAbort: false,
-      isError: false,
-      eligible: false
-    })
   })
 })

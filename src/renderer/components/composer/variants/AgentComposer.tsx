@@ -1,4 +1,4 @@
-import { LoaderCircle, ScanLine, Settings2, Terminal, ToolCase } from 'lucide-react'
+import { LoaderCircle, Settings2, Terminal, ToolCase } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -179,7 +179,6 @@ import {
   getAgentComposerTokenIds
 } from './agentComposerTokens'
 import { createEditableMessageDraft } from './chat/messageEditingDraft'
-import { ComposerDictationButton } from './shared/ComposerDictationButton'
 import { emptyActions, type ProviderActionHandlers } from './shared/composerProviderActions'
 import { buildComposerQueuedPayload, getComposerHistoryText } from './shared/composerQueuedPayload'
 import { useComposerQuoteInsertion } from './shared/composerQuote'
@@ -192,7 +191,6 @@ import { hasDraftToReplace, useComposerPrefill } from './shared/useComposerPrefi
 import { useComposerSelectionReferenceInsertion } from './shared/useComposerSelectionReferenceInsertion'
 import { useComposerToolbarPinnedTools } from './shared/useComposerToolbarPinnedTools'
 import { useEntityReferenceMentionItems } from './shared/useEntityReferenceMentionSource'
-import { useScreenshotChat } from './shared/useScreenshotChat'
 import { useTemporaryDraft } from './shared/useTemporaryDraft'
 
 const logger = loggerService.withContext('AgentComposer')
@@ -1056,14 +1054,7 @@ const AgentComposerInner = ({
   const consumeFollowupEditRef = useRef<() => void>(() => {})
   const sessionTopicId = buildAgentSessionTopicId(sessionId)
   const layerActive = useComposerLayerActive()
-  const { screenshotEnabled, startScreenshot } = useScreenshotChat({
-    scopeKey: sessionTopicId,
-    editingId: launchOptions?.editing?.messageId,
-    active: layerActive,
-    actionsRef,
-    setFiles,
-    isBlocked: () => directSendInFlightRef.current
-  })
+
   const accessiblePaths = sessionData?.accessiblePaths ?? EMPTY_ACCESSIBLE_PATHS
   const enableResourceMention = accessiblePaths.length > 0
   const userWorkspacePath = workspace?.type === 'user' ? (workingDirectory ?? workspace.path) : undefined
@@ -1763,20 +1754,7 @@ const AgentComposerInner = ({
   const newSessionLabelKey = minimalMode ? 'chat.add.topic.title' : 'agent.session.new'
 
   const rootPanelNewSessionItems = useMemo<QuickPanelListItem[]>(() => {
-    const items: QuickPanelListItem[] = screenshotEnabled
-      ? [
-          {
-            id: 'composer:screenshot',
-            label: t('settings.shortcuts.screenshot_capture'),
-            icon: <ScanLine size={16} />,
-            searchAliases: getQuickPanelSearchAliases(t, 'settings.shortcuts.screenshot_capture', [
-              'screenshot',
-              'capture'
-            ]),
-            action: startScreenshot
-          }
-        ]
-      : []
+    const items: QuickPanelListItem[] = []
     if (!hasNewSessionAction) return items
 
     const label = t(newSessionLabelKey)
@@ -1794,7 +1772,7 @@ const AgentComposerInner = ({
         }
       }
     ]
-  }, [handleCreateEmptySession, hasNewSessionAction, newSessionLabelKey, screenshotEnabled, startScreenshot, t])
+  }, [handleCreateEmptySession, hasNewSessionAction, newSessionLabelKey, t])
 
   const localPermission = useMemo(
     () =>
@@ -2553,18 +2531,7 @@ const AgentComposerInner = ({
     const skillLabel = t('plugins.skills')
     const slashCommandsLabel = t('chat.input.slash_commands.title')
     return [
-      ...(screenshotEnabled
-        ? [
-            {
-              id: 'composer:screenshot',
-              label: t('settings.shortcuts.screenshot_capture'),
-              icon: <ScanLine size={18} />,
-              requiresPanel: false,
-              availableWithoutModel: true,
-              onSelect: startScreenshot
-            }
-          ]
-        : []),
+      
       ...(hasNewSessionAction
         ? [
             {
@@ -2608,8 +2575,6 @@ const AgentComposerInner = ({
     mcpToolbarActive,
     newSessionLabelKey,
     requestCommands,
-    screenshotEnabled,
-    startScreenshot,
     t
   ])
 
@@ -2687,14 +2652,7 @@ const AgentComposerInner = ({
   const hasDraftContent = text.trim().length > 0 || files.length > 0 || selectedSkills.length > 0
   const showMinimalIdleAction = hasDraftContent || isStreaming || Boolean(launchOptions?.editing)
   const renderMinimalPrimaryAction = useCallback<NonNullable<ComposerSurfaceProps['renderPrimaryAction']>>(
-    (defaultAction, inputAdapter) => (
-      <div className="flex min-w-7.5 shrink-0 justify-end">
-        <ComposerDictationButton
-          inputAdapter={inputAdapter}
-          idleAction={showMinimalIdleAction ? defaultAction : undefined}
-        />
-      </div>
-    ),
+    (defaultAction) => <div className="flex min-w-7.5 shrink-0 justify-end">{defaultAction}</div>,
     [showMinimalIdleAction]
   )
 
@@ -2732,7 +2690,6 @@ const AgentComposerInner = ({
           isStreaming={isStreaming}
         />
         <AgentComposerContextUsage model={model} sessionId={sessionId} />
-        {!minimalMode && <ComposerDictationButton inputAdapter={inputAdapter} />}
       </>
     ),
     [

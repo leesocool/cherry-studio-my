@@ -14,8 +14,7 @@ import { createMockPreferenceService } from '@test-mocks/renderer/PreferenceServ
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useDictationEnabled } from '@renderer/hooks/useDictationEnabled'
-import { APPLE_ASR_MODEL_ID } from '@shared/ai/localVoice'
+import { usePreference } from '@data/hooks/usePreference'
 
 // Undo the global mock from renderer.setup.ts — we want the REAL PreferenceService
 vi.unmock('@data/PreferenceService')
@@ -223,12 +222,12 @@ describe('renderer PreferenceService write consistency', () => {
 })
 
 describe('subscription alignment and admission truth', () => {
-  const key = 'feature.voice.recognition.model_id' as const
+  const key = 'app.proxy.bypass_rules' as const
 
   it.each([
     ['off', '', true],
     ['', 'off', false]
-  ] as const)('restores the entry from warm cache %s to main truth %s', async (cached, truth, enabled) => {
+  ] as const)('restores the entry from warm cache %s to main truth %s', async (cached, truth) => {
     const service = await createService()
     await service.set(key, cached)
     get.mockResolvedValue(truth)
@@ -240,13 +239,13 @@ describe('subscription alignment and admission truth', () => {
     )
     const listener = vi.fn()
     const stop = service.subscribeChange(key)(listener)
-    const hook = renderHook(() => useDictationEnabled())
-    expect(hook.result.current).toBe(!enabled)
+    const hook = renderHook(() => usePreference(key))
+    expect(hook.result.current[0]).toBe(cached)
     await act(async () => {
       expect(await service.ensureSubscription(key)).toBe(true)
     })
     expect(service.getCachedValue(key)).toBe(truth)
-    expect(hook.result.current).toBe(enabled)
+    expect(hook.result.current[0]).toBe(truth)
     expect(listener).toHaveBeenCalledOnce()
     await service.ensureSubscription(key)
     expect(get).toHaveBeenCalledOnce()
@@ -301,7 +300,7 @@ describe('subscription alignment and admission truth', () => {
     const service = await createService()
     const ready = service.ensureFreshSubscription(key)
     await vi.waitFor(() => expect(get).toHaveBeenCalledOnce())
-    emitChanged?.(key, APPLE_ASR_MODEL_ID)
+    emitChanged?.(key, 'en-us')
     get.mockResolvedValue('off')
     resolve('')
     expect(await ready).toEqual({ ok: true, value: 'off' })
@@ -429,24 +428,24 @@ describe('subscription alignment and admission truth', () => {
     }
   )
 
-  it('heals a stale Off entry on remount after the alignment read recovers', async () => {
+  it('heals a stale cached entry on remount after the alignment read recovers', async () => {
     const { preferenceService } = await import('../PreferenceService')
     const service = await createService()
-    await service.set(key, 'off')
-    get.mockResolvedValue('off')
+    await service.set(key, 'zh-cn')
+    get.mockResolvedValue('zh-cn')
     await service.ensureSubscription(key)
     get.mockRejectedValue(new Error('read unavailable'))
     vi.spyOn(preferenceService, 'getCachedValue').mockImplementation((k) => service.getCachedValue(k))
     vi.spyOn(preferenceService, 'subscribeChange').mockImplementation(service.subscribeChange)
     vi.spyOn(preferenceService, 'ensureFreshSubscription').mockImplementation((k) => service.ensureFreshSubscription(k))
-    const first = renderHook(() => useDictationEnabled())
+    const first = renderHook(() => usePreference(key))
     await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(2))
-    expect(first.result.current).toBe(false)
+    expect(first.result.current[0]).toBe('zh-cn')
     first.unmount()
-    get.mockResolvedValue('')
-    const second = renderHook(() => useDictationEnabled())
-    await vi.waitFor(() => expect(second.result.current).toBe(true))
-    expect(service.getCachedValue(key)).toBe('')
+    get.mockResolvedValue('en-us')
+    const second = renderHook(() => usePreference(key))
+    await vi.waitFor(() => expect(second.result.current[0]).toBe('en-us'))
+    expect(service.getCachedValue(key)).toBe('en-us')
     expect(subscribe).toHaveBeenCalledOnce()
     second.unmount()
     service.cleanup()

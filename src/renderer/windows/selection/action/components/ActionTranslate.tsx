@@ -24,7 +24,6 @@ import type { CherryMessagePart } from '@shared/data/types/message'
 import type { TranslateLanguage } from '@shared/data/types/translate'
 
 import { getSelectionActionErrorMessage } from '../errorMessage'
-import { ResultReadAloudButton } from './ResultReadAloudButton'
 import { ResultSaveToNotesButton } from './ResultSaveToNotesButton'
 import WindowFooter from './WindowFooter'
 
@@ -44,7 +43,7 @@ const logger = loggerService.withContext('ActionTranslate')
 const logSaveLanguageError = (error: unknown) => logger.warn('Failed to save the translate language', error as Error)
 const TRANSLATION_MESSAGE_ID = 'selection-translation-result'
 const TRANSLATION_TOPIC_ID = 'selection-translation'
-const ActionTranslate: FC<Props> = ({ action, sourceEntityId }) => {
+const ActionTranslate: FC<Props> = ({ action }) => {
   const { t } = useTranslation()
   const selectedText = action.selectedText
 
@@ -465,10 +464,7 @@ const ActionTranslate: FC<Props> = ({ action, sourceEntityId }) => {
       <div className="min-h-3" />
       <WindowFooter loading={isStreaming} onPause={handlePause} onRegenerate={handleRegenerate} content={content}>
         {!isStreaming && !error && content.trim() && (
-          <>
-            <ResultReadAloudButton text={content} sourceEntityId={sourceEntityId} />
-            <ResultSaveToNotesButton selectedText={selectedText} resultText={content} />
-          </>
+          <ResultSaveToNotesButton selectedText={selectedText} resultText={content} />
         )}
       </WindowFooter>
     </>

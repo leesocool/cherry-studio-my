@@ -47,6 +47,7 @@ import {
 } from './agentArchiveWorkspaceJobHandler'
 import { enqueueScopedAutoGc, reclaimPurgedRuntimeSessions, sweepAgentOrphans } from './agentOrphanSweep'
 import { workspaceEnvironmentService } from './WorkspaceEnvironmentService'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const logger = loggerService.withContext('AgentLifecycleService')
 const RETRY_AGENT_SESSION_ARCHIVE = Symbol('retry-agent-session-archive')
@@ -94,6 +95,7 @@ export class AgentLifecycleService extends BaseService {
   private isShuttingDown = false
 
   protected override onInit(): void {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     this.isShuttingDown = false
     this.registerDisposable(initAgentWorkbenchTabGroupsStore())
     this.registerDisposable(
@@ -106,6 +108,7 @@ export class AgentLifecycleService extends BaseService {
   }
 
   protected override onReady(): void {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     application.get('DbService').withWriteTx((tx) => this.reconcileSchedulesTx(tx))
     agentSessionContextService.setReclaimableObserver((targets) => enqueueScopedAutoGc(targets))
   }

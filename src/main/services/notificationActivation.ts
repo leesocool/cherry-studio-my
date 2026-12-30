@@ -1,7 +1,6 @@
 import { application } from '@application'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { agentTaskService } from '@data/services/AgentTaskService'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { notificationRecordService } from '@data/services/NotificationRecordService'
 import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
@@ -64,13 +63,6 @@ export async function activateNotificationTarget(
     openRouteInMainWindow(`/settings/scheduled-tasks/${encodeURIComponent(target.taskId)}${search}`)
   } else if (target.kind === 'settings') {
     openRouteInMainWindow(`/settings/${target.tab}`)
-  } else if (target.kind === 'knowledge') {
-    try {
-      knowledgeBaseService.getById(target.baseId)
-    } catch {
-      throw new Error(t('notification.center.target_unavailable'))
-    }
-    openRouteInMainWindow(`/app/knowledge?baseId=${encodeURIComponent(target.baseId)}`)
   } else if (options.recordId) {
     openNotificationInMainWindow(options.recordId)
   } else if (target.kind === 'release') {

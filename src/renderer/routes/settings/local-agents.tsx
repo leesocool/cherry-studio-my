@@ -1,11 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import * as z from 'zod'
-
-import LocalAgentsPage from '@renderer/pages/localAgents/LocalAgentsPage'
-import { CodeCli } from '@shared/types/codeCli'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/settings/local-agents')({
-  validateSearch: (search) =>
-    z.object({ tool: z.enum(CodeCli).optional().catch(undefined), id: z.string().optional() }).parse(search),
-  component: LocalAgentsPage
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
 })

@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Button, Input, RowFlex, WarnTooltip, HelpTooltip } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
-import AppLogo from '@renderer/assets/images/logo.png'
 import { S3BackupManager } from '@renderer/components/S3BackupManager'
 import { S3BackupModal, useS3BackupModal } from '@renderer/components/S3Modals'
 import {
@@ -19,7 +18,7 @@ import {
 } from '@renderer/components/SettingsPrimitives'
 import { VaultSecretInput } from '@renderer/components/vault/VaultSecretInput'
 import { useBackupSyncState } from '@renderer/hooks/useBackupSyncState'
-import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
+import { ipcApi } from '@renderer/ipc'
 import { useTheme } from '@renderer/hooks/useTheme'
 import { settingsFlatDividerClassName, settingsFlatGroupClassName } from '@renderer/pages/settings/settingsStyles'
 import { cn } from '@renderer/utils/style'
@@ -54,7 +53,6 @@ const S3Settings: FC = () => {
   const { theme } = useTheme()
   const { t, i18n } = useTranslation()
 
-  const { openSmartMiniApp } = useMiniAppPopup()
 
   const s3Sync = useBackupSyncState('s3')
   const retentionSettingsDisabled = !s3Endpoint || !s3AccessKeyId || !s3SecretAccessKey
@@ -71,12 +69,8 @@ const S3Settings: FC = () => {
   }
 
   const handleTitleClick = () => {
-    openSmartMiniApp({
-      appId: 's3-help',
-      name: 'S3 Compatible Storage Help',
-      url: `${i18n.language.startsWith('zh') ? 'https://cherryai.com.cn/docs/zh-cn' : 'https://cherryai.com/docs/en'}/pre-basic/data-settings/s3-compatible/`,
-      logo: AppLogo
-    })
+    const helpUrl = `${i18n.language.startsWith('zh') ? 'https://cherryai.com.cn/docs/zh-cn' : 'https://cherryai.com/docs/en'}/pre-basic/data-settings/s3-compatible/`
+    void ipcApi.request('system.shell.open_external_website', helpUrl)
   }
 
   const onMaxBackupsChange = (value: number) => {

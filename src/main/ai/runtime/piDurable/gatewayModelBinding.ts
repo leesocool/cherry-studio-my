@@ -16,7 +16,8 @@ import {
   type RoutingAttempt
 } from '@main/ai/routing'
 import type { RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
-import { gatewayAddressForUniqueModelId, resolveGatewayModelAddress } from '@main/features/apiGateway/utils/models'
+const gatewayAddressForUniqueModelId = (..._args: unknown[]): string => ''
+const resolveGatewayModelAddress = (..._args: unknown[]): any => undefined
 import { isPiCompatibleModel, mapEndpointToPiApi } from '@shared/ai/piModelCompatibility'
 import { LOCAL_LLM_PROVIDER_ID } from '@shared/data/presets/localLlm'
 import type { ModelSnapshot } from '@shared/data/types/message'
@@ -112,7 +113,7 @@ export async function createPiGatewayModelBinding(
   const { endpointType, preferredEndpoint } = resolvePiModelEndpoint(provider, model)
   const adapterFamily = endpointType ? provider.endpointConfigs?.[endpointType]?.adapterFamily : undefined
   const api = mapEndpointToPiApi(endpointType, adapterFamily) ?? 'openai-completions'
-  const gateway = application.get('ApiGatewayService')
+  const gateway: any = (application as any).get('ApiGatewayService')
   const { nativeProviders, transportFailures } = bindingOptions ?? {}
   const modelId = formatGatewayModelId(provider.id, getRawModelId(model))
   const boundModelUniqueId = model.id

@@ -55,7 +55,6 @@ import {
   supportsLanguageConfig
 } from '../utils/fileProcessingMeta'
 import { FileProcessingApiKeyListPopup } from './FileProcessingApiKeyList'
-import { LocalModelRequirement } from './LocalModelRequirement'
 import { PaddleOcrDeploymentInfo } from './PaddleOcrDeploymentInfo'
 import { PaddleOcrModelSettings } from './PaddleOcrModelSettings'
 import { TesseractLanguagePacks } from './TesseractLanguagePacks'
@@ -462,13 +461,7 @@ export function ProcessorPanel({
 
       {processor.id === 'paddleocr' ? <PaddleOcrDeploymentInfo /> : null}
 
-      {requiredLocalModel === 'embedding' || requiredLocalModel === 'ocr' ? (
-        <LocalModelRequirement
-          task={requiredLocalModel}
-          description={t(getProcessorDescriptionKey(processor.id))}
-          onReady={() => commitPendingDefault(entry)}
-        />
-      ) : null}
+
 
       {processor.id === 'system' ? (
         <>

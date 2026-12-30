@@ -314,7 +314,7 @@ export function createPiBehaviorHost(options: HostOptions): {
           selected.model.maxTokens || VERIFIER_MAX_OUTPUT_TOKENS
         )
         const usage = application
-          .get('ApiGatewayService')
+          .get('ApiGatewayService' as any)
           .captureAgentSessionUsage(input.sessionId, await options.usageSessionId(thread))
         let charBudget = verifierInputCharBudget(selected.model.contextWindow, outputMaxTokens)
         let omitContext = false

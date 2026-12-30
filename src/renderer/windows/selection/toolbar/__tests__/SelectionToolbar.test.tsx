@@ -1,10 +1,7 @@
-import { mockUseQuery, MockUseDataApiUtils } from '@test-mocks/renderer/useDataApi'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AGENTS_DEFAULT_LIMIT, type AgentEntity, type ListAgentsQueryParams } from '@shared/data/api/schemas/agents'
 import type { SelectionActionItem } from '@shared/data/preference/preferenceTypes'
-import { createUniqueModelId } from '@shared/data/types/model'
 
 import SelectionToolbar from '../SelectionToolbar'
 
@@ -40,27 +37,21 @@ vi.mock('@data/hooks/usePreference', () => ({
 
 vi.mock('@logger', () => ({
   loggerService: {
-    withContext: () => ({ error: vi.fn() })
+    withContext: () => ({ error: vi.fn(), warn: vi.fn() })
   }
 }))
 
 vi.mock('@renderer/components/selection/SelectionToolbarView', () => ({
   default: ({
     actionItems,
-    handleAction,
-    unavailableReasons
+    handleAction
   }: {
     actionItems: SelectionActionItem[]
     handleAction: (action: SelectionActionItem) => void
-    unavailableReasons?: Partial<Record<string, string>>
   }) => (
     <div>
       {actionItems.map((action) => (
-        <button
-          key={action.id}
-          type="button"
-          aria-description={unavailableReasons?.[action.id]}
-          onClick={() => handleAction(action)}>
+        <button key={action.id} type="button" onClick={() => handleAction(action)}>
           {action.name}
         </button>
       ))}
@@ -92,27 +83,9 @@ function pushSelection(text: string, isFullscreen = false, programName = '') {
   })
 }
 
-const agentPage = (items: AgentEntity[]) => ({ items, total: items.length, page: 1 })
-const ACTION_ITEMS = mocks.actionItems
-
-/** Answers `/agents` the way the endpoint does: filter by `ids` and `builtinRole`, then take one page. */
-function serveAgents(library: AgentEntity[]) {
-  mockUseQuery.mockImplementation((_path: string, options?: { query?: ListAgentsQueryParams; enabled?: boolean }) => {
-    const { ids, builtinRole, limit = AGENTS_DEFAULT_LIMIT } = options?.query ?? {}
-    const matches = library.filter(
-      (agent) => (!ids || ids.includes(agent.id)) && (!builtinRole || agent.configuration?.builtin_role === builtinRole)
-    )
-    const data = options?.enabled === false ? undefined : agentPage(matches.slice(0, limit))
-    return { data, isLoading: false, isRefreshing: false, refetch: vi.fn(), mutate: vi.fn() }
-  })
-}
-
 describe('SelectionToolbar actions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    MockUseDataApiUtils.resetMocks()
-    MockUseDataApiUtils.mockQueryData('/agents', agentPage([]))
-    mocks.actionItems = ACTION_ITEMS
     mocks.handlers.clear()
     mocks.ipcRequest.mockResolvedValue(true)
   })
@@ -135,6 +108,14 @@ describe('SelectionToolbar actions', () => {
     expect(mocks.ipcRequest).toHaveBeenCalledWith('selection.hide_toolbar')
     expect(mocks.actionItems.find((action) => action.id === 'summary')?.selectedText).toBeUndefined()
     expect(screen.queryByRole('button', { name: 'Disabled' })).not.toBeInTheDocument()
+  })
+
+  it('never renders ask-agent or custom agent-runner actions on the toolbar', () => {
+    render(<SelectionToolbar />)
+
+    expect(screen.queryByRole('button', { name: 'Ask Agent' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Research' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Summary' })).toBeInTheDocument()
   })
 
   it.each([
@@ -165,62 +146,5 @@ describe('SelectionToolbar actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
 
     expect(mocks.ipcRequest).toHaveBeenCalledWith('selection.write_to_clipboard', 'bridge text')
-  })
-
-  it('marks agent actions whose agent cannot run, once agents have loaded', () => {
-    MockUseDataApiUtils.mockQueryResult('/agents', { data: undefined, isLoading: true })
-    const { rerender } = render(<SelectionToolbar />)
-    expect(screen.getByRole('button', { name: 'Ask Agent' })).not.toHaveAttribute('aria-description')
-
-    MockUseDataApiUtils.mockQueryData(
-      '/agents',
-      agentPage([
-        { id: 'cherry', name: 'Cherry', model: null, configuration: { builtin_role: 'assistant' } } as AgentEntity
-      ])
-    )
-    rerender(<SelectionToolbar />)
-
-    expect(screen.getByRole('button', { name: 'Ask Agent' })).toHaveAttribute(
-      'aria-description',
-      'selection.action.agent_issue.no_model'
-    )
-    expect(screen.getByRole('button', { name: 'Research' })).toHaveAttribute(
-      'aria-description',
-      'selection.action.agent_issue.agent_unavailable'
-    )
-    expect(screen.getByRole('button', { name: 'Summary' })).not.toHaveAttribute('aria-description')
-  })
-
-  it('judges bound agents and Cherry Assistant even when they sit past the first page of the library', () => {
-    const library = Array.from(
-      { length: 600 },
-      (_, index) =>
-        ({
-          id: `agent-${index}`,
-          name: `Agent ${index}`,
-          model: createUniqueModelId('openai', 'gpt-5'),
-          modelName: 'GPT-5',
-          configuration: {}
-        }) as AgentEntity
-    )
-    library[599] = {
-      ...library[599],
-      id: 'cherry',
-      model: null,
-      modelName: null,
-      configuration: { builtin_role: 'assistant' }
-    }
-    serveAgents(library)
-    mocks.actionItems = ACTION_ITEMS.map((item) =>
-      item.id === 'user-agent' ? { ...item, agentId: 'agent-550' } : item
-    )
-
-    render(<SelectionToolbar />)
-
-    expect(screen.getByRole('button', { name: 'Research' })).not.toHaveAttribute('aria-description')
-    expect(screen.getByRole('button', { name: 'Ask Agent' })).toHaveAttribute(
-      'aria-description',
-      'selection.action.agent_issue.no_model'
-    )
   })
 })

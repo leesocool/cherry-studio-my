@@ -1,4 +1,4 @@
-import type { RelayEndpoint } from '@cherrystudio/remote-protocol'
+import type { RelayEndpoint } from '@shared/data/remoteContract/relay'
 import type { AgentSessionFollowupQueue } from '@shared/ai/agentSessionFollowups'
 import type { AgentSessionGoal } from '@shared/ai/agentSessionGoal'
 import type { AgentSessionRuntimeControls } from '@shared/ai/agentSessionRuntimeControls'
@@ -13,14 +13,12 @@ import type { JobProgress, JobSnapshot } from '@shared/data/api/schemas/jobs'
 import type { LocalModelStatusSnapshots } from '@shared/data/presets/localModel'
 import type { ChannelStatus } from '@shared/data/types/channel'
 import type { FileProcessingTask } from '@shared/data/types/fileProcessing'
-import type { MiniAppRegion, TransientMiniApp } from '@shared/data/types/miniApp'
 import type { Currency } from '@shared/data/types/model'
 import type { CherryCloudPlanModel } from '@shared/ipc/schemas/cherryCloud'
 import type { AutoBackupEvent, AutoBackupType } from '@shared/types/backup'
 import type { BinaryToolSnapshot } from '@shared/types/binary'
 import type { AbsoluteFilePath } from '@shared/types/file'
 import type { CodeBuddyWebUiStatus, ManagedToolStatusState } from '@shared/types/managedTool'
-import type { SelectionAgentCapsule } from '@shared/types/selection'
 import type { MarketplaceSkillMember, SkillSubscriptionSnapshot } from '@shared/types/skillMarketplace'
 import type { StorageHealth } from '@shared/types/storageMonitor'
 import type { TerminalResourceView } from '@shared/types/terminal'
@@ -199,9 +197,6 @@ export type UseCacheSchema = {
   // Notes page state
   'notes.active_file_path': AbsoluteFilePath | undefined
 
-  // MiniApp management
-  'mini_app.detected_region': MiniAppRegion | null
-  'mini_app.split': { appId: string | null } | null
 
   // Topic management
   'topic.renaming': string[]
@@ -311,9 +306,6 @@ export const DefaultUseCache: UseCacheSchema = {
   'knowledge.recall.search_queries': {},
   'notes.active_file_path': undefined,
 
-  // MiniApp management
-  'mini_app.detected_region': null,
-  'mini_app.split': null,
 
   // Topic management
   'topic.renaming': [],
@@ -413,8 +405,6 @@ export type SharedCacheSchema = {
   'local_model.statuses': LocalModelStatusSnapshots
   // Refresh open model lists after a Provider Registry update.
   'local_model.registry_revision': number
-  // Main-owned capsule stack of collapsed selection agent windows on one display, nearest the corner first.
-  'selection.agent_capsules.${displayId}': SelectionAgentCapsule[]
   'feature.binary.latest_versions': Record<string, string>
   // API key rotation state (cross-window, tracks last used key per provider)
   'web_search.provider.last_used_key.${providerId}': string
@@ -441,10 +431,6 @@ export type SharedCacheSchema = {
   // OpenClaw dashboard embeds the gateway auth token) and must not reach disk.
   // Nothing evicts an entry — that is the point, and it costs a handful of rows per
   // session. Null is the cache miss (see the `jobs.state` precedent above).
-  'mini_app.transient_descriptor.${appId}': TransientMiniApp | null
-  // Apps that want the user's attention, and why (a host-added permission, or an update).
-  // Main-owned runtime state, shared with every renderer window.
-  'mini_app.attention': CacheValueTypes.CacheMiniAppAttention[]
   'channel.status.${channelId}': ChannelStatus | null
   'storage.health': StorageHealth
   'backup.auto_sync.state.${type}': AutoBackupEvent | null
@@ -517,7 +503,6 @@ export const DefaultSharedCache: SharedCacheSchema = {
   'feature.api_gateway.lan_running': false,
   'local_model.statuses': {},
   'local_model.registry_revision': 0,
-  'selection.agent_capsules.${displayId}': [],
   'feature.binary.latest_versions': {},
   'web_search.provider.last_used_key.${providerId}': '',
   'ocr.provider.last_used_key.${providerId}': '',
@@ -526,8 +511,6 @@ export const DefaultSharedCache: SharedCacheSchema = {
   'jobs.state.${jobId}': null,
   'jobs.progress.${jobId}': { progress: 0 },
   'knowledge.item.embedding_progress.${itemId}': null,
-  'mini_app.transient_descriptor.${appId}': null,
-  'mini_app.attention': [],
   'channel.status.${channelId}': null,
   'storage.health': { level: 'ok', freeBytes: 0, totalBytes: 0, checkedAt: 0 },
   'backup.auto_sync.state.${type}': null,

@@ -28,7 +28,6 @@ import { agentService } from '@data/services/AgentService'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { agentTaskConversationService } from '@data/services/AgentTaskConversationService'
 import { jobScheduleService } from '@data/services/JobScheduleService'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { mcpServerService } from '@data/services/McpServerService'
 import { modelService } from '@data/services/ModelService'
 import { pinService } from '@data/services/PinService'
@@ -2000,69 +1999,6 @@ describe('AgentService', () => {
       expect(events).toHaveLength(0)
 
       disposable.dispose()
-    })
-  })
-
-  describe('KnowledgeBaseService.delete() cascade', () => {
-    it('removes bindings and emits the refreshed knowledgeBaseIds for affected agents', async () => {
-      const deletedKbId = '10000000-0000-4000-8000-000000000001'
-      const keptKbId = '10000000-0000-4000-8000-000000000002'
-      await insertKnowledgeBase(deletedKbId)
-      await insertKnowledgeBase(keptKbId)
-      await insertAgent({ id: 'agent_with_kb_1', knowledgeBaseIds: [deletedKbId, keptKbId] })
-      await insertAgent({ id: 'agent_with_kb_2', knowledgeBaseIds: [deletedKbId] })
-      await insertAgent({ id: 'agent_without_deleted_kb', knowledgeBaseIds: [keptKbId] })
-
-      const events: Array<{ agentId: string; knowledgeBaseIds: string[] }> = []
-      const disposable = agentService.onAgentUpdated((event) => {
-        if (event.updates.knowledgeBaseIds !== undefined) {
-          events.push({ agentId: event.agentId, knowledgeBaseIds: event.updates.knowledgeBaseIds })
-        }
-      })
-
-      knowledgeBaseService.delete(deletedKbId)
-
-      expect(agentService.getAgent('agent_with_kb_1')?.knowledgeBaseIds).toEqual([keptKbId])
-      expect(agentService.getAgent('agent_with_kb_2')?.knowledgeBaseIds).toEqual([])
-      expect(agentService.getAgent('agent_without_deleted_kb')?.knowledgeBaseIds).toEqual([keptKbId])
-      expect(events).toHaveLength(2)
-      expect(events.find((event) => event.agentId === 'agent_with_kb_1')?.knowledgeBaseIds).toEqual([keptKbId])
-      expect(events.find((event) => event.agentId === 'agent_with_kb_2')?.knowledgeBaseIds).toEqual([])
-
-      disposable.dispose()
-    })
-
-    it('does not emit an agent update when no agent references the deleted knowledge base', async () => {
-      const unreferencedKbId = '10000000-0000-4000-8000-000000000003'
-      const otherKbId = '10000000-0000-4000-8000-000000000004'
-      await insertKnowledgeBase(unreferencedKbId)
-      await insertKnowledgeBase(otherKbId)
-      await insertAgent({ id: 'agent_other_kb', knowledgeBaseIds: [otherKbId] })
-      const events: string[] = []
-      const disposable = agentService.onAgentUpdated((event) => events.push(event.agentId))
-
-      knowledgeBaseService.delete(unreferencedKbId)
-
-      expect(events).toEqual([])
-      disposable.dispose()
-    })
-
-    it('keeps a committed delete successful when the post-commit agent refresh fails', async () => {
-      const knowledgeBaseId = '10000000-0000-4000-8000-000000000005'
-      await insertKnowledgeBase(knowledgeBaseId)
-      await insertAgent({ id: 'agent_refresh_failure', knowledgeBaseIds: [knowledgeBaseId] })
-      const emitSpy = vi.spyOn(agentService, 'emitAgentUpdatedForIds').mockImplementationOnce(() => {
-        throw new Error('refresh failed')
-      })
-
-      try {
-        expect(() => knowledgeBaseService.delete(knowledgeBaseId)).not.toThrow()
-
-        const rows = await dbh.db.select().from(knowledgeBaseTable).where(eq(knowledgeBaseTable.id, knowledgeBaseId))
-        expect(rows).toHaveLength(0)
-      } finally {
-        emitSpy.mockRestore()
-      }
     })
   })
 

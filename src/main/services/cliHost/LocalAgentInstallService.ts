@@ -56,6 +56,7 @@ import {
 } from './installPolicy'
 import { resolveInstallRecipe, resolveCliInstallRecipe } from './installRecipe'
 import { getBinaryAgentInstallation, ownsNpmExecutable, ownsUvExecutable, uninstallBinaryAgent } from './uninstall'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 import {
   detectHomebrewUpgradeCommand,
   findSiblingNpmPrefix,
@@ -229,11 +230,13 @@ export class LocalAgentInstallService extends BaseService {
   }
 
   protected onReady() {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     // onAllReady runs once per service instance; re-bind preference subscription and schedule across restart().
     if (this.hasReachedAllReady) this.startAutoUpdateLifecycle()
   }
 
   protected onAllReady() {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     this.hasReachedAllReady = true
     this.startAutoUpdateLifecycle()
   }

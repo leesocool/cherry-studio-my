@@ -13,8 +13,7 @@ import {
   Save,
   Split,
   ThumbsUp,
-  Upload,
-  Volume2
+  Upload
 } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
 
@@ -31,7 +30,6 @@ import DeleteIcon from '@renderer/components/icons/DeleteIcon'
 import EditIcon from '@renderer/components/icons/EditIcon'
 import RefreshIcon from '@renderer/components/icons/RefreshIcon'
 import { messageProjectionService } from '@renderer/services/aiTransport'
-import { readMessageAloud } from '@renderer/services/voice'
 import type { MessageExportView } from '@renderer/types/messageExport'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import { removeSpecialCharactersForFileName } from '@renderer/utils/file'
@@ -42,7 +40,6 @@ import {
   type AssistantMessageEditUnavailableReason,
   getAssistantMessageEditUnavailableReason,
   getTranslationFromParts,
-  hasTextParts,
   hasTranslationParts
 } from '@renderer/utils/message/partsHelpers'
 import type { CherryMessagePart } from '@shared/data/types/message'
@@ -308,19 +305,6 @@ const handlers: Record<string, (context: MessageMenuBarActionContext) => void | 
     }
     setCopied(true)
   },
-  'message.readAloud': async ({ message, messageParts }) => {
-    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-
-    await readMessageAloud({
-      messageId: message.id,
-      parts: messageParts,
-      ...(activeElement && {
-        focusOnClose: () => {
-          if (activeElement.isConnected) activeElement.focus()
-        }
-      })
-    })
-  },
   'message.edit': ({ message, startEditingMessage }) => {
     startEditingMessage?.(message.id)
   },
@@ -353,9 +337,6 @@ const handlers: Record<string, (context: MessageMenuBarActionContext) => void | 
   'message.saveFile': async ({ actions, mainTextContent, message }) => {
     const fileName = dayjs(message.createdAt).format('YYYYMMDDHHmm') + '.md'
     await actions.saveTextFile?.(fileName, mainTextContent)
-  },
-  'message.saveKnowledge': async ({ actions, messageForExport }) => {
-    await actions.saveToKnowledge?.(messageForExport)
   },
   'message.exportNotes': async ({ actions, messageForExport }) => {
     await actions.exportToNotes?.(messageForExport)
@@ -458,17 +439,6 @@ const items: ActionDescriptor<MessageMenuState>[] = [
     label: ({ t }) => t('common.copy'),
     icon: ({ copied }) => (copied ? <Check size={15} color="var(--primary)" /> : <CopyIcon size={15} />),
     availability: toolbarAvailability('copy', ({ has }) => has('copyText'))
-  }),
-  toolbarItem({
-    id: 'read-aloud',
-    commandId: 'message.readAloud',
-    label: ({ t }) => t('chat.message.read_aloud.label'),
-    icon: <Volume2 className="size-4.5" strokeWidth={1.75} />,
-    availability: ({ isAssistantMessage, isProcessing, message, messageParts }) => {
-      const visible =
-        isAssistantMessage && message.status === 'success' && !isProcessing && hasTextParts(readLiveParts(messageParts))
-      return { visible, enabled: visible }
-    }
   }),
   toolbarItem({
     id: 'assistant-regenerate',
@@ -645,13 +615,6 @@ const items: ActionDescriptor<MessageMenuState>[] = [
         order: 20,
         availability: ({ has, isAssistantMessage }) => isAssistantMessage && has('exportToNotes')
       },
-      {
-        id: 'save.knowledge',
-        commandId: 'message.saveKnowledge',
-        label: ({ t }) => t('chat.save.knowledge.title'),
-        order: 30,
-        availability: ({ has }) => has('saveToKnowledge')
-      }
     ]
   },
   {

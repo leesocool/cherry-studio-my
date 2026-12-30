@@ -8,13 +8,10 @@ import { app, type Session, session } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { application } from '@application'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
-import { inspectOrphanBaseArtifacts } from '@main/features/knowledge/base/orphanBaseArtifacts'
 import { cacheCleanupService } from '@main/services/cacheCleanup'
 
 const bootConfigGet = vi.hoisted(() => vi.fn())
 const hasPendingRestoreMock = vi.hoisted(() => vi.fn(() => false))
-const removeOrphanBaseArtifacts = vi.hoisted(() => vi.fn())
 const { defaultSession, webviewSession, htmlArtifactPreviewSession, agentBrowserSession } = vi.hoisted(() => {
   const createSession = () => ({
     clearCodeCaches: vi.fn(),
@@ -117,12 +114,6 @@ describe('CacheCleanupService', () => {
     bootConfigGet.mockReset()
     bootConfigGet.mockReturnValue(undefined)
     hasPendingRestoreMock.mockReturnValue(false)
-    vi.spyOn(knowledgeBaseService, 'listAllIds').mockReturnValue(new Set())
-    removeOrphanBaseArtifacts.mockImplementation(async (baseId: string) => {
-      if (knowledgeBaseService.listAllIds().has(baseId)) return false
-      await fs.rm(rootPath('Data', 'KnowledgeBase', baseId), { recursive: true, force: false })
-      return true
-    })
     vi.mocked(application.get).mockImplementation(((name: string) => {
       if (name === 'BinaryManager') {
         return { tryClearDownloadCaches: async (clear: () => Promise<unknown>) => (toolchainBusy ? null : clear()) }
@@ -139,7 +130,6 @@ describe('CacheCleanupService', () => {
       }
       if (name === 'TraceStorageService') return { cleanLocalData: cleanTrace }
       if (name === 'FileManager') return MockMainFileManagerExport.fileManager
-      if (name === 'KnowledgeService') return { inspectOrphanBaseArtifacts, removeOrphanBaseArtifacts }
       throw new Error(`[MockApplication] Unknown service: ${name}`)
     }) as typeof application.get)
     MockMainFileManagerExport.fileManager.inspectOrphanFiles.mockResolvedValue(emptyFileSweepReport)
@@ -171,7 +161,6 @@ describe('CacheCleanupService', () => {
         ),
         'feature.trace': tracePath,
         'app.logs': logsPath,
-        'feature.mini_app.logs': path.join(logsPath, 'mini-apps'),
         'v1.trace': rootPath('Home', 'trace'),
         'v1.cli.install': rootPath('Home', 'install'),
         'v1.database.file': path.join(userDataPath, 'cherrystudio.sqlite'),
@@ -258,18 +247,13 @@ describe('CacheCleanupService', () => {
     await expectExisting(...retained)
   })
 
-  it('cleans only cache data from existing legacy and mini-app partitions', async () => {
-    const known = [
-      { name: 'persist:default', root: rootPath('Session', 'Partitions', 'default') },
-      { name: 'persist:miniapp:com.example.app', root: rootPath('Session', 'Partitions', 'miniapp%3Acom.example.app') }
-    ]
+  it('cleans only cache data from the default partition directory', async () => {
+    const known = [{ name: 'persist:default', root: rootPath('Session', 'Partitions', 'default') }]
     for (const { root } of known) {
       await writeTestFile(path.join(root, 'Service Worker', 'CacheStorage', 'cache'), Buffer.alloc(10))
       await writeTestFile(path.join(root, 'Cookies'), 'keep')
       await writeTestFile(path.join(root, 'IndexedDB', 'data'), 'keep')
     }
-    const unexpected = rootPath('Session', 'Partitions', 'miniapp%3Acom%2Funsafe', 'Code Cache', 'resource')
-    await writeTestFile(unexpected, 'keep')
     const partitionLookup = vi.mocked(session.fromPartition)
     const lookup = partitionLookup.getMockImplementation()!
     partitionLookup.mockImplementation((name) => {
@@ -289,14 +273,12 @@ describe('CacheCleanupService', () => {
     })
 
     try {
-      expect((await cacheCleanupService.inspect(['normal_cache'])).results[0]?.size.bytes).toBe(20)
+      expect((await cacheCleanupService.inspect(['normal_cache'])).results[0]?.size.bytes).toBe(10)
       expect((await cacheCleanupService.run(['normal_cache'])).results[0]?.status).toBe('cleared')
       for (const { root } of known) {
         await expectMissing(path.join(root, 'Service Worker', 'CacheStorage'))
         await expectExisting(path.join(root, 'Cookies'), path.join(root, 'IndexedDB', 'data'))
       }
-      await expectExisting(unexpected)
-      expect(partitionLookup.mock.calls.map(([name]) => name)).not.toContain('persist:miniapp:com/unsafe')
     } finally {
       partitionLookup.mockImplementation(lookup)
     }
@@ -320,40 +302,6 @@ describe('CacheCleanupService', () => {
     await writeTestFile(cache, 'keep')
     expect((await cacheCleanupService.run(['normal_cache'])).results[0]?.status).toBe('partial')
     await expectExisting(cache)
-  })
-
-  it('measures and clears independent mini-app site data without counting or clearing its cache', async () => {
-    const miniApp = 'persist:miniapp:com.example.app'
-    const root = rootPath('Session', 'Partitions', 'miniapp%3Acom.example.app')
-    const storage = path.join(root, 'Local Storage', 'data.bin')
-    const cache = path.join(root, 'Service Worker', 'CacheStorage', 'data.bin')
-    await writeTestFile(rootPath('Session', 'Partitions', 'webview', 'Local Storage', 'data.bin'), Buffer.alloc(17))
-    await writeTestFile(storage, Buffer.alloc(23))
-    await writeTestFile(cache, Buffer.alloc(31))
-
-    const partitionLookup = vi.mocked(session.fromPartition)
-    const lookup = partitionLookup.getMockImplementation()!
-    partitionLookup.mockImplementation((name) => {
-      if (name !== miniApp) return lookup(name)
-      return Object.assign({}, lookup(name), {
-        clearData: async (options) => {
-          if (options?.dataTypes?.includes('localStorage')) await fs.rm(storage)
-          if (options?.dataTypes?.includes('cache')) await fs.rm(cache)
-        }
-      } satisfies Partial<Session>)
-    })
-    try {
-      const result = await cacheCleanupService.inspect(['site_data'])
-      expect(result.results[0]).toEqual({
-        group: 'site_data',
-        size: { bytes: 40, accuracy: 'estimated', completeness: 'complete' }
-      })
-      expect((await cacheCleanupService.run(['site_data'])).results[0]?.status).toBe('cleared')
-      await expectMissing(storage)
-      await expectExisting(cache)
-    } finally {
-      partitionLookup.mockImplementation(lookup)
-    }
   })
 
   it('clears both the active and legacy trace directories', async () => {
@@ -411,18 +359,7 @@ describe('CacheCleanupService', () => {
     expect(result.results[0]?.size).not.toHaveProperty('issues')
   })
 
-  it('counts and removes old orphan files and UUID knowledge base directories only', async () => {
-    const knownBaseId = '11111111-1111-4111-8111-111111111111'
-    const orphanBaseId = '22222222-2222-4222-8222-222222222222'
-    const knownBasePath = rootPath('Data', 'KnowledgeBase', knownBaseId)
-    const orphanBasePath = rootPath('Data', 'KnowledgeBase', orphanBaseId)
-    const unknownDirectory = rootPath('Data', 'KnowledgeBase', 'custom-data')
-    await writeTestFile(path.join(knownBasePath, 'raw', 'keep.md'), 'keep')
-    await writeTestFile(path.join(orphanBasePath, '.cherry', 'index.sqlite'), Buffer.alloc(11))
-    await writeTestFile(path.join(unknownDirectory, 'keep.bin'), 'keep')
-    const oldMtime = new Date(Date.now() - 10 * 60 * 1000)
-    await fs.utimes(orphanBasePath, oldMtime, oldMtime)
-    vi.mocked(knowledgeBaseService.listAllIds).mockReturnValue(new Set([knownBaseId]))
+  it('counts and removes old orphan files only', async () => {
     MockMainFileManagerExport.fileManager.inspectOrphanFiles.mockResolvedValue({
       ...emptyFileSweepReport,
       plannedDeleteCount: 1,
@@ -441,11 +378,9 @@ describe('CacheCleanupService', () => {
 
     expect(inspection.results[0]).toMatchObject({
       group: 'orphaned_data',
-      size: { bytes: 18, accuracy: 'exact', completeness: 'complete' }
+      size: { bytes: 7, accuracy: 'exact', completeness: 'complete' }
     })
     expect(cleanup.results[0]?.status).toBe('cleared')
-    await expectMissing(orphanBasePath)
-    await expectExisting(knownBasePath, unknownDirectory)
   })
 
   it('counts and clears historical failed restore databases as orphaned data', async () => {
@@ -501,17 +436,6 @@ describe('CacheCleanupService', () => {
     })
   })
 
-  it('preserves a fresh UUID knowledge base directory without a database row', async () => {
-    const freshBaseId = '22222222-2222-4222-8222-222222222223'
-    const freshBasePath = rootPath('Data', 'KnowledgeBase', freshBaseId)
-    await writeTestFile(path.join(freshBasePath, '.cherry', 'index.sqlite'), 'new')
-
-    const cleanup = await cacheCleanupService.run(['orphaned_data'])
-
-    expect(cleanup.results[0]?.status).toBe('not_found')
-    await expectExisting(freshBasePath)
-  })
-
   it('reports orphan-file stat failures instead of successful cleanup', async () => {
     MockMainFileManagerExport.fileManager.cleanupOrphanFiles.mockResolvedValue({
       ...emptyFileSweepReport,
@@ -533,99 +457,19 @@ describe('CacheCleanupService', () => {
     expect(partialCleanup.results[0]?.status).toBe('partial')
   })
 
-  it('rechecks knowledge base ownership immediately before deleting an old orphan directory', async () => {
-    const baseId = '22222222-2222-4222-8222-222222222224'
-    const basePath = rootPath('Data', 'KnowledgeBase', baseId)
-    await writeTestFile(path.join(basePath, '.cherry', 'index.sqlite'), 'keep')
-    const oldMtime = new Date(Date.now() - 10 * 60 * 1000)
-    await fs.utimes(basePath, oldMtime, oldMtime)
-    vi.mocked(knowledgeBaseService.listAllIds)
-      .mockReturnValueOnce(new Set())
-      .mockReturnValueOnce(new Set([baseId]))
-
-    const cleanup = await cacheCleanupService.run(['orphaned_data'])
-
-    expect(cleanup.results[0]?.status).toBe('not_found')
-    expect(removeOrphanBaseArtifacts).toHaveBeenCalledWith(baseId)
-    await expectExisting(basePath)
-  })
-
-  it('stands aside when a restore becomes pending after orphan knowledge planning', async () => {
-    const baseId = '22222222-2222-4222-8222-222222222225'
-    const basePath = rootPath('Data', 'KnowledgeBase', baseId)
-    await writeTestFile(path.join(basePath, '.cherry', 'index.sqlite'), 'keep')
-    const oldMtime = new Date(Date.now() - 10 * 60 * 1000)
-    await fs.utimes(basePath, oldMtime, oldMtime)
-    let finishFileSweep!: () => void
-    MockMainFileManagerExport.fileManager.cleanupOrphanFiles.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishFileSweep = () => resolve(emptyFileSweepReport)
-        })
-    )
-
-    const cleanup = cacheCleanupService.run(['orphaned_data'])
-    await vi.waitFor(() => expect(knowledgeBaseService.listAllIds).toHaveBeenCalled())
-    hasPendingRestoreMock.mockReturnValue(true)
-    finishFileSweep()
-
-    await expect(cleanup).resolves.toMatchObject({ results: [{ status: 'partial' }] })
-    expect(removeOrphanBaseArtifacts).not.toHaveBeenCalled()
-    await expectExisting(basePath)
-  })
-
-  it('does not follow a UUID-named knowledge base symlink', async () => {
-    const orphanBaseId = '33333333-3333-4333-8333-333333333333'
-    const externalBase = rootPath('ExternalKnowledge')
-    const orphanLink = rootPath('Data', 'KnowledgeBase', orphanBaseId)
-    await writeTestFile(path.join(externalBase, 'keep.bin'), 'keep')
-    await fs.mkdir(path.dirname(orphanLink), { recursive: true })
-    await fs.symlink(externalBase, orphanLink)
-
-    const inspection = await cacheCleanupService.inspect(['orphaned_data'])
-    const cleanup = await cacheCleanupService.run(['orphaned_data'])
-
-    expect(inspection.results[0]?.size).toMatchObject({ bytes: null, completeness: 'partial' })
-    expect(cleanup.results[0]?.status).toBe('partial')
-    await expectExisting(externalBase)
-    await expect(fs.lstat(orphanLink)).resolves.toBeDefined()
-  })
-
-  it('does not inspect a knowledge base root through a symbolic-link parent', async () => {
-    const orphanBaseId = '33333333-3333-4333-8333-333333333334'
-    const externalData = rootPath('ExternalData')
-    const externalBase = path.join(externalData, 'KnowledgeBase', orphanBaseId)
-    await fs.rm(rootPath('Data'), { recursive: true })
-    await writeTestFile(path.join(externalBase, '.cherry', 'index.sqlite'), 'keep')
-    const oldMtime = new Date(Date.now() - 10 * 60 * 1000)
-    await fs.utimes(externalBase, oldMtime, oldMtime)
-    await fs.symlink(externalData, rootPath('Data'))
-
-    const inspection = await cacheCleanupService.inspect(['orphaned_data'])
-    const cleanup = await cacheCleanupService.run(['orphaned_data'])
-
-    expect(inspection.results[0]?.size).toMatchObject({ bytes: null, completeness: 'partial' })
-    expect(cleanup.results[0]?.status).toBe('partial')
-    await expectExisting(externalBase)
-  })
-
   it('removes rotated log files while keeping the log files still being written to', async () => {
     const now = new Date()
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     const activeLog = path.join(logsPath, `app.${today}.log`)
-    const activeMiniAppLog = path.join(logsPath, 'mini-apps', 'app-1', `activity.${today}.log`)
     const activeShard = path.join(logsPath, `app.${today}.log.2`)
     const oldLog = path.join(logsPath, 'app.2020-01-01.log')
     const oldShard = path.join(logsPath, 'app.2020-01-01.log.1')
-    const oldMiniAppLog = path.join(logsPath, 'mini-apps', 'app-1', 'activity.2020-01-01.log')
     const auditFile = path.join(logsPath, '.1234-audit.json')
     const sizes = [
       [activeLog, 3],
       [activeShard, 2],
-      [activeMiniAppLog, 5],
       [oldLog, 7],
       [oldShard, 1],
-      [oldMiniAppLog, 11],
       [auditFile, 13]
     ] as const
     for (const [filePath, size] of sizes) {
@@ -635,10 +479,10 @@ describe('CacheCleanupService', () => {
     const inspection = await cacheCleanupService.inspect(['logs'])
     const cleanup = await cacheCleanupService.run(['logs'])
 
-    expect(inspection.results[0]?.size).toMatchObject({ bytes: 19, accuracy: 'exact', completeness: 'complete' })
+    expect(inspection.results[0]?.size).toMatchObject({ bytes: 26, accuracy: 'exact', completeness: 'complete' })
     expect(cleanup.results[0]?.status).toBe('cleared')
-    await expectMissing(oldLog, oldShard, oldMiniAppLog)
-    await expectExisting(activeLog, activeShard, activeMiniAppLog, auditFile)
+    await expectMissing(oldLog, oldShard)
+    await expectExisting(activeLog, activeShard, auditFile)
   })
 
   it('sweeps only logs past the retention window, keeping undated files', async () => {
@@ -650,9 +494,7 @@ describe('CacheCleanupService', () => {
     const kept = [
       path.join(logsPath, `app.${stamp(0)}.log`),
       path.join(logsPath, `app.${stamp(7)}.log`),
-      path.join(logsPath, 'app.log'),
-      // Mini apps keep their newest activity days however old they are.
-      path.join(logsPath, 'mini-apps', 'app-1', `activity.${stamp(40)}.log`)
+      path.join(logsPath, 'app.log')
     ]
     const expired = [
       path.join(logsPath, `app.${stamp(8)}.log`),

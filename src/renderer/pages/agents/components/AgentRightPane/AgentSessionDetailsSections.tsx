@@ -23,7 +23,6 @@ import { useTranslation } from 'react-i18next'
 import type { McpEventSubscriptionSummary } from '@cherrystudio/protocol/domain/mcp'
 import { Button, Tooltip } from '@cherrystudio/ui'
 import { CommandShortcut } from '@renderer/components/command'
-import { ComputerUseAppIcon } from '@renderer/components/ComputerUseAppIcon'
 import { FileIcon } from '@renderer/components/icons/FileIcon'
 import { OpenTargetButton } from '@renderer/components/OpenTarget'
 import { OverflowTitle } from '@renderer/components/OverflowTitle'
@@ -38,7 +37,7 @@ import { cn } from '@renderer/utils/style'
 import type { AgentWorkspaceType } from '@shared/data/api/schemas/agentWorkspaces'
 import type { AgentDetailsSectionConfig } from '@shared/data/preference/preferenceTypes'
 import { getDefaultValue } from '@shared/data/preference/preferenceUtils'
-import type { ComputerUseControl } from '@shared/ipc/schemas/computerUse'
+type ComputerUseControl = { ownerId: string; appId?: string | null; appName?: string | null; label: string; status: string; appIdentity?: unknown }
 
 import { RunTaskStopButton } from '../AgentRunTaskStops'
 import { AgentDetailsCustomize } from './AgentDetailsCustomize'
@@ -502,7 +501,6 @@ export function AgentSessionDetailsSections({
   )
   const workspaceLabel =
     workspaceType === 'system' ? t('agent.session.workspace_selector.no_project') : workspaceName || workspacePath
-  const activeDesktopRows = desktopControls.filter((row) => row.appId)
   const [preferences, persistSections] = usePreference('agent.details.sections')
   const automationWarning = getAutomationsIndicator(scheduledTasks, mcpWatches) === 'warning'
   const plugins = useAgentOverviewSlots((title, body, count, icon, id) => (
@@ -562,57 +560,7 @@ export function AgentSessionDetailsSections({
         )}
       </div>
     ),
-    desktop_control:
-      activeDesktopRows.length > 0 ? (
-        <OverviewSection
-          id="desktop_control"
-          autoExpand
-          icon={<Monitor />}
-          title={t('agent.right_pane.info.desktop_control.title')}
-          count={activeDesktopRows.length}>
-          <div className="space-y-0.5">
-            {activeDesktopRows.map((row) => {
-              const statusLabels = {
-                opening: t('agent.right_pane.info.desktop_control.opening'),
-                active: t('agent.right_pane.info.desktop_control.active'),
-                stopping: t('agent.right_pane.info.desktop_control.stopping'),
-                stopped: t('agent.right_pane.info.desktop_control.stopped'),
-                unconfirmed: t('agent.right_pane.info.desktop_control.unconfirmed')
-              }
-              const name = row.appName ?? row.appId
-              const stopLabel = t('agent.right_pane.info.desktop_control.stop')
-              return (
-                <div
-                  key={JSON.stringify([row.ownerId, row.appId])}
-                  className="flex min-w-0 items-center gap-1.5 py-0.5 text-xs">
-                  <ComputerUseAppIcon app={{ name: name ?? row.label, identity: row.appIdentity }} />
-                  <OverflowTitle title={name}>
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
-                  </OverflowTitle>
-                  <span className="text-muted-foreground">{statusLabels[row.status]}</span>
-                  {(row.status === 'opening' || row.status === 'active') && (
-                    <Tooltip content={stopLabel}>
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={stopLabel}
-                        className="size-6 shrink-0"
-                        disabled={pendingDesktopControls?.has(JSON.stringify([row.ownerId, row.appId]))}
-                        onClick={() =>
-                          void stopDesktopControl?.(row).catch(() =>
-                            toast.error(t('agent.right_pane.info.desktop_control.stop_failed'))
-                          )
-                        }>
-                        <CircleStop size={14} />
-                      </Button>
-                    </Tooltip>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </OverviewSection>
-      ) : null,
+    desktop_control: null,
     mcp_servers:
       mcpConnectors && mcpConnectors.length > 0 ? (
         <OverviewSection

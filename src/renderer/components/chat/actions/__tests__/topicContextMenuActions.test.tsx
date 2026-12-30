@@ -107,10 +107,6 @@ describe('topic context menu actions', () => {
       'topic.save-notes',
       'internal'
     ])
-    expect(exportAction?.children.map((action) => [action.id, action.group])).toContainEqual([
-      'topic.save-knowledge',
-      'internal'
-    ])
     expect(exportAction?.children.map((action) => action.id)).not.toContain('topic.export.image')
 
     const copyAction = actions.find((action) => action.id === 'topic.copy')

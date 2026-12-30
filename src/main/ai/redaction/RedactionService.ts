@@ -2,7 +2,7 @@ import { application } from '@application'
 import { redactionAuditService } from '@data/services/RedactionAuditService'
 import { redactionEntryService } from '@data/services/RedactionEntryService'
 import { loggerService } from '@logger'
-import { mapNerLabelToRedactionCategory, type RedactionNerEntity } from '@main/ai/localModel'
+type RedactionNerEntity = { start: number; end: number; value: string; label: string; score: number }
 import {
   DEFAULT_REDACTION_SETTINGS,
   type RedactionDegradedReason,
@@ -13,7 +13,6 @@ import {
 } from '@shared/data/types/redaction'
 import type { InputFor } from '@shared/ipc/types'
 
-import { filterLocalModelSpans } from './filters/localModelPostFilter'
 import { redactionPlaceholderPattern } from './placeholders'
 import { RedactionBlockedError } from './RedactionBlockedError'
 import { redactTextWithSession, type RedactionHitSummary, SessionMapperRegistry } from './sessionMapper'
@@ -91,91 +90,12 @@ export class RedactionService {
    * Skips disabled or unavailable models. Readiness errors, invalid results and inference
    * failures block in fail-closed mode or mark the request degraded while L1/L2 still run.
    */
-  async detectLocalModelSpansBatch(
+  detectLocalModelSpansBatch(
     texts: readonly string[],
-    settings: RedactionSettings,
-    options: LocalModelBatchOptions = {}
+    _settings: RedactionSettings,
+    _options: LocalModelBatchOptions = {}
   ): Promise<LocalModelBatchResult> {
-    const emptySpans = texts.map(() => [] as DetectedSpan[])
-    if (!settings.layers.localModel || texts.length === 0) {
-      return { spansByText: emptySpans, degraded: false, degradedReason: null }
-    }
-
-    const nonEmptyIndices: number[] = []
-    const nonEmptyTexts: string[] = []
-    for (let i = 0; i < texts.length; i += 1) {
-      if (texts[i].trim().length > 0) {
-        nonEmptyIndices.push(i)
-        nonEmptyTexts.push(texts[i])
-      }
-    }
-    if (nonEmptyTexts.length === 0) {
-      return { spansByText: emptySpans, degraded: false, degradedReason: null }
-    }
-
-    try {
-      let detector = options.detector
-      if (!detector) {
-        if (!application.isReady()) {
-          return { spansByText: emptySpans, degraded: false, degradedReason: null }
-        }
-        const inferenceService = application.get('RedactionInferenceService')
-        const ready = inferenceService.isModelReady()
-        if (ready === false) {
-          return { spansByText: emptySpans, degraded: false, degradedReason: null }
-        }
-        if (ready !== true) throw new Error('Invalid local redaction model readiness')
-        detector = (batch, opts) => inferenceService.detectEntities(batch, opts)
-      }
-
-      const entitiesByText = await detector(nonEmptyTexts, { timeoutMs: options.timeoutMs ?? 150 })
-      if (!Array.isArray(entitiesByText) || entitiesByText.length !== nonEmptyIndices.length) {
-        throw new Error('Invalid local redaction batch')
-      }
-      const spansByText = texts.map(() => [] as DetectedSpan[])
-
-      for (let idx = 0; idx < nonEmptyIndices.length; idx += 1) {
-        const slotIndex = nonEmptyIndices[idx]
-        const text = texts[slotIndex]
-        const rawEntities = entitiesByText[idx]
-        if (!Array.isArray(rawEntities)) throw new Error('Invalid local redaction batch item')
-        const rawSpans: DetectedSpan[] = []
-        for (const { start, end, value, label, score } of rawEntities) {
-          const category = typeof label === 'string' ? mapNerLabelToRedactionCategory(label) : null
-          if (
-            typeof category !== 'string' ||
-            !Number.isInteger(start) ||
-            !Number.isInteger(end) ||
-            start < 0 ||
-            end <= start ||
-            end > text.length ||
-            value !== text.slice(start, end) ||
-            !Number.isFinite(score) ||
-            score < 0 ||
-            score > 1
-          ) {
-            throw new Error('Invalid local redaction entity')
-          }
-          rawSpans.push({ start, end, value, layer: 'local_model', category, confidence: score })
-        }
-        spansByText[slotIndex] = filterLocalModelSpans(text, rawSpans)
-      }
-
-      return { spansByText, degraded: false, degradedReason: null }
-    } catch (error) {
-      // Readiness and inference errors can include private paths or input text.
-      const reason =
-        error instanceof Error && 'reason' in error && error.reason === 'timeout' ? 'model_timeout' : 'model_failed'
-      logger.warn(reason, { failureMode: settings.failureMode })
-      if (settings.failureMode === 'fail-closed') {
-        throw new RedactionBlockedError()
-      }
-      return {
-        spansByText: emptySpans,
-        degraded: true,
-        degradedReason: reason
-      }
-    }
+    return Promise.resolve({ spansByText: texts.map(() => [] as DetectedSpan[]), degraded: false, degradedReason: null })
   }
 
   /** Batched redaction combining optional L3 NER spans with synchronous L1/L2 detectors. */

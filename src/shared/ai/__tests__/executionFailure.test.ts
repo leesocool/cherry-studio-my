@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { executionFailureSchema } from '@cherrystudio/remote-protocol/failure'
+import { executionFailureSchema } from '@shared/data/remoteContract/failure'
 
 import { toExecutionFailure } from '../executionFailure'
 

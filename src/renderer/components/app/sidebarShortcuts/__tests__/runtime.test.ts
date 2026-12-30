@@ -346,7 +346,6 @@ describe('sidebar conversation navigation', () => {
   })
 
   it.each([
-    ['core.mini-app', 'one', '/app/mini-app/one'],
     ['core.knowledge-base', 'one', '/app/knowledge?baseId=one'],
     [
       'core.file-entry',

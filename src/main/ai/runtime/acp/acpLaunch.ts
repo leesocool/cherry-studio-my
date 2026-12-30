@@ -50,7 +50,7 @@ export async function prepareAcpChatLaunch(
   if (agentEndpoint && config.sourceModelId) {
     if (!preset?.applyGatewayModel || config.executableOverride) throw new Error(t('code_cli.model.unsupported'))
     const { model, address } = resolveGatewayModel(config.sourceModelId)
-    const lease = await application.get('ApiGatewayService').createScopedCredential({
+    const lease = await (application as any).get('ApiGatewayService' as any).createScopedCredential({
       paths: [acpGatewayPath(endpoint)],
       model: address,
       agentSessionId: sessionId

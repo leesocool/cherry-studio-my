@@ -31,6 +31,7 @@ import type { WindowId } from '@shared/ipc/types'
 import { isSensitiveKey, redactLiteral } from '@shared/utils/redaction'
 
 import { protectLocalAgentEnvironment, resolveLocalAgentCredentials } from '../localAgentCredentials'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const AUTH_TIMEOUT_MS = 300_000
 const USAGE_DEADLINE_MS = 30_000
@@ -117,6 +118,7 @@ export class LocalAgentAuthService extends BaseService {
   private readonly pending = new Map<string, AuthAttempt>()
 
   protected override onReady(): void {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     const runtimeService = application.get('AgentSessionRuntimeService')
     if (runtimeService?.onTurnTerminal) {
       this.registerDisposable(

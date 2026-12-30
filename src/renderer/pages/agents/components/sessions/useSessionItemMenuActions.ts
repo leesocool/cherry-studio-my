@@ -89,28 +89,6 @@ export function useSessionItemMenuActions({
     [getSessionExportOptions, notesPath]
   )
 
-  const handleSaveSessionToKnowledge = useCallback(
-    async (session: AgentSessionEntity) => {
-      try {
-        const [{ getAgentSessionExportTitle, getAgentSessionMessagesForExport }, { default: SaveToKnowledgePopup }] =
-          await Promise.all([
-            import('@renderer/services/agentSessionExport'),
-            import('@renderer/components/SaveToKnowledgePopup')
-          ])
-        const title = getAgentSessionExportTitle(session)
-        const messages = await getAgentSessionMessagesForExport(session, getSessionExportOptions(session))
-        const result = await SaveToKnowledgePopup.showForMessages(messages, title)
-        if (result?.success) {
-          toast.success(t('chat.save.topic.knowledge.success', { count: result.savedCount }))
-        }
-      } catch (err) {
-        logger.error('Failed to save agent session to knowledge base', { err, sessionId: session.id })
-        toast.error(t('chat.save.topic.knowledge.error.save_failed'))
-      }
-    },
-    [getSessionExportOptions, t]
-  )
-
   const handleCopySessionMarkdown = useCallback(
     async (session: AgentSessionEntity) => {
       const { copyAgentSessionAsMarkdown } = await import('@renderer/services/agentSessionExport')
@@ -274,7 +252,6 @@ export function useSessionItemMenuActions({
     const handlers: Record<string, (session: AgentSessionEntity) => void | Promise<void>> = {
       'session.auto-rename': handleAutoRenameSession,
       'session.save-notes': handleSaveSessionToNotes,
-      'session.save-knowledge': handleSaveSessionToKnowledge,
       'session.export.image': handleExportSessionImage,
       'session.export.markdown': handleExportSessionMarkdown,
       'session.export.markdown-reason': handleExportSessionMarkdownReason,
@@ -314,7 +291,6 @@ export function useSessionItemMenuActions({
     handleExportSessionSiyuan,
     handleExportSessionWord,
     handleExportSessionYuque,
-    handleSaveSessionToKnowledge,
     handleSaveSessionToNotes
   ])
 }

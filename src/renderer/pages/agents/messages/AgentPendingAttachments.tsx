@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 
-import type { AgentAttachmentSelection } from '@cherrystudio/remote-protocol/agent'
+import type { AgentAttachmentSelection } from '@shared/data/remoteContract/types'
 import { loggerService } from '@logger'
 import MessageAttachments from '@renderer/components/chat/messages/frame/MessageAttachments'
 import { MessageUserLayout } from '@renderer/components/chat/messages/frame/MessageUserLayout'

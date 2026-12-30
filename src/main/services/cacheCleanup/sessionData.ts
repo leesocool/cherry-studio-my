@@ -5,13 +5,7 @@ import { type Session, session } from 'electron'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
-import {
-  isMiniAppPartition,
-  MINI_APP_PARTITION_PREFIX,
-  miniAppPartition
-} from '@main/features/miniApp/runtime/partition'
 import type { CacheCleanupGroupResult, CacheCleanupSizeSnapshot } from '@shared/types/cacheCleanupIpc'
-import { MiniAppIdSchema } from '@shared/types/miniAppManifest'
 import { HTML_ARTIFACT_PREVIEW_PARTITION } from '@shared/utils/htmlArtifact'
 import { getWebviewPartition, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
 
@@ -67,15 +61,11 @@ async function inspectAdditionalPartitions() {
   if (status === 'invalid') return { partitions: [], issues: [issue(item, 'unsafe_target')] }
 
   try {
-    const miniAppDirectoryPrefix = encodeURIComponent(MINI_APP_PARTITION_PREFIX.slice('persist:'.length))
     const entries = await fs.readdir(root, { withFileTypes: true })
     const partitions = entries.flatMap((entry) => {
       if (!entry.isDirectory()) return []
-      const diskPath = path.join(root, entry.name)
-      if (entry.name === 'default') return [{ name: 'persist:default', root: diskPath }]
-      if (!entry.name.startsWith(miniAppDirectoryPrefix)) return []
-      const appId = MiniAppIdSchema.safeParse(entry.name.slice(miniAppDirectoryPrefix.length))
-      return appId.success ? [{ name: miniAppPartition(appId.data), root: diskPath }] : []
+      if (entry.name === 'default') return [{ name: 'persist:default', root: path.join(root, entry.name) }]
+      return []
     })
     return { partitions, issues: [] }
   } catch (error) {
@@ -141,10 +131,7 @@ export async function inspectSiteData(): Promise<CacheCleanupSizeSnapshot> {
   )
 
   const { partitions, issues } = await inspectAdditionalPartitions()
-  const siteRoots = [
-    paths.webviewSession,
-    ...partitions.filter(({ name }) => isMiniAppPartition(name)).map(({ root }) => root)
-  ]
+  const siteRoots = [paths.webviewSession, ...partitions.filter(({ name }) => name !== 'persist:default').map(({ root }) => root)]
   for (const root of siteRoots) {
     targets.push(
       ...COOKIE_RELATIVE_PATHS.map((relativePath) => ({ item: 'site_cookies', path: path.join(root, relativePath) })),
@@ -205,7 +192,7 @@ export async function clearSiteData(): Promise<CacheCleanupGroupResult> {
   const sitePartitions = [
     'persist:webview',
     HTML_ARTIFACT_PREVIEW_PARTITION,
-    ...partitions.filter(({ name }) => isMiniAppPartition(name)).map(({ name }) => name)
+    ...partitions.filter(({ name }) => name !== 'persist:default').map(({ name }) => name)
   ]
   const steps = await Promise.all([
     captureStep('default_session_cookies', () =>

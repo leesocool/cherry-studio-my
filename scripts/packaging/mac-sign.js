@@ -1,7 +1,7 @@
 const { signAsync } = require('@electron/osx-sign')
 const path = require('node:path')
 
-const helperEntitlements = path.resolve(__dirname, '../..', 'build', 'entitlements.system-speech.plist')
+const helperEntitlements = path.resolve(__dirname, '../..', 'build', 'entitlements.mac.plist')
 
 // Match electron-builder's built-in osx-sign retry, which custom signers bypass.
 const SIGN_RETRIES = 3
@@ -9,10 +9,7 @@ const SIGN_RETRY_INTERVAL_MS = 5000
 const SIGN_RETRY_BACKOFF_MS = 5000
 
 function createOptionsForFile(appPath, originalOptionsForFile) {
-  const helperPaths = new Set([
-    path.join(appPath, 'Contents', 'Helpers', 'cherry-system-speech'),
-    path.join(appPath, 'Contents', 'Helpers', 'cherry-inference-metrics')
-  ])
+  const helperPaths = new Set()
 
   return (filePath) => {
     const options = originalOptionsForFile?.(filePath)

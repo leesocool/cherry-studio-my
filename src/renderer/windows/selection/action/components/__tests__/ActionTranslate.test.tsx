@@ -35,7 +35,6 @@ const state = vi.hoisted(() => {
     getLabel: vi.fn((language: TranslateLanguage) => language.value),
     detectLanguage: vi.fn(),
     translate: vi.fn(),
-    readAloud: vi.fn(async () => undefined),
     addNote: vi.fn(async () => ({ path: '/notes/saved.md', name: 'saved' }))
   }
 })
@@ -61,7 +60,6 @@ vi.mock('@renderer/ipc', async (importOriginal) => ({
   ipcApi: { request: vi.fn().mockResolvedValue({ text: 'zh-cn' }) }
 }))
 
-vi.mock('@renderer/services/voice', () => ({ readTextAloud: state.readAloud }))
 vi.mock('@renderer/services/NotesService', () => ({ addNote: state.addNote }))
 
 const i18nMock = vi.hoisted(() => ({
@@ -201,7 +199,6 @@ describe('ActionTranslate', () => {
           'en-us': 'There is no default export.'
         })[language.langCode] ?? 'translated text'
     )
-    state.readAloud.mockClear()
     state.addNote.mockClear()
   })
 
@@ -403,31 +400,6 @@ describe('ActionTranslate', () => {
 
     expect(await screen.findByText('error.diagnosis.model')).toBeInTheDocument()
     expect(screen.queryByText("Model with id 'provider/model' not found")).not.toBeInTheDocument()
-  })
-
-  it('reads a completed translation result only after the response is final', async () => {
-    state.detectLanguage.mockResolvedValue('en-us')
-    let resolveTranslate: (value: string) => void = () => {}
-    state.translate.mockReturnValue(
-      new Promise<string>((resolve) => {
-        resolveTranslate = resolve
-      })
-    )
-    render(
-      <ActionTranslate action={createAction({ selectedText: 'PRIVATE_ORIGINAL' })} sourceEntityId="opaque-session" />
-    )
-    await waitFor(() => expect(state.translate).toHaveBeenCalled())
-    expect(screen.queryByRole('button', { name: 'selection.action.voice.read_result' })).not.toBeInTheDocument()
-    await act(async () => resolveTranslate('PRIVATE_TRANSLATION'))
-    fireEvent.click(await screen.findByRole('button', { name: 'selection.action.voice.read_result' }))
-    expect(state.readAloud).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'PRIVATE_TRANSLATION',
-        mode: 'document',
-        sourceLabel: 'preview',
-        sourceEntityId: 'opaque-session'
-      })
-    )
   })
 
   it('toggles the original text after the auxiliary controls are regrouped', async () => {

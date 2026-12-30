@@ -1,12 +1,10 @@
 import { application } from '@application'
 import type { FileProcessorFeature, FileProcessorId, PreferenceKeyType } from '@shared/data/preference/preferenceTypes'
 import {
-  FILE_PROCESSOR_LOCAL_MODEL,
   type FileProcessorMerged,
   PRESETS_FILE_PROCESSORS
 } from '@shared/data/presets/fileProcessing'
 
-import { LocalOcrModelNotDownloadedError } from '../errors'
 import { processorRegistry } from '../processors/registry'
 import { resolveDefaultImageToTextProcessor } from './defaultImageToTextProcessor'
 
@@ -59,17 +57,7 @@ function assertProcessorUsable(config: FileProcessorMerged, feature: FileProcess
     throw new Error(`File processor ${config.id} is not available on this platform`)
   }
 
-  // Distinct message on purpose: this one reaches the user verbatim (a failed
-  // knowledge-base item, a translation toast), and "not available on this
-  // platform" sent people hunting for an OS problem when all they had to do was
-  // download the model.
-  const requiredModel = FILE_PROCESSOR_LOCAL_MODEL[config.id]
-  if (requiredModel && !application.get('LocalModelService').isDefaultModelReady(requiredModel)) {
-    if (config.id === 'local-document') {
-      throw new LocalOcrModelNotDownloadedError()
-    }
-    throw new Error(`File processor ${config.id} needs the local ${requiredModel} model to be downloaded first`)
-  }
+
 }
 
 export function resolveProcessorConfigByFeature(
@@ -89,8 +77,14 @@ export function resolveProcessorConfigByFeature(
     application.get('PreferenceService').get(DEFAULT_PROCESSOR_KEY_BY_FEATURE[feature]) ??
     (feature === 'image_to_text' ? resolveDefaultImageToTextProcessor() : null)
 
-  if (defaultProcessorId) {
+  if (defaultProcessorId && processorRegistry[defaultProcessorId]?.isSupported()) {
     const config = getFileProcessorConfigById(defaultProcessorId)
+    assertProcessorUsable(config, feature)
+    return config
+  }
+  if (feature === 'image_to_text') {
+    const fallbackId = resolveDefaultImageToTextProcessor()
+    const config = getFileProcessorConfigById(fallbackId)
     assertProcessorUsable(config, feature)
     return config
   }

@@ -16,7 +16,6 @@ import { focusNativeWindow } from '@main/core/window/nativeWindow'
 import { getTitleBarOverlay, syncTitleBarOverlayWithTheme } from '@main/core/window/titleBarOverlay'
 import { WindowType } from '@main/core/window/types'
 import { MAIN_TITLE_BAR_HEIGHT } from '@main/core/window/windowRegistry'
-import { isMiniAppPartition } from '@main/features/miniApp/runtime/partition'
 import { t } from '@main/i18n'
 import { desktopRegionService } from '@main/services/DesktopRegionService'
 import { openRequestPath } from '@main/services/file'
@@ -448,13 +447,10 @@ export class MainWindowService extends BaseService {
         return
       }
       const securityProfile = getWebviewSecurityProfile(params.partition ?? '')
-      // Mini app partitions carry their own gate (installMiniAppWebviewHost) and the
-      // shared `persist:webview` lockdown lives in WebviewService.attachWebviewPreload.
       if (!securityProfile) {
-        if (!isMiniAppPartition(params.partition)) event.preventDefault()
+        event.preventDefault()
         return
       }
-      if (securityProfile === WebviewSecurityProfile.MiniApp) return
 
       if (
         (securityProfile === WebviewSecurityProfile.AgentBrowser &&
@@ -811,7 +807,7 @@ export class MainWindowService extends BaseService {
           action: 'allow',
           overrideBrowserWindowOptions: {
             webPreferences: {
-              partition: getWebviewPartition(WebviewSecurityProfile.MiniApp),
+              partition: 'persist:oauth-popup',
               // Electron 45 needs the opener's sandbox mode to preserve postMessage callbacks.
               sandbox: !isOAuthPopup,
               nodeIntegration: false,
@@ -1093,7 +1089,7 @@ export class MainWindowService extends BaseService {
     if (!sourceWindowId) return null
     const windowManager = application.get('WindowManager')
     const sourceWindowType = windowManager.getWindowType(sourceWindowId)
-    if (sourceWindowType !== WindowType.SubWindow && sourceWindowType !== WindowType.SelectionAgent) return null
+    if (sourceWindowType !== WindowType.SubWindow && sourceWindowType !== WindowType.SelectionAction) return null
     const sourceWindow = windowManager.getWindow(sourceWindowId)
     return sourceWindow && !sourceWindow.isDestroyed() ? sourceWindowId : null
   }

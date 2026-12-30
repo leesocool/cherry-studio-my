@@ -52,15 +52,6 @@ const packages = [
   '@napi-rs/canvas-darwin-arm64',
   '@napi-rs/canvas-win32-x64-msvc',
   '@napi-rs/canvas-win32-arm64-msvc',
-  '@node-datachannel/android-arm64',
-  '@node-datachannel/darwin-arm64',
-  '@node-datachannel/darwin-x64',
-  '@node-datachannel/linux-arm64-gnu',
-  '@node-datachannel/linux-arm64-musl',
-  '@node-datachannel/linux-x64-gnu',
-  '@node-datachannel/linux-x64-musl',
-  '@node-datachannel/win32-arm64-msvc',
-  '@node-datachannel/win32-x64-msvc',
   '@node-rs/xxhash-darwin-arm64',
   '@node-rs/xxhash-darwin-x64',
   '@node-rs/xxhash-linux-arm64-gnu',
@@ -69,27 +60,12 @@ const packages = [
   '@node-rs/xxhash-linux-x64-musl',
   '@node-rs/xxhash-win32-arm64-msvc',
   '@node-rs/xxhash-win32-x64-msvc',
-  // sqlite-vec prebuilt extensions (vec0.dylib/.so/.dll), from the @aiany/sqlite-vec fork
   // which adds a windows-arm64 build (upstream ships none). Note the package names use
   // `windows`, not `win32` — see platformTokens below for why the keep-filter must match both.
-  '@aiany/sqlite-vec-darwin-arm64',
-  '@aiany/sqlite-vec-darwin-x64',
-  '@aiany/sqlite-vec-linux-arm64',
-  '@aiany/sqlite-vec-linux-x64',
-  '@aiany/sqlite-vec-windows-arm64',
-  '@aiany/sqlite-vec-windows-x64',
   // Screen capture backend. Its platform binaries are npm sibling packages, not nested
   // under the main package, so they are declared in optionalDependencies like every other
   // family here — that is what puts them at top-level node_modules where the keep/exclude
   // filters and the asarUnpack glob can see them. loong64 is omitted: not a target arch.
-  'node-screenshots-darwin-arm64',
-  'node-screenshots-darwin-x64',
-  'node-screenshots-linux-arm64-gnu',
-  'node-screenshots-linux-x64-gnu',
-  'node-screenshots-linux-x64-musl',
-  'node-screenshots-win32-arm64-msvc',
-  'node-screenshots-win32-ia32-msvc',
-  'node-screenshots-win32-x64-msvc',
   // macOS permission prompts. Unlike everything above, one package covers both arches.
   'node-mac-permissions'
 ]
@@ -221,42 +197,6 @@ const assertPrebuiltPackages = (platform, arch) => {
 exports.assertPrebuiltPackages = assertPrebuiltPackages
 exports.keepPackages = keepPackages
 
-function prepareSystemSpeechHelper(
-  context,
-  buildNativeHelper = require('../../native/system-speech/scripts/build-native.cjs').buildNativeHelper
-) {
-  const platform = platformToArch[context.packager.platform.name]
-  const arch = Arch[context.arch]
-  if (platform === 'darwin') {
-    buildNativeHelper(arch, platform)
-  } else if (platform === 'win32') {
-    const config = context.packager.config.win
-    const destination = 'system-speech/cherry-system-speech.exe'
-    const resources = (config.extraResources ?? []).filter((resource) => resource.to !== destination)
-    if (arch === 'x64') {
-      buildNativeHelper(arch, platform)
-      resources.push({
-        from: 'native/system-speech/dist/native/win32-x64/cherry-system-speech.exe',
-        to: destination
-      })
-    }
-    config.extraResources = resources
-  }
-}
-exports.prepareSystemSpeechHelper = prepareSystemSpeechHelper
-
-function prepareInferenceMetricsHelper(
-  context,
-  buildNativeHelper = require('../../native/inference-metrics/scripts/build-native.cjs').buildNativeHelper
-) {
-  const platform = platformToArch[context.packager.platform.name]
-  const arch = Arch[context.arch]
-  if (platform === 'darwin') {
-    buildNativeHelper(arch, platform)
-  }
-}
-exports.prepareInferenceMetricsHelper = prepareInferenceMetricsHelper
-
 function stripMacMiseSymbols(projectDir, arch) {
   const binaryPath = path.join(projectDir, 'resources', 'binaries', `darwin-${arch}`, 'mise')
   const temporaryDir = fs.mkdtempSync(path.join(projectDir, '.mise-'))
@@ -273,35 +213,6 @@ function stripMacMiseSymbols(projectDir, arch) {
 }
 exports.stripMacMiseSymbols = stripMacMiseSymbols
 
-function stageOpenCv({ config, projectDir, info }) {
-  const to = 'node_modules/@techstark/opencv-js/dist'
-  // The same builder config is reused for both architectures.
-  if (config.files.some((file) => file.to === to)) return
-
-  const paddle = createRequire(require.resolve('ppu-paddle-ocr'))
-  const ocv = createRequire(paddle.resolve('ppu-ocv'))
-  const source = fs.readFileSync(ocv.resolve('@techstark/opencv-js'), 'utf8')
-  // The replacement depends on the Emscripten loader in @techstark/opencv-js 4.10.0-release.1.
-  if (
-    createHash('sha256').update(source).digest('hex') !==
-    '19b46167b59efbef9cc3836264b0b657110833e4b1df84282004b8b3141c048d'
-  ) {
-    throw new Error('OpenCV loader changed. Verify the offline WASM split before updating the pinned hash.')
-  }
-  const [assignment, base64] = source.match(/var wasmBinaryFile="data:application\/octet-stream;base64,([^"]+)";/)
-  // Supplying the bytes up front prevents instantiateStreaming from fetching a local path as a URL.
-  const loader = source.replace(
-    assignment,
-    'var wasmBinaryFile="opencv.wasm";wasmBinary=wasmBinary||readBinary(locateFile(wasmBinaryFile));'
-  )
-
-  const from = fs.mkdtempSync(path.join(projectDir, '.opencv-'))
-  info.disposeOnBuildFinish(() => fs.promises.rm(from, { recursive: true, force: true }))
-  fs.writeFileSync(path.join(from, 'opencv.js'), loader)
-  fs.writeFileSync(path.join(from, 'opencv.wasm'), base64, 'base64')
-  config.files.push({ from, to, filter: ['opencv.js', 'opencv.wasm'] })
-}
-exports.stageOpenCv = stageOpenCv
 
 const CURSOR_SDK_NATIVE_PACKAGES = [
   '@cursor/sdk-darwin-arm64',
@@ -331,7 +242,6 @@ const getNativeModuleFilters = (platform, arch) => {
     `!**/node_modules/better-sqlite3/prebuilds/!(${platform}-${arch}.node)`,
     `!**/node_modules/selection-hook/prebuilds/!(${platform}-${arch})/**`,
     `!**/node_modules/node-pty/prebuilds/!(${platform}-${arch})/**`,
-    `!**/node_modules/@koromix/koffi-!(${platform}-${arch})/**`,
     ...(platform === 'win32'
       ? [`!**/node_modules/@paymoapp/electron-shutdown-handler/prebuilds/!(win32-${arch})/**`]
       : ['!**/node_modules/{@paymoapp/electron-shutdown-handler,registry-js}/**']),
@@ -352,8 +262,6 @@ exports.default = async function (context) {
   const platformName = context.packager.platform.name
   const platform = platformToArch[platformName]
 
-  prepareSystemSpeechHelper(context)
-  prepareInferenceMetricsHelper(context)
 
   await prepareNativeModulesForElectron(context)
   buildSelectionPanel({ platform, arch })
@@ -392,5 +300,4 @@ exports.default = async function (context) {
     .map((p) => '!resources/binaries/' + p + '/**')
 
   await excludePackages([...getNativeModuleFilters(platform, arch), ...excludeBundledBinaryFilters])
-  stageOpenCv(context.packager)
 }

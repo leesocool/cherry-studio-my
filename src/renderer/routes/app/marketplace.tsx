@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { ExtensionsLayout } from '@renderer/pages/extensions/ExtensionsLayout'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/marketplace')({
-  component: ExtensionsLayout
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
+  }
 })

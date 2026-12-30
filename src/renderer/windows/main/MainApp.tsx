@@ -12,7 +12,6 @@ import { CodeStyleProvider } from '@renderer/components/CodeStyleProvider'
 import { CommandContextKeyProvider, CommandProvider } from '@renderer/components/command'
 import { ConversationNotificationRuntime } from '@renderer/components/ConversationNotificationRuntime'
 import { DataApiSwrProvider } from '@renderer/components/DataApiSwrProvider'
-import { DictationShortcutHost } from '@renderer/components/DictationShortcutHost'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
 import { FileEditSessionProvider } from '@renderer/components/FileEditSessionProvider'
 import { TabsProvider } from '@renderer/components/layout/TabsProvider'
@@ -25,10 +24,8 @@ import { QuitConfirmationHost } from '@renderer/components/QuitConfirmationHost'
 import { WorkspaceCreationTaskDock } from '@renderer/components/resourceCatalog/WorkspaceCreationTaskDock'
 import { ThemeProvider } from '@renderer/components/ThemeProvider'
 import ToastHost from '@renderer/components/ToastHost'
-import { VoicePlaybackHost } from '@renderer/components/VoicePlaybackHost'
 import { WindowFatalFallback } from '@renderer/components/WindowFatalFallback'
 import { useMainWindowNavigation } from '@renderer/hooks/tab'
-import { useAutoReadPreferenceSync } from '@renderer/hooks/useAutoReadPreferenceSync'
 import { useForegroundAnalytics } from '@renderer/hooks/useForegroundAnalytics'
 import { useIsPrivacyUpdateRequired } from '@renderer/hooks/useIsPrivacyUpdateRequired'
 import { useStorageMonitorNotification } from '@renderer/hooks/useStorageMonitorNotification'
@@ -101,7 +98,6 @@ function BootFallback(): React.ReactElement {
 // siblings in the App JSX below, so a window's host composition is visible there.
 function MainWindowRuntime(): null {
   useWindowRuntime()
-  useAutoReadPreferenceSync()
   useMainWindowNavigation()
 
   // Register the real (component-layer) image-mode popup behind the services seam.
@@ -166,8 +162,6 @@ export function MainWindowContent(): React.ReactElement {
           <ToastHost />
           <WorkspaceCreationTaskDock />
           <WindowFileEditRecovery />
-          <DictationShortcutHost />
-          <VoicePlaybackHost />
           {providerSetupStatus === 'pending' ? null : <PrivacyPolicyUpdateGate />}
           <QuitConfirmationHost />
           {providerSetupStatus === 'pending' ? null : <OnboardingGuideHost guides={MAIN_WINDOW_ONBOARDING_GUIDES} />}

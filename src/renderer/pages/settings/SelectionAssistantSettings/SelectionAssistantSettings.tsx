@@ -48,6 +48,9 @@ const SelectionAssistantSettings: FC = () => {
   const [filterList, setFilterList] = usePreference('feature.selection.filter_list')
   const [actionItems, setActionItems] = usePreference('feature.selection.action_items')
   const actions = useMemo(() => parseSelectionActions(actionItems ?? []), [actionItems])
+  const setNonAgentActionItems = (items: Parameters<typeof setActionItems>[0]) => {
+    void setActionItems(parseSelectionActions(items))
+  }
 
   const isSupportedOS = isWin || isMac || isLinux
 
@@ -369,7 +372,11 @@ const SelectionAssistantSettings: FC = () => {
             </SettingRow>
             <SettingDivider className={settingsFlatDividerClassName} />
           </SettingGroup>
-          <SelectionActionsList actionItems={actions} setActionItems={setActionItems} disabled={settingsDisabled} />
+          <SelectionActionsList
+            actionItems={actions}
+            setActionItems={setNonAgentActionItems}
+            disabled={settingsDisabled}
+          />
           {/* Wayland sessions report no program name, so filter mode never applies there. */}
           {!isLinuxWaylandDisplay && (
             <SettingGroup theme={theme} variant="plain" className={settingsFlatGroupClassName}>

@@ -25,10 +25,6 @@ vi.mock('@renderer/hooks/useOpenReleaseNotes', () => ({
   useOpenReleaseNotes: () => mocks.openReleaseNotes
 }))
 
-vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
-  useMiniAppPopup: () => ({ openSmartMiniApp: mocks.openSmartMiniApp })
-}))
-
 vi.mock('@renderer/components/doctor', () => ({
   DoctorPopup: { show: (...args: unknown[]) => mocks.showDoctor(...args) }
 }))

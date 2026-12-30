@@ -15,7 +15,6 @@ type MessageExportActions = Pick<
   MessageListActions,
   | 'saveTextFile'
   | 'saveImage'
-  | 'saveToKnowledge'
   | 'exportMessageAsMarkdown'
   | 'exportToNotes'
   | 'exportToWord'
@@ -64,11 +63,6 @@ export function useMessageExportActions({
 
   const exportToWord = useCallback(async (markdown: string, title: string) => {
     await ipcApi.request('export.word.from_markdown', { markdown, fileName: title })
-  }, [])
-
-  const saveToKnowledge = useCallback(async (message: MessageExportView) => {
-    const { default: SaveToKnowledgePopup } = await import('@renderer/components/SaveToKnowledgePopup')
-    void SaveToKnowledgePopup.showForMessage(message)
   }, [])
 
   const exportMessageAsMarkdown = useCallback(
@@ -129,7 +123,6 @@ export function useMessageExportActions({
     () => ({
       saveTextFile,
       saveImage,
-      saveToKnowledge,
       exportMessageAsMarkdown,
       exportMessages,
       exportToNotes,
@@ -151,8 +144,7 @@ export function useMessageExportActions({
       exportToWord,
       exportToYuque,
       saveImage,
-      saveTextFile,
-      saveToKnowledge
+      saveTextFile
     ]
   )
 }

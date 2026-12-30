@@ -4,7 +4,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Database,
   ExternalLink,
   FileText,
   Folder,
@@ -313,18 +312,6 @@ const items: ActionDescriptor<SessionActionContext>[] = [
         icon: () => <NotebookPen size={14} />,
         group: 'internal',
         order: 10,
-        surface: 'menu'
-      },
-      {
-        id: 'session.save-knowledge',
-        commandId: 'session.save-knowledge',
-        availability: ({ supported }) => ({
-          visible: supported?.has('session.save-knowledge') === true
-        }),
-        label: ({ t }) => t('chat.save.topic.knowledge.menu_title'),
-        icon: () => <Database size={14} />,
-        group: 'internal',
-        order: 20,
         surface: 'menu'
       },
       {

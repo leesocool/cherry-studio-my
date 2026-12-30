@@ -14,7 +14,7 @@ import { loggerService } from '@logger'
 import { resolveProviderHeaders } from '@main/ai/utils/provider'
 import { BaseService, DependsOn, type Disposable, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { t } from '@main/i18n'
-import { atomicWriteFile, remove, removeDir } from '@main/utils/file'
+import { atomicWriteFile, remove } from '@main/utils/file'
 import {
   createOutputTail,
   crossPlatformSpawn,
@@ -37,9 +37,7 @@ import { CLI_API_GATEWAY_PROVIDER_ID, CodeCli } from '@shared/types/codeCli'
 import type { OperationResult } from '@shared/types/codeTools'
 import { type AbsoluteFilePath, AbsoluteFilePathSchema } from '@shared/types/file'
 import { formatApiHost, hasApiVersion, withoutTrailingSlash } from '@shared/utils/api'
-import { formatGatewayModelId, INTERNAL_CREDENTIAL_PREFIX } from '@shared/utils/apiGateway'
-import { isGatewayRoutableModel, isNonChatModel } from '@shared/utils/model'
-import { isAgentOnlyProvider } from '@shared/utils/provider'
+import { isNonChatModel } from '@shared/utils/model'
 import { redactSecretText } from '@shared/utils/redaction'
 
 import type { Model, Provider, ProviderType, VertexProvider } from './openClawProviderTypes'
@@ -127,7 +125,6 @@ interface OpenClawValidationReport {
 
 type OwnedGateway = {
   port: number
-  launch?: GatewayLaunch
   retained?: boolean
   stopping?: boolean
 }
@@ -503,62 +500,6 @@ function isAnthropicEndpointType(model: Model): boolean {
   return endpointType ? ANTHROPIC_ENDPOINT_TYPES.includes(endpointType) : false
 }
 
-interface GatewayLaunch {
-  configPath: AbsoluteFilePath
-  selection: UniqueModelId
-  dispose: () => Promise<void>
-}
-
-async function readOptionalText(file: string): Promise<string | undefined> {
-  try {
-    return await fs.promises.readFile(file, 'utf8')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-    throw error
-  }
-}
-
-function withoutCherryProviders(serialized: string): string {
-  const config = JSON.parse(serialized) as OpenClawConfig
-  removeCherryProviders(config)
-  return JSON.stringify(config, null, 2)
-}
-
-/** Drops every Cherry-generated provider, and a primary model that pointed at one. */
-function removeCherryProviders(config: OpenClawConfig): void {
-  const providers = config.models?.providers
-  if (providers) {
-    config.models!.providers = Object.fromEntries(
-      Object.entries(providers).filter(([key]) => !key.startsWith('cherry-'))
-    )
-  }
-  if (config.agents?.defaults?.model?.primary?.startsWith('cherry-')) delete config.agents.defaults.model
-}
-
-/**
- * OpenClaw caches every provider it served in each agent's models.json. Removes the gateway provider only
- * when it still holds a scoped credential, which no longer authorizes anything once its gateway exits.
- */
-async function pruneScopedGatewayModels(stateDirectory: string): Promise<void> {
-  const agents = path.join(stateDirectory, 'agents')
-  const names = await fs.promises.readdir(agents).catch(() => [])
-  for (const name of names) {
-    const file = path.join(agents, name, 'agent', 'models.json')
-    try {
-      const document = JSON.parse(await fs.promises.readFile(file, 'utf8'))
-      const apiKey = document?.providers?.[GATEWAY_PROVIDER_KEY]?.apiKey
-      if (typeof apiKey !== 'string' || !apiKey.startsWith(INTERNAL_CREDENTIAL_PREFIX)) continue
-      delete document.providers[GATEWAY_PROVIDER_KEY]
-      await atomicWriteFile(AbsoluteFilePathSchema.parse(file), JSON.stringify(document, null, 2), {
-        mode: OPENCLAW_CONFIG_FILE_MODE
-      })
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-        logger.warn('Failed to prune the scoped gateway provider from OpenClaw models', error as Error)
-    }
-  }
-}
-
 /**
  * Type guard to check if a provider is a VertexProvider
  */
@@ -575,8 +516,6 @@ export class OpenClawService extends BaseService {
   private gatewayAuthToken: string = ''
   /** `launch` is the private config and credential of a gateway model; absent when it runs on the user's config. */
   private gatewayProcess?: OwnedGateway
-  /** The last selection synced this session; undefined falls back to the saved preference. */
-  private gatewaySelection: UniqueModelId | null | undefined
   /** Serializes config writes with the gateway lifecycle so neither observes a half-written file. */
   private readonly configMutex = new Mutex()
   /** Serializes gateway lease acquisition, release, and shutdown transitions. */
@@ -617,8 +556,6 @@ export class OpenClawService extends BaseService {
     )
     // Report a gateway that died without telling us; registerInterval is lifecycle-cleaned.
     this.registerInterval(() => this.probeGatewayTick(), GATEWAY_PROBE_INTERVAL_MS)
-    // A gateway that exited with Cherry may have left its scoped provider in OpenClaw's model cache.
-    void pruneScopedGatewayModels(openclawConfigDir())
   }
 
   private syncGatewayPortFromPreference(): void {
@@ -1161,12 +1098,8 @@ export class OpenClawService extends BaseService {
       if (this.gatewayLeases.size === 0 && !this.gatewayProcess?.retained) {
         const state = application.get('PreferenceService').get('feature.code_cli.configs')?.[CodeCli.OPENCLAW]
         const modelId = state?.current ? state.providers[state.current]?.modelId : undefined
-        if (modelId) {
-          const synced = await this.syncSelectedConfig(
-            modelId,
-            undefined,
-            state?.current === CLI_API_GATEWAY_PROVIDER_ID
-          )
+        if (modelId && state?.current !== CLI_API_GATEWAY_PROVIDER_ID) {
+          const synced = await this.syncSelectedConfig(modelId, undefined)
           if (!synced.success) throw new Error(synced.message)
         }
         const started = await this.startGateway(undefined, { retain: false })
@@ -1180,16 +1113,13 @@ export class OpenClawService extends BaseService {
       }
       const lease = Symbol()
       this.gatewayLeases.add(lease)
-      const privateConfigPath = this.gatewayProcess?.launch?.configPath
-      const authState = privateConfigPath
-        ? this.readGatewayAuthFromConfig(privateConfigPath)
-        : this.loadAuthTokenFromConfig()
-      const token = privateConfigPath && authState.found ? authState.token : this.gatewayAuthToken
+      const authState = this.loadAuthTokenFromConfig()
+      const token = this.gatewayAuthToken
       return {
         // Omit URL override when credentials live in config so ACP resolves them from OPENCLAW_CONFIG_PATH.
         url: authState.usesConfigCredentials ? undefined : this.gatewayUrl,
         token,
-        ...(authState.usesConfigCredentials && privateConfigPath ? { configPath: privateConfigPath } : {}),
+        ...(authState.usesConfigCredentials ? { configPath: openclawConfigPath() } : {}),
         dispose: async () => {
           await this.gatewayLifecycleMutex.runExclusive(async () => {
             if (!this.gatewayLeases.delete(lease) || this.gatewayLeases.size || this.gatewayProcess?.retained) return
@@ -1228,17 +1158,14 @@ export class OpenClawService extends BaseService {
     try {
       launchLease = application.get('LocalAgentInstallService').acquirePresetLaunchLease(openClawCli.id)
       const running = this.gatewayProcess
-      const runningSelection = running?.launch?.selection ?? null
       // Opening WebUI can retain a healthy gateway without rerunning launch preflight.
       if (
         running?.port === this.gatewayPort &&
         !running.stopping &&
-        runningSelection === this.desiredGatewaySelection() &&
         (await this.checkGatewayHealth(signal)).status === 'healthy' &&
         this.gatewayProcess === running &&
         this.gatewayPort === running.port &&
-        !running.stopping &&
-        runningSelection === this.desiredGatewaySelection()
+        !running.stopping
       ) {
         signal.throwIfAborted()
         if (retain) running.retained = true
@@ -1250,13 +1177,6 @@ export class OpenClawService extends BaseService {
       signal.throwIfAborted()
       await this.ensureFormalConfigValid(runtime)
       signal.throwIfAborted()
-
-      const selection = this.desiredGatewaySelection()
-      const owned = this.gatewayProcess
-      if (owned && (owned.launch?.selection ?? null) !== selection) {
-        const stopped = await this.stopGatewayLocked(false)
-        if (!stopped.success) return stopped
-      }
 
       const isPortOpen = await this.checkPortOpen(this.gatewayPort)
       signal.throwIfAborted()
@@ -1276,8 +1196,7 @@ export class OpenClawService extends BaseService {
 
       this.setGatewayStatus('starting')
 
-      const launch = selection ? await this.prepareGatewayLaunch(runtime, selection) : undefined
-      await this.startAndWaitForGateway(runtime.path, runtime.env, launch, signal)
+      await this.startAndWaitForGateway(runtime.path, runtime.env, signal)
       signal.throwIfAborted()
       if (retain && this.gatewayProcess?.port === this.gatewayPort) this.gatewayProcess.retained = true
       this.setGatewayStatus('running')
@@ -1293,91 +1212,15 @@ export class OpenClawService extends BaseService {
     }
   }
 
-  private desiredGatewaySelection(): UniqueModelId | null {
-    if (this.gatewaySelection !== undefined) return this.gatewaySelection
-    const state = application.get('PreferenceService').get('feature.code_cli.configs')?.[CodeCli.OPENCLAW]
-    return (state?.current === CLI_API_GATEWAY_PROVIDER_ID && state.providers[state.current]?.modelId) || null
-  }
-
-  /**
-   * A private config for one gateway process: the user's current config plus the Cherry provider, with a
-   * credential scoped to that process. The user's openclaw.json never holds the provider or the key.
-   */
-  private async prepareGatewayLaunch(runtime: OpenClawRuntime, selection: UniqueModelId): Promise<GatewayLaunch> {
-    const directory = AbsoluteFilePathSchema.parse(
-      await fs.promises.mkdtemp(application.getPath('app.temp', 'openclaw-gateway-'))
-    )
-    const configPath = AbsoluteFilePathSchema.parse(path.join(directory, 'openclaw.json'))
-    const stateDirectory = runtime.env.OPENCLAW_STATE_DIR || openclawConfigDir()
-    let lease: { dispose(): void } | undefined
-    let launched: { userConfig: string | undefined; baseline: string } | undefined
-    let disposal: Promise<void> | undefined
-    const dispose = () =>
-      (disposal ??= (async () => {
-        if (launched) await this.keepNativeConfigEdits(configPath, launched.userConfig, launched.baseline)
-        lease?.dispose()
-        await removeDir(directory).catch((error) =>
-          logger.warn('Failed to remove OpenClaw gateway config', error as Error)
-        )
-        await pruneScopedGatewayModels(stateDirectory)
-      })())
-    try {
-      const credential = await application.get('ApiGatewayService').createScopedCredential({
-        paths: ['/v1/chat/completions'],
-        model: this.gatewayModelAddress(selection)
-      })
-      lease = credential
-      const configSchema = await this.assertSchemaCapability(runtime)
-      const userConfig = await readOptionalText(openclawConfigPath())
-      const config = this.readFormalConfig()
-      const { provider, primaryModel } = this.gatewaySyncConfig(selection, credential)
-      await this.applyCherryProvider(config, configSchema, provider, primaryModel)
-      const serialized = JSON.stringify(config, null, 2)
-      await atomicWriteFile(configPath, serialized, { mode: OPENCLAW_CONFIG_FILE_MODE })
-      await this.assertConfigValid(runtime, configPath)
-      launched = { userConfig, baseline: withoutCherryProviders(serialized) }
-      return { configPath, selection, dispose }
-    } catch (error) {
-      await dispose()
-      throw error
-    }
-  }
-
-  /**
-   * OpenClaw writes its own config edits (Dashboard, `config.patch`) to the private copy. Carries them back to the
-   * user's file without the Cherry provider, unless that file changed while the gateway ran.
-   */
-  private async keepNativeConfigEdits(privatePath: string, userConfig: string | undefined, baseline: string) {
-    await this.configMutex
-      .runExclusive(async () => {
-        const edited = await readOptionalText(privatePath)
-        if (edited === undefined) return
-        const serialized = withoutCherryProviders(edited)
-        if (serialized === baseline) return
-        if ((await readOptionalText(openclawConfigPath())) !== userConfig) {
-          logger.warn('OpenClaw config changed while the gateway ran; dropping the edits made through OpenClaw')
-          return
-        }
-        await atomicWriteFile(openclawConfigPath(), serialized, { mode: OPENCLAW_CONFIG_FILE_MODE })
-      })
-      .catch((error) => logger.warn('Failed to keep config edits made through OpenClaw', error as Error))
-  }
-
-  private gatewayModelAddress(selection: UniqueModelId): string {
-    const { providerId, modelId, model } = this.resolveGatewayModel(selection)
-    return formatGatewayModelId(providerId, model.apiModelId ?? modelId)
-  }
-
   private async startAndWaitForGateway(
     openclawPath: string,
     shellEnv: Record<string, string>,
-    launch?: GatewayLaunch,
     signal = new AbortController().signal
   ): Promise<void> {
     // The command environment is reused. Only the gateway rejects SOCKS proxy variables.
     const env = { ...shellEnv }
     removeEnvProxy(env)
-    const owned: OwnedGateway = { port: this.gatewayPort, launch }
+    const owned: OwnedGateway = { port: this.gatewayPort }
     const stdout = createOutputTail(GATEWAY_OUTPUT_TAIL_LIMIT)
     const stderr = createOutputTail(GATEWAY_OUTPUT_TAIL_LIMIT)
     let ready = false
@@ -1389,10 +1232,9 @@ export class OpenClawService extends BaseService {
         args: ['gateway', 'run'],
         env: {
           ...env,
-          OPENCLAW_CONFIG_PATH: launch?.configPath ?? openclawConfigPath(),
+          OPENCLAW_CONFIG_PATH: openclawConfigPath(),
           // Keep the managed binary and its private credentials tied to this process.
-          OPENCLAW_NO_AUTO_UPDATE: '1',
-          ...(launch && { OPENCLAW_NO_RESPAWN: '1' })
+          OPENCLAW_NO_AUTO_UPDATE: '1'
         },
         timeout: {
           ms: GATEWAY_STARTUP_TIMEOUT_MS,
@@ -1442,7 +1284,6 @@ export class OpenClawService extends BaseService {
         },
         onExit: () => {
           this.gatewayProcess = undefined
-          void launch?.dispose()
           application.get('CacheService').setShared('feature.openclaw.gateway_owned', false)
           this.onGatewayPortPreferenceChanged()
         },
@@ -1456,7 +1297,6 @@ export class OpenClawService extends BaseService {
       })
       ready = true
     } catch (error) {
-      if (this.gatewayProcess !== owned) await launch?.dispose()
       const detail = [stderr.read().trim(), stdout.read().trim()].filter(Boolean).join('\n')
       if (detail && !owned.stopping && this.gatewayProcess !== owned && !signal.aborted) {
         throw new Error(sanitizeOpenClawDiagnostic(detail.split('\n').slice(0, 5).join('\n')))
@@ -1485,8 +1325,6 @@ export class OpenClawService extends BaseService {
       }
 
       if (await this.waitForGatewayStop(port)) throw new Error('Failed to stop gateway')
-      // A restart must read the config edits this gateway carried back.
-      await owned?.launch?.dispose()
 
       this.setGatewayStatus('stopped')
       // A no-op stop (already stopped) still confirms the terminal state to the renderer.
@@ -1608,12 +1446,8 @@ export class OpenClawService extends BaseService {
    * keeping the token client-side instead of sending it in HTTP requests.
    */
   public getDashboardUrl(): string {
-    const privateConfigPath = this.gatewayProcess?.launch?.configPath
     let token = this.gatewayAuthToken
-    if (privateConfigPath) {
-      const privateAuth = this.readGatewayAuthFromConfig(privateConfigPath)
-      token = privateAuth.found ? privateAuth.token : token
-    } else if (!token) {
+    if (!token) {
       this.loadAuthTokenFromConfig()
       token = this.gatewayAuthToken
     }
@@ -1676,17 +1510,14 @@ export class OpenClawService extends BaseService {
    * Sync Cherry Studio Provider configuration to OpenClaw
    */
   public async syncConfig(uniqueModelId: UniqueModelId, port?: number, viaGateway = false): Promise<OperationResult> {
+    if (viaGateway) return { success: false, message: 'Unified Gateway is disabled in Lite edition' }
     return this.gatewayLifecycleMutex.runExclusive(async () => {
       if (this.gatewayLeases.size) return { success: false, message: t('code_cli.model.config_changed') }
-      return this.syncSelectedConfig(uniqueModelId, port, viaGateway)
+      return this.syncSelectedConfig(uniqueModelId, port)
     })
   }
 
-  private async syncSelectedConfig(
-    uniqueModelId: UniqueModelId,
-    port: number | undefined,
-    viaGateway: boolean
-  ): Promise<OperationResult> {
+  private async syncSelectedConfig(uniqueModelId: UniqueModelId, port: number | undefined): Promise<OperationResult> {
     try {
       // Sync runs before startGateway, so the config must already contain the requested port.
       if (port !== undefined) {
@@ -1694,62 +1525,12 @@ export class OpenClawService extends BaseService {
         if (conflict) return conflict
         this.gatewayPort = port
       }
-      if (viaGateway) {
-        const selection = this.resolveGatewayModel(uniqueModelId).uniqueModelId
-        const runtime = await this.resolveOpenClawRuntime()
-        this.ensureConfigDirectoryAndMigrateLegacy()
-        const config = this.readFormalConfig()
-        removeCherryProviders(config)
-        const token = this.applyGatewaySettings(config)
-        await this.writeValidatedConfig(runtime, JSON.stringify(config, null, 2), token)
-        this.gatewaySelection = selection
-        return { success: true }
-      }
       const { provider, primaryModel } = await this.resolveSyncConfig(uniqueModelId)
-      const result = await this.syncProviderConfig(provider, primaryModel)
-      if (result.success) this.gatewaySelection = null
-      return result
+      return await this.syncProviderConfig(provider, primaryModel)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       logger.error('Failed to resolve OpenClaw sync config:', error as Error)
       return { success: false, message: errorMessage }
-    }
-  }
-
-  private resolveGatewayModel(uniqueModelId: unknown) {
-    const parsed = UniqueModelIdSchema.safeParse(uniqueModelId)
-    if (!parsed.success) throw new Error('Invalid OpenClaw model selection')
-    const { providerId, modelId } = parseUniqueModelId(parsed.data)
-    const provider = providerService.getByProviderId(providerId)
-    const model = modelService.getByKey(providerId, modelId)
-    if (!provider.isEnabled || !model.isEnabled || isAgentOnlyProvider(provider) || !isGatewayRoutableModel(model)) {
-      throw new Error(t('code_cli.model.model_config_missing'))
-    }
-    return { uniqueModelId: parsed.data, providerId, modelId, model }
-  }
-
-  /** The Cherry provider of a gateway selection, pointing at a credential scoped to one gateway process. */
-  private gatewaySyncConfig(
-    uniqueModelId: UniqueModelId,
-    credential: { baseUrl: string; apiKey: string }
-  ): { provider: OpenClawSyncProvider; primaryModel: OpenClawSyncModel } {
-    const { providerId, modelId, model: primaryModel } = this.resolveGatewayModel(uniqueModelId)
-    const model = {
-      ...this.toOpenClawModel(primaryModel),
-      id: formatGatewayModelId(providerId, primaryModel.apiModelId ?? modelId),
-      provider: openClawCli.gatewayProviderId,
-      endpoint_type: 'openai' as const
-    }
-    return {
-      provider: {
-        id: openClawCli.gatewayProviderId,
-        type: 'openai',
-        name: 'Cherry Studio',
-        apiHost: credential.baseUrl,
-        apiKey: credential.apiKey,
-        models: [model]
-      },
-      primaryModel: model
     }
   }
 

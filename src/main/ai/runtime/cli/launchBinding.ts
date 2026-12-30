@@ -279,7 +279,7 @@ export async function bindLaunchModel(
   const binding = getLocalAgentLaunchBinding(config.presetId)
   if (!binding || config.executableOverride) throw new Error(t('code_cli.model.cherry_model_unsupported'))
   const { model, address } = resolveGatewayModel(sourceModelId)
-  const lease = await application.get('ApiGatewayService').createScopedCredential({
+  const lease = await (application as any).get('ApiGatewayService' as any).createScopedCredential({
     paths: config.presetId === 'grok-build' ? [...GATEWAY_PATHS, GROK_SUMMARY_PATH] : GATEWAY_PATHS,
     model: address,
     agentSessionId: options.sessionId

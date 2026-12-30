@@ -35,7 +35,6 @@ import { parseFunctionCallToolName } from '@shared/ai/tools/mcpToolName'
 import { isDeferredToolOutput, isPersistedToolOutput } from '@shared/ai/transport'
 import { isPlainRecord } from '@shared/utils/type'
 
-import { getAutomationReplKind } from '../automation/automationRepl'
 import { isChannelAuthQrRequest } from '../channelConfigTool'
 import { isCodemodeToolName, isMetaToolName } from '../meta/metaToolNames'
 import { getAgentNavigateResult } from '../model/navigateResult'
@@ -60,7 +59,6 @@ export type ToolRouteKind =
   | 'scheduled-task-card'
   | 'report-artifacts'
   | 'channel-auth-qr'
-  | 'automation-repl'
   | 'meta-tool'
   | 'knowledge-search'
   | 'web-search'
@@ -144,8 +142,6 @@ function routeCanonicalTool(canonical: CanonicalToolCall): ResolvedToolRoute | n
     switch (canonical.customType) {
       case CHERRY_CUSTOM_TOOL_TYPE.REPORT_ARTIFACTS:
         return { kind: 'report-artifacts', placement: 'hidden' }
-      case CHERRY_CUSTOM_TOOL_TYPE.AUTOMATION_REPL:
-        return { kind: 'automation-repl', placement: 'timeline' }
       case CHERRY_CUSTOM_TOOL_TYPE.META:
         return { kind: 'meta-tool', placement: 'timeline' }
       case CHERRY_CUSTOM_TOOL_TYPE.KB_SEARCH:
@@ -307,11 +303,6 @@ export function resolveToolRoute(view: ToolCallView): ResolvedToolRoute {
   if (canonical) {
     const canonicalRoute = routeCanonicalTool(canonical)
     if (canonicalRoute) return canonicalRoute
-  }
-
-  // 6. Automation REPL
-  if (getAutomationReplKind(view.identity)) {
-    return { kind: 'automation-repl', placement: 'timeline' }
   }
 
   // 7. Dedicated agent servers & non-MCP built-in tools

@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { BrowserSettings } from '@renderer/pages/settings/BrowserSettings'
-
-export const Route = createFileRoute('/settings/browser')({ component: BrowserSettings })
+export const Route = createFileRoute('/settings/browser')({
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
+})

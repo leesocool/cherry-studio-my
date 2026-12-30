@@ -3,7 +3,7 @@ import * as z from 'zod'
 
 import type { RuntimeAccountResult, SubscriptionUsageResult } from '@cherrystudio/agent-runtime'
 import { imageParamsSchema } from '@cherrystudio/provider-registry'
-import type { AgentAttachmentSelection } from '@cherrystudio/remote-protocol/agent'
+import type { AgentAttachmentSelection } from '@shared/data/remoteContract/types'
 import { AgentConfigChangePreviewSchema } from '@shared/ai/agentConfigToolOutput'
 import { agentImportSnapshotSchema, type AgentImportSnapshot } from '@shared/ai/agentImport'
 import type { AgentDelegationSnapshot } from '@shared/ai/agentSessionDelivery'

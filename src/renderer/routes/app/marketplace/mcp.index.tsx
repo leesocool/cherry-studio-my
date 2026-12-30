@@ -1,13 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import * as z from 'zod'
-
-import McpServersList from '@renderer/pages/extensions/mcp/McpServersList'
-
-const mcpServersSearchSchema = z.object({
-  protocolInstallRequestId: z.uuid().optional()
-})
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/marketplace/mcp/')({
-  validateSearch: (search) => mcpServersSearchSchema.parse(search),
-  component: McpServersList
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/mcp', replace: true })
+  }
 })

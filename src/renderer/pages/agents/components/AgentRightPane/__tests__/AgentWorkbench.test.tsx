@@ -163,17 +163,6 @@ vi.mock('@data/hooks/usePreference', () => ({
   useMultiplePreferences: useReactiveMultiplePrefs
 }))
 
-vi.mock('@renderer/hooks/agent/useAgentDesktopControls', () => ({
-  useAgentDesktopControls: () => ({
-    controls: [],
-    pending: new Set(),
-    loading: false,
-    failed: false,
-    claim: vi.fn(),
-    stop: vi.fn()
-  })
-}))
-
 vi.mock('@renderer/ipc', async (importActual) => ({
   ...(await importActual<typeof RendererIpc>()),
   ipcApi: {

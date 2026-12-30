@@ -52,6 +52,7 @@ import {
   deleteRunSession
 } from './agentTaskRunRetentionJobHandler'
 import { convertHeartbeatSchedules, isRetiredHeartbeatPrompt } from './heartbeatConversion'
+import { LITE_EDITION } from '@shared/utils/liteEdition'
 
 const logger = loggerService.withContext('AgentJobsService')
 
@@ -158,6 +159,7 @@ export class AgentJobsService extends BaseService {
   }
 
   protected async onInit(): Promise<void> {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     // A restart re-runs onInit on the same instance after onStop set the gate,
     // so clear it here or every event producer stays dead for the new lifetime.
     this.isShuttingDown = false
@@ -181,6 +183,7 @@ export class AgentJobsService extends BaseService {
   }
 
   protected override onAllReady(): void {
+    if (LITE_EDITION.agentRuntimeDisabled) return
     this.reconcileRunAudit()
     this.registerRunRetention()
   }

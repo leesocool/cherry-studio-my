@@ -136,7 +136,7 @@ describe('resolveCommandKeybinding', () => {
   })
 
   it('filters by context and platform', () => {
-    expect(resolveCommandKeybinding({ command: 'quick_assistant.toggle', context: {} })).toBeUndefined()
+    expect(resolveCommandKeybinding({ command: 'selection.toggle', context: {} })).toBeUndefined()
 
     expect(
       resolveCommandKeybinding({
@@ -191,20 +191,20 @@ describe('resolveCommandByKeybinding', () => {
 
     expect(
       resolveCommandByKeybinding({
-        binding: ['CommandOrControl', 'E'],
-        context: { 'feature.quick_assistant.enabled': true },
+        binding: ['CommandOrControl', 'Shift', 'S'],
+        context: { 'feature.selection.enabled': true },
         scope: 'main'
       })
     ).toBeUndefined()
 
     expect(
       resolveCommandByKeybinding({
-        binding: ['CommandOrControl', 'E'],
-        preferences: { 'quick_assistant.toggle': { binding: ['CommandOrControl', 'E'], enabled: true } },
-        context: { 'feature.quick_assistant.enabled': true },
+        binding: ['CommandOrControl', 'Shift', 'S'],
+        preferences: { 'selection.toggle': { binding: ['CommandOrControl', 'Shift', 'S'], enabled: true } },
+        context: { 'feature.selection.enabled': true },
         scope: 'main'
       })
-    ).toBe('quick_assistant.toggle')
+    ).toBe('selection.toggle')
 
     expect(
       resolveCommandByKeybinding({

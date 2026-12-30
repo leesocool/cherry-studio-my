@@ -286,18 +286,6 @@ export const COMMAND_DEFINITIONS = [
     }
   }),
   defineCommand({
-    id: 'quick_assistant.toggle',
-    titleKey: 'settings.shortcuts.quick_assistant',
-    categoryKey: 'settings.shortcuts.feature.quick_assistant',
-    scope: 'main',
-    enablement: 'feature.quick_assistant.enabled',
-    keybinding: {
-      defaultBinding: ['CommandOrControl', 'E'],
-      global: true,
-      when: 'feature.quick_assistant.enabled'
-    }
-  }),
-  defineCommand({
     id: 'selection.capture_text',
     titleKey: 'settings.shortcuts.selection_assistant_select_text',
     categoryKey: 'settings.shortcuts.feature.selection',
@@ -320,19 +308,6 @@ export const COMMAND_DEFINITIONS = [
       defaultBinding: [],
       global: true,
       when: 'feature.selection.enabled',
-      supportedPlatforms: ['darwin', 'win32', 'linux']
-    }
-  }),
-  defineCommand({
-    id: 'screenshot.capture',
-    titleKey: 'settings.shortcuts.screenshot_capture',
-    categoryKey: 'settings.shortcuts.feature.screenshot',
-    scope: 'main',
-    enablement: 'feature.screenshot.enabled',
-    keybinding: {
-      defaultBinding: ['CommandOrControl', 'Shift', 'A'],
-      global: true,
-      when: 'feature.screenshot.enabled',
       supportedPlatforms: ['darwin', 'win32', 'linux']
     }
   }),

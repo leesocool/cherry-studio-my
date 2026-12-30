@@ -21,7 +21,6 @@ import type { CherryMessagePart } from '@shared/data/types/message'
 import { SELECTION_BUILTIN_ACTION_ID, type SelectionAction } from '@shared/types/selection'
 
 import { getSelectionActionErrorMessage } from '../errorMessage'
-import { ResultReadAloudButton } from './ResultReadAloudButton'
 import { ResultSaveToNotesButton } from './ResultSaveToNotesButton'
 import WindowFooter from './WindowFooter'
 
@@ -39,7 +38,7 @@ interface Props {
   sourceEntityId: string
 }
 
-const ActionGeneral: FC<Props> = React.memo(({ action, sourceEntityId }) => {
+const ActionGeneral: FC<Props> = React.memo(({ action }) => {
   const { t } = useTranslation()
   const [language] = usePreference('app.language')
   const [showOriginal, setShowOriginal] = useState(false)
@@ -220,10 +219,7 @@ const ActionGeneral: FC<Props> = React.memo(({ action, sourceEntityId }) => {
       <div className="min-h-3" />
       <WindowFooter loading={isStreaming} onPause={handlePause} onRegenerate={handleRegenerate} content={content}>
         {!isStreaming && !isPreparing && !error && content.trim() && (
-          <>
-            <ResultReadAloudButton text={content} sourceEntityId={sourceEntityId} />
-            <ResultSaveToNotesButton selectedText={action.selectedText} resultText={content} />
-          </>
+          <ResultSaveToNotesButton selectedText={action.selectedText} resultText={content} />
         )}
       </WindowFooter>
     </>

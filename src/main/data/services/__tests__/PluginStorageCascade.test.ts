@@ -16,7 +16,6 @@ import { agentSessionService } from '@data/services/AgentSessionService'
 import { agentWorkspaceEnvironmentService } from '@data/services/AgentWorkspaceEnvironmentService'
 import { agentWorkspaceService } from '@data/services/AgentWorkspaceService'
 import { assistantDataService } from '@data/services/AssistantService'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { modelService } from '@data/services/ModelService'
 import { pluginStorageService } from '@data/services/PluginStorageService'
 import { providerService } from '@data/services/ProviderService'
@@ -123,16 +122,6 @@ const CASCADE_SPECS = {
       agentService.deleteAgent(id, { permanent: true })
     }
   },
-  knowledge: {
-    createPair() {
-      const target = knowledgeBaseService.create({ name: 'Target KB' })
-      const sibling = knowledgeBaseService.create({ name: 'Sibling KB' })
-      return { targetId: target.id, siblingId: sibling.id }
-    },
-    permanentDelete(id) {
-      knowledgeBaseService.delete(id)
-    }
-  },
   session: {
     createPair() {
       const { modelUniqueIds } = seedCustomProviderAndModels(['session-model'])
@@ -195,7 +184,7 @@ const CASCADE_SPECS = {
       agentWorkspaceEnvironmentService.deleteById(id)
     }
   }
-} satisfies Record<EntityType, CascadeTestSpec>
+} satisfies Partial<Record<EntityType, CascadeTestSpec>>
 
 describe('PluginStorageService permanent-delete cascade across all EntityType owners', () => {
   setupTestDatabase()

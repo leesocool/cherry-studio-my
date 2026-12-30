@@ -65,19 +65,6 @@ vi.mock('@renderer/utils/platform', () => ({
   platform: 'linux'
 }))
 
-vi.mock('@renderer/components/icons/miniAppsLogo', () => ({
-  getMiniAppsLogoRef: (logo?: string) => (logo === 'google' ? {} : undefined),
-  useMiniAppLogo: (logo?: string) => {
-    if (logo !== 'google') return undefined
-
-    return Object.assign(() => null, {
-      Avatar: ({ size, shape }: { size: number; shape: string }) => (
-        <span data-testid="preset-mini-app-avatar" data-shape={shape} style={{ width: size, height: size }} />
-      )
-    })
-  }
-}))
-
 vi.mock('@data/hooks/usePreference', () => ({
   usePreference: () => [false]
 }))

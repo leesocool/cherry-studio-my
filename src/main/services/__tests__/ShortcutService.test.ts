@@ -22,7 +22,6 @@ const {
   windowManagerMock,
   ipcApiServiceMock,
   selectionServiceMock,
-  quickAssistantServiceMock,
   commandServiceMock,
   globalShortcutMock
 } = vi.hoisted(() => ({
@@ -41,9 +40,6 @@ const {
     toggleEnabled: vi.fn(),
     processSelectTextByShortcut: vi.fn()
   },
-  quickAssistantServiceMock: {
-    toggleQuickAssistant: vi.fn()
-  },
   commandServiceMock: {
     execute: vi.fn()
   },
@@ -60,7 +56,6 @@ vi.mock('@application', async () => {
     WindowManager: windowManagerMock,
     IpcApiService: ipcApiServiceMock,
     SelectionService: selectionServiceMock,
-    QuickAssistantService: quickAssistantServiceMock,
     CommandService: commandServiceMock
   } as any)
 })
@@ -341,23 +336,6 @@ describe('ShortcutService', () => {
     expect(commandServiceMock.execute).toHaveBeenCalledWith('app.zoom.in', mainWindow)
     expect(globalShortcutMock.register).not.toHaveBeenCalled()
     expect(globalShortcutMock.unregister).not.toHaveBeenCalled()
-  })
-
-  it('reacts to quick assistant enablement changes for quick assistant shortcut', async () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('shortcut.quick_assistant.toggle', {
-      binding: ['CommandOrControl', 'E'],
-      enabled: true
-    })
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.quick_assistant.enabled', false)
-
-    await (service as any).onInit()
-
-    expect(globalShortcutMock.register).not.toHaveBeenCalledWith('CommandOrControl+E', expect.any(Function))
-
-    globalShortcutMock.register.mockClear()
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.quick_assistant.enabled', true)
-
-    expect(globalShortcutMock.register).toHaveBeenCalledWith('CommandOrControl+E', expect.any(Function))
   })
 
   it('reacts to selection assistant enablement changes for selection shortcuts', async () => {

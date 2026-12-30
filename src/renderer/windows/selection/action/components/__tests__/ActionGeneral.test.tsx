@@ -9,7 +9,6 @@ import type { CherryUIMessage } from '@shared/data/types/message'
 import type { CustomSelectionAction, SelectionAction } from '@shared/types/selection'
 
 const state = vi.hoisted(() => ({
-  readAloud: vi.fn(async () => undefined),
   addNote: vi.fn(async () => ({ path: '/notes/saved.md', name: 'saved' })),
   assistant: undefined as { id: string } | undefined,
   fallbackAssistant: undefined as { id: string } | undefined,
@@ -25,7 +24,6 @@ const state = vi.hoisted(() => ({
   isPending: false
 }))
 
-vi.mock('@renderer/services/voice', () => ({ readTextAloud: state.readAloud }))
 vi.mock('@renderer/services/NotesService', () => ({ addNote: state.addNote }))
 
 import ActionGeneral from '../ActionGeneral'
@@ -168,7 +166,6 @@ describe('ActionGeneral', () => {
     state.onError = undefined
     state.liveAssistants = []
     state.isPending = false
-    state.readAloud.mockClear()
     state.addNote.mockClear()
   })
 
@@ -370,28 +367,6 @@ describe('ActionGeneral', () => {
 
     expect(screen.getByText('Processing 0 seconds')).toBeInTheDocument()
   })
-  it('reads only a completed general result with an opaque action identity', async () => {
-    const view = render(
-      <ActionGeneral action={createBuiltinAction('PRIVATE_ORIGINAL')} sourceEntityId="opaque-session" />
-    )
-    expect(state.readAloud).not.toHaveBeenCalled()
-    state.isPending = true
-    view.rerender(<ActionGeneral action={createBuiltinAction('PRIVATE_ORIGINAL')} sourceEntityId="opaque-session" />)
-    state.liveAssistants = [{ id: 'result', role: 'assistant', parts: [{ type: 'text', text: 'PRIVATE_RESULT' }] }]
-    expect(screen.queryByRole('button', { name: /selection.action.voice.read_result/ })).not.toBeInTheDocument()
-    state.isPending = false
-    view.rerender(<ActionGeneral action={createBuiltinAction('PRIVATE_ORIGINAL')} sourceEntityId="opaque-session" />)
-    fireEvent.click(await screen.findByRole('button', { name: /selection.action.voice.read_result/ }))
-    expect(state.readAloud).toHaveBeenCalledWith(
-      expect.objectContaining({
-        text: 'PRIVATE_RESULT',
-        mode: 'document',
-        sourceLabel: 'preview',
-        sourceEntityId: 'opaque-session'
-      })
-    )
-  })
-
   it('offers Save to Notes only after completion and saves both original selection and result', async () => {
     const view = render(
       <ActionGeneral action={createBuiltinAction('ORIGINAL_EXCERPT')} sourceEntityId="opaque-session" />

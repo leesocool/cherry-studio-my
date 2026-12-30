@@ -12,7 +12,6 @@ import {
   builtinToolDefaults,
   cliSkills,
   codeMatePlugin,
-  computerUsePlugin,
   knowledgeMcp,
   webPlugin,
   type BuiltinPlugin
@@ -36,7 +35,6 @@ export {
   builtinAgentPlugins,
   builtinPreference,
   codeMatePlugin,
-  computerUsePlugin,
   doctorInstructions,
   extensionsMcp,
   extensionsPlugin,
@@ -65,7 +63,7 @@ export function isAutomationSurfaceEnabled(plugin: (typeof automationPlugins)[nu
 export function automationPreferences() {
   return {
     browserEnabled: isPluginToolEnabled(browserPlugin, 'js'),
-    computerUseEnabled: isPluginToolEnabled(computerUsePlugin, 'js')
+    computerUseEnabled: false
   }
 }
 

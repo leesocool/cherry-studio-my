@@ -11,7 +11,6 @@ import { useConversationTabTitleChangeSync } from '@renderer/hooks/tab'
 import { useCustomCss } from '@renderer/hooks/useCustomCss'
 import { useLanguageSync } from '@renderer/hooks/useLanguageSync'
 import useMacTransparentWindow from '@renderer/hooks/useMacTransparentWindow'
-import { useMiniAppListSync } from '@renderer/hooks/useMiniApps'
 import { usePluginAccessSync } from '@renderer/hooks/usePluginAccess'
 import { useTopicAutoRenameSync } from '@renderer/hooks/useTopic'
 import { useWebSearchFallbackNotice } from '@renderer/hooks/useWebSearchFallbackNotice'
@@ -139,8 +138,6 @@ export function useWindowRuntime(): void {
   useConversationTabTitleChangeSync()
   useAgentTabIconChangeSync()
 
-  // Launcher-list convergence after IPC-side writes: exactly once per window,
-  // and outside every `<Activity>`.
-  useMiniAppListSync()
+  // Plugin access convergence: exactly once per window, outside every `<Activity>`.
   usePluginAccessSync()
 }

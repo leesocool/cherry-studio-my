@@ -10,8 +10,8 @@ describe('webview security profiles', () => {
     )
   })
 
-  it('keeps only MiniApps in the existing persistent WebView session', () => {
-    expect(getWebviewPartition(WebviewSecurityProfile.MiniApp)).toBe('persist:webview')
+  it('keeps agent browser in a persistent partition and preview sessions non-persistent', () => {
+    expect(getWebviewPartition(WebviewSecurityProfile.AgentBrowser)).toBe('persist:agent-browser')
     expect(getWebviewPartition(WebviewSecurityProfile.AgentDevPreview)).not.toMatch(/^persist:/)
     expect(getWebviewPartition(WebviewSecurityProfile.AgentHtmlArtifact)).not.toMatch(/^persist:/)
     expect(getWebviewPartition(WebviewSecurityProfile.HtmlArtifactPreview)).not.toMatch(/^persist:/)

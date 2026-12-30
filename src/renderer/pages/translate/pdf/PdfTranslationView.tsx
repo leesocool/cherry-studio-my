@@ -10,15 +10,23 @@ import { loggerService } from '@logger'
 import { LoadingState } from '@renderer/components/chat/primitives'
 import { FilePreview } from '@renderer/components/FilePreview'
 import { OverflowTitle } from '@renderer/components/OverflowTitle'
-import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
-import { uuid } from '@renderer/utils/uuid'
 import type { TranslateLangCode, TranslateSourceLanguage } from '@shared/data/preference/preferenceTypes'
 import type { UniqueModelId } from '@shared/data/types/model'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import { translateErrorCodes } from '@shared/ipc/errors/translate'
-import type { PdfTranslationProgressStage, PdfTranslationStage } from '@shared/ipc/schemas/translate'
+type PdfTranslationStage = 'preparing' | 'downloading_assets' | 'translating'
+type PdfTranslationProgressStage =
+  | 'checking_assets'
+  | 'downloading_assets'
+  | 'loading_model'
+  | 'parsing'
+  | 'analyzing'
+  | 'extracting_terms'
+  | 'translating'
+  | 'typesetting'
+  | 'rendering'
 import type { AbsoluteFilePath } from '@shared/types/file'
 
 import { saveTranslationFileAs } from '../translationFiles'
@@ -123,11 +131,7 @@ const getProgressLabel = (t: TFunction, stage: 'preparing' | PdfTranslationProgr
 const isRunningPhase = (phase: PdfTranslationPhase) =>
   phase === 'preparing' || phase === 'downloading_assets' || phase === 'translating'
 
-const requestCancel = (jobId: string, warningMessage: string) => {
-  void ipcApi.request('translate.pdf.cancel', { jobId }).catch((error) => {
-    logger.warn(warningMessage, error as Error)
-  })
-}
+const requestCancel = (_jobId: string, _warningMessage: string) => {}
 
 const getResultState = ({
   output,
@@ -206,72 +210,13 @@ const PdfTranslationView = ({
   }, [])
 
   const start = useCallback(
-    (targetLangCode: TranslateLangCode) => {
-      if (!modelId || activeJobIdRef.current) return
-
-      const jobId = uuid()
-      activeJobIdRef.current = jobId
-      // Drop the previous result: it outranks the running phase in `getResultState`,
-      // so leaving it would pin the pane to the stale PDF for the whole new run. The
-      // artifact itself stays — it is a history entry now, not scratch output.
-      setOutput(null)
-      setError(null)
-      setProgress(null)
-      setPhase('preparing')
-
-      void ipcApi
-        .request('translate.pdf.start', {
-          jobId,
-          modelId,
-          sourceLangCode,
-          sourcePath: file.path,
-          targetLangCode
-        })
-        .then((result) => {
-          // The run recorded itself in translate history whether or not this view still
-          // cares about it, so refresh the list either way.
-          void invalidate('/translate/histories').catch((cause) => {
-            logger.warn('Failed to refresh translate history after PDF translation', cause as Error)
-          })
-          // Superseded by a newer run (or by a cancel): its result is a legitimate history
-          // entry, it just is not what this pane should show.
-          if (activeJobIdRef.current !== jobId) return
-          activeJobIdRef.current = null
-          setOutput(result)
-          setProgress(null)
-          setPhase('success')
-          toast.success(t('translate.pdf.success'))
-        })
-        .catch((cause) => {
-          if (activeJobIdRef.current !== jobId) return
-          activeJobIdRef.current = null
-          const normalized = cause instanceof Error ? cause : new Error(String(cause))
-          if (
-            normalized instanceof IpcError &&
-            (normalized.code === translateErrorCodes.PDF_DEPENDENCY_NOT_INSTALLED ||
-              normalized.code === translateErrorCodes.PDF_DEPENDENCY_OUTDATED)
-          ) {
-            onBabelDocUnavailable()
-          }
-          setError(normalized)
-          setProgress(null)
-          setPhase('error')
-        })
+    (_targetLangCode: TranslateLangCode) => {
+      // BabelDOC layout translation is disabled in Lite; TranslatePage's onTranslate
+      // runs text extraction fallback directly when babelDoc availability is 'missing'.
+      onBabelDocUnavailable()
     },
-    [file.path, invalidate, modelId, onBabelDocUnavailable, sourceLangCode, t]
+    [onBabelDocUnavailable]
   )
-
-  useIpcOn('translate.pdf.stage', ({ jobId, stage }) => {
-    if (activeJobIdRef.current === jobId) setPhase(stage)
-  })
-  useIpcOn('translate.pdf.progress', ({ jobId, stage, stageProgress, overallProgress }) => {
-    if (activeJobIdRef.current !== jobId) return
-    setPhase('translating')
-    setProgress((current) => {
-      if (current && overallProgress < current.overallProgress) return current
-      return { stage, stageProgress, overallProgress }
-    })
-  })
 
   const latestHandleRef = useRef({ cancel, start })
   latestHandleRef.current = { cancel, start }

@@ -31,10 +31,8 @@ describe('minimal feature selection', () => {
     expect(findMinimalFeatureTab([page], '/app/plugins/foo/index')).toBe(page)
   })
 
-  it('keeps different mini apps and code tools separate', () => {
-    const miniApp = tab('one', '/app/mini-app/one')
+  it('keeps different code tools separate', () => {
     const harness = tab('harness', '/app/code?tool=deepseek-harness')
-    expect(findMinimalFeatureTab([miniApp], '/app/mini-app/two')).toBeUndefined()
     expect(findMinimalFeatureTab([harness], '/app/code')).toBeUndefined()
     expect(findMinimalFeatureTab([harness], '/app/code?tool=deepseek-harness')).toBe(harness)
   })

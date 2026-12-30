@@ -33,7 +33,6 @@ import type { DataApiDataChangeEffect } from '@shared/data/api/types'
 import type { EntityType } from '@shared/data/types/entityType'
 import type { Group } from '@shared/data/types/group'
 
-import { getDataService } from './dataServiceRegistry'
 import { applyScopedMoves, insertWithOrderKey } from './utils/orderKey'
 import { timestampToISO } from './utils/rowMappers'
 
@@ -233,9 +232,7 @@ export class GroupService {
       const existing = this.findByIdTx(tx, id)
       if (!existing) throw DataApiErrorFactory.notFound('Group', id)
       let memberIds: string[] = []
-      if (existing.entityType === 'knowledge') {
-        getDataService('KnowledgeBaseService').ungroupTx(tx, id)
-      } else if (existing.entityType === 'topic') {
+      if (existing.entityType === 'topic') {
         // Explicit clear satisfies the ALTER TABLE FK constraint and ungroups all topics cleanly.
         memberIds = tx
           .update(topicTable)

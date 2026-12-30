@@ -1,7 +1,6 @@
 import { agentService } from '@data/services/AgentService'
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { assistantDataService } from '@data/services/AssistantService'
-import { knowledgeBaseService } from '@data/services/KnowledgeBaseService'
 import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
 import { DataApiErrorFactory, isDataApiError, toDataApiError } from '@shared/data/api/errors'
@@ -81,7 +80,7 @@ export class EntitySearchService {
       case 'session':
         return { type, items: agentSessionService.search(input) }
       case 'knowledge-base':
-        return { type, items: knowledgeBaseService.search(input) }
+        return { type, items: [] }
       default: {
         const exhaustive: never = type
         throw new Error(`Unknown entity search type: ${exhaustive}`)

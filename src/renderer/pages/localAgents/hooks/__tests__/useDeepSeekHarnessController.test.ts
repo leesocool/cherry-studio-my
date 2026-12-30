@@ -7,14 +7,12 @@ import { CLI_API_GATEWAY_PROVIDER_ID, CodeCli } from '@shared/types/codeCli'
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
-  openSmartMiniApp: vi.fn(),
+  openRoute: vi.fn(),
   toastError: vi.fn(),
   toastErrorFromException: vi.fn()
 }))
 
-vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
-  useMiniAppPopup: () => ({ openSmartMiniApp: mocks.openSmartMiniApp })
-}))
+vi.mock('@renderer/services/mainWindowNavigation', () => ({ openRoute: mocks.openRoute }))
 
 vi.mock('@data/hooks/useCache', async (importOriginal) => importOriginal())
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request: mocks.request } }))
@@ -77,19 +75,15 @@ describe('useDeepSeekHarnessController', () => {
       agentPreset: 'code',
       permissionMode: 'read-only'
     })
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
     await act(async () => {
       emitStatusChanged({ status: 'running', url: 'http://127.0.0.1:43123' })
     })
     expect(result.current.running).toBe(true)
     await act(async () => result.current.onOpenWebUi())
-    const descriptor = mocks.openSmartMiniApp.mock.calls[0][0]
-    expect(descriptor).toMatchObject({
-      appId: 'deepseek-harness-web',
-      name: 'DeepSeek Harness',
-      logo: 'cli:deepseek-harness'
-    })
-    expect(new URL(descriptor.url).searchParams.get('cherry_navigation_revision')).toBe('1776000000000')
+    expect(mocks.openRoute).toHaveBeenCalledOnce()
+    const [, query] = mocks.openRoute.mock.calls[0]
+    expect(new URL(query.url).searchParams.get('cherry_navigation_revision')).toBe('1776000000000')
   })
 
   it('uses gateway mode for the synthetic gateway provider', async () => {
@@ -124,25 +118,25 @@ describe('useDeepSeekHarnessController', () => {
     })
   })
 
-  it('does not open a Mini App when main rejects the launch', async () => {
+  it('does not open a browser tab when main rejects the launch', async () => {
     mocks.request.mockImplementation((route: string) => {
       if (route === 'deepseek_harness.start') return Promise.resolve({ success: false, message: 'config collision' })
       return Promise.resolve({ success: true })
     })
     const { result } = renderController()
     await act(async () => result.current.onLaunch())
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
     expect(mocks.toastErrorFromException).toHaveBeenCalledWith(new Error('config collision'))
   })
 
-  it('routes a Harness startup failure through categorized guidance without opening the Mini App', async () => {
+  it('routes a Harness startup failure through categorized guidance without opening a browser tab', async () => {
     const message = 'DeepSeek Harness startup timed out'
     mocks.request.mockResolvedValue({ success: false, message })
     const { result } = renderController()
     await act(async () => result.current.onLaunch())
     expect(mocks.toastErrorFromException).toHaveBeenCalledWith(new Error(message))
     expect(mocks.toastError).not.toHaveBeenCalled()
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
     expect(result.current.launching).toBe(false)
   })
 
@@ -159,7 +153,7 @@ describe('useDeepSeekHarnessController', () => {
     await waitFor(() => expect(result.current.running).toBe(true))
 
     await act(async () => result.current.onOpenWebUi())
-    expect(mocks.openSmartMiniApp).toHaveBeenCalledOnce()
+    expect(mocks.openRoute).toHaveBeenCalledOnce()
 
     // A kill surfaces immediately through the pushed event — no 5s polling wait.
     await act(async () => {

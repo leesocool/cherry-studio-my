@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-import type { RemoteFailure } from '@cherrystudio/remote-protocol'
+import type { RemoteFailure } from '@shared/data/remoteContract/errors'
 
 import { createUpdateTimestamps } from './_columnHelpers'
 import { apiGatewayPairedDeviceTable } from './apiGatewayPairedDevice'

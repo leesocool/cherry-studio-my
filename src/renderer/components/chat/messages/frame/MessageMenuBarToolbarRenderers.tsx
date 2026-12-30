@@ -28,7 +28,7 @@ const ToolbarButton = ({
   const disabled = !action.availability.enabled
   const label = typeof action.label === 'string' ? action.label : undefined
   const completedOnly = action.id === 'copy' || action.id === 'assistant-regenerate'
-  const hasFamiliarIcon = ['copy', 'user-edit', 'assistant-regenerate', 'delete', 'read-aloud'].includes(action.id)
+  const hasFamiliarIcon = ['copy', 'user-edit', 'assistant-regenerate', 'delete'].includes(action.id)
   const tooltip = action.availability.reason ?? (hasFamiliarIcon ? undefined : action.label)
   const button = (
     <MessageActionButton

@@ -1,8 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { RedactionSettings } from '@renderer/pages/settings/ToolSettings/RedactionSettings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/settings/redaction')({
-  component: RedactionSettings,
-  validateSearch: (search): { panel?: 'config' } => (search.panel === 'config' ? { panel: 'config' } : {})
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
 })

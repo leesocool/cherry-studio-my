@@ -4,7 +4,6 @@ import type { ReactElement } from 'react'
 import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ComputerUseAppIcons } from '@renderer/components/chat/messages/tools/automation/ComputerUseAppIcons'
 import enUsCatalog from '@renderer/i18n/locales/en-us.json'
 import { ipcApi } from '@renderer/ipc'
 
@@ -284,7 +283,6 @@ it('shares native app icons between session details and the tool card', async ()
             }
           ]}
         />
-        <ComputerUseAppIcons cell="12345678-1234-4234-8234-123456789abc" />
       </SWRConfig>
     )
     await waitFor(() => {

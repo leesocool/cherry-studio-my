@@ -8,10 +8,8 @@ import { MockApplicationUtils } from '@test-mocks/main/application'
 import { expect, it } from 'vitest'
 
 import { readFile } from '@main/ai/tools/adapters/aiSdk/builtin/ReadFileTool'
-import { createSupportedFileReader } from '@main/features/knowledge/pipeline/readers/KnowledgeFileReader'
 import { fileStorage } from '@main/services/FileStorage'
 import { tryExtractLegacyXlsText } from '@main/utils/legacyXls'
-import { AbsoluteFilePathSchema } from '@shared/types/file'
 
 const book = utils.book_new()
 utils.book_append_sheet(
@@ -46,12 +44,6 @@ it('reads a legacy XLS through the external file reader', async ({ onTestFinishe
   await writeFile(path, bytes)
   onTestFinished(() => rm(path))
   await expect(fileStorage.extractText(path)).resolves.toBe(expected)
-})
-
-it('reads a legacy XLS through the knowledge file reader', async () => {
-  const reader = createSupportedFileReader(AbsoluteFilePathSchema.parse(join(tmpdir(), 'inventory.xls')))
-  const documents = await reader.loadDataAsContent(bytes, 'inventory.xls')
-  expect(documents.map((doc) => doc.text)).toEqual([expected])
 })
 
 it('reads an early XLS without a compound file wrapper', async () => {

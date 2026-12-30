@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useBackgroundShellChecker } from '../../blocks/BackgroundShellContext'
 import { agentInlineResultPresentationRegistry } from '../agent/agentInlineResultPresentationRegistry'
-import { MessageAutomationRepl } from '../automation/MessageAutomationRepl'
 import { formatLocalizedGenUiIssues, resolveGenUiStructuralIssues } from '../genUi/genUiIssues'
 import { MessageGenUi } from '../genUi/MessageGenUi'
 import { MessageKnowledgeSearchToolTitle } from '../knowledge/MessageKnowledgeSearch'
@@ -154,9 +153,6 @@ const ToolPartRenderer = React.memo(function ToolPartRenderer({ view }: ToolPart
           <LazyMessageChannelConfigTool view={view} />
         </Suspense>
       )
-
-    case 'automation-repl':
-      return <MessageAutomationRepl view={view} />
 
     case 'meta-tool':
       return <MessageMetaTool view={view} />

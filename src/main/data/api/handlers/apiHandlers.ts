@@ -19,7 +19,6 @@ import { agentSessionMessageHandlers } from './agentSessionMessages'
 import { agentSessionHandlers } from './agentSessions'
 import { agentWorkspaceHandlers } from './agentWorkspaces'
 import { aiUsageRecordHandlers } from './aiUsageRecords'
-import { apiGatewayPairedDeviceHandlers } from './apiGatewayPairedDevices'
 import { archiveHandlers } from './archives'
 import { artifactHandlers } from './artifacts'
 import { assistantHandlers } from './assistants'
@@ -28,11 +27,9 @@ import { diagnosticReportHandlers } from './diagnosticReports'
 import { fileHandlers } from './files'
 import { groupHandlers } from './groups'
 import { jobHandlers } from './jobs'
-import { knowledgeHandlers } from './knowledges'
 import { mcpAutomationHandlers } from './mcpAutomations'
 import { mcpServerHandlers } from './mcpServers'
 import { messageHandlers } from './messages'
-import { miniAppHandlers } from './miniApps'
 import { modelHandlers } from './models'
 import { noteHandlers } from './notes'
 import { notificationHandlers } from './notifications'
@@ -55,7 +52,7 @@ import { translateHandlers } from './translate'
  * TypeScript ensures exhaustive coverage - missing handlers cause compile errors.
  */
 export const apiHandlers: ApiImplementation = {
-  ...apiGatewayPairedDeviceHandlers,
+  
   ...agentHandlers,
   ...artifactHandlers,
   ...archiveHandlers,
@@ -72,11 +69,11 @@ export const apiHandlers: ApiImplementation = {
   ...agentSessionHandlers,
   ...agentSessionMessageHandlers,
   ...skillHandlers,
-  ...knowledgeHandlers,
+  
   ...translateHandlers,
   ...mcpServerHandlers,
   ...mcpAutomationHandlers,
-  ...miniAppHandlers,
+
   ...noteHandlers,
   ...notificationHandlers,
   ...tagHandlers,

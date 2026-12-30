@@ -1,20 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import { PluginAppPage } from '@renderer/components/plugins/PluginAppPage'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/plugins/$pluginId/$pageId')({
-  component: PluginSidebarAppPageRoute
-})
-
-function safeDecode(segment: string): string {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
   }
-}
-
-function PluginSidebarAppPageRoute() {
-  const { pluginId, pageId } = Route.useParams()
-  return <PluginAppPage pluginId={safeDecode(pluginId)} pageId={safeDecode(pageId)} />
-}
+})

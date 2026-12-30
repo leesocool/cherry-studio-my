@@ -112,7 +112,12 @@ const SIDEBAR_APP_DEFINITIONS = [
 export type SidebarAppId = (typeof SIDEBAR_APP_DEFINITIONS)[number]['id']
 export type SidebarApp = SidebarAppDefinition<SidebarAppId>
 
-export const SIDEBAR_APPS: readonly SidebarApp[] = SIDEBAR_APP_DEFINITIONS
+/** Lite edition only surfaces plain chat and text translate in sidebar / Launchpad. */
+export const LITE_SIDEBAR_APP_IDS: readonly SidebarAppId[] = ['assistants', 'translate']
+
+export const SIDEBAR_APPS: readonly SidebarApp[] = SIDEBAR_APP_DEFINITIONS.filter((app) =>
+  LITE_SIDEBAR_APP_IDS.includes(app.id)
+)
 
 const SIDEBAR_APP_BY_ID: Record<SidebarAppId, SidebarApp> = SIDEBAR_APPS.reduce(
   (acc, app) => {

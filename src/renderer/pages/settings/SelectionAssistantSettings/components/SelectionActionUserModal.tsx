@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  Alert,
   Button,
   ControlRow,
   Dialog,
@@ -30,11 +29,8 @@ import CopyButton from '@renderer/components/CopyButton'
 import { useAssistants } from '@renderer/hooks/useAssistant'
 import { useDefaultModel } from '@renderer/hooks/useModel'
 import { cn } from '@renderer/utils/style'
-import { AGENT_WORKSPACE_TYPE } from '@shared/data/api/schemas/agentWorkspaces'
-import { SELECTION_ACTION_RUNNER, type SelectionActionRunner } from '@shared/data/preference/preferenceTypes'
+import { SELECTION_ACTION_RUNNER } from '@shared/data/preference/preferenceTypes'
 import type { CustomSelectionAction } from '@shared/types/selection'
-
-import { SelectionAgentPicker, SelectionWorkspacePicker } from './selectionAgentPickers'
 
 interface SelectionActionUserModalProps {
   isModalOpen: boolean
@@ -86,10 +82,6 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
       newErrors.icon = t('selection.settings.user_modal.icon.error')
     }
 
-    if (runner === SELECTION_ACTION_RUNNER.AGENT && !formData.agentId) {
-      newErrors.agentId = t('selection.settings.user_modal.agent.hint')
-    }
-
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -108,9 +100,7 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
       icon: formData.icon,
       prompt: formData.prompt,
       runner,
-      assistantId: formData.assistantId,
-      agentId: formData.agentId,
-      agentWorkspace: formData.agentWorkspace
+      assistantId: formData.assistantId
     }
 
     onOk(actionItem)
@@ -213,7 +203,13 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
               <RadioGroup
                 value={runner}
                 onValueChange={(value) => {
-                  setFormData((prev) => ({ ...prev, runner: value as SelectionActionRunner }))
+                  setFormData((prev) => ({
+                    ...prev,
+                    runner:
+                      value === SELECTION_ACTION_RUNNER.ASSISTANT
+                        ? SELECTION_ACTION_RUNNER.ASSISTANT
+                        : SELECTION_ACTION_RUNNER.DEFAULT
+                  }))
                   if (value === SELECTION_ACTION_RUNNER.ASSISTANT && !formData.assistantId) {
                     handleInputChange('assistantId', firstAssistantId ?? '')
                   }
@@ -224,9 +220,6 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
                 </ControlRow>
                 <ControlRow control={<RadioGroupItem value={SELECTION_ACTION_RUNNER.ASSISTANT} />}>
                   {t('selection.settings.user_modal.model.assistant')}
-                </ControlRow>
-                <ControlRow control={<RadioGroupItem value={SELECTION_ACTION_RUNNER.AGENT} />}>
-                  {t('selection.settings.user_modal.model.agent')}
                 </ControlRow>
               </RadioGroup>
             </div>
@@ -267,33 +260,6 @@ const SelectionActionUserModal: FC<SelectionActionUserModalProps> = ({
                 </SelectContent>
               </Select>
             </ModalSection>
-          )}
-          {runner === SELECTION_ACTION_RUNNER.AGENT && (
-            <>
-              <ModalSection>
-                <ModalSectionTitle>
-                  <ModalSectionTitleLabel>{t('selection.settings.user_modal.agent.label')}</ModalSectionTitleLabel>
-                </ModalSectionTitle>
-                <SelectionAgentPicker
-                  value={formData.agentId || null}
-                  onChange={(agentId) => handleInputChange('agentId', agentId ?? '')}
-                  invalid={!!errors.agentId}
-                />
-                {errors.agentId && <ErrorText>{errors.agentId}</ErrorText>}
-              </ModalSection>
-              <ModalSection>
-                <ModalSectionTitle>
-                  <ModalSectionTitleLabel>{t('selection.settings.user_modal.workspace.label')}</ModalSectionTitleLabel>
-                </ModalSectionTitle>
-                <SelectionWorkspacePicker
-                  value={formData.agentWorkspace ?? { type: AGENT_WORKSPACE_TYPE.SYSTEM }}
-                  onChange={(agentWorkspace) => setFormData((prev) => ({ ...prev, agentWorkspace }))}
-                />
-              </ModalSection>
-              <ModalSection>
-                <Alert type="info" message={t('selection.settings.user_modal.agent.notice')} />
-              </ModalSection>
-            </>
           )}
           <ModalSection>
             <ModalSectionTitle>

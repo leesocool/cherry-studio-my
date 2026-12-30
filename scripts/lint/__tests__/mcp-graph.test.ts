@@ -306,16 +306,11 @@ it('reviews new and missing approval, dispatch and response edges together', () 
     'src/main/data/services/McpServerService.ts': 'settings.hydrateTx settings.patchExternalTx settings.replaceTx',
     'src/main/data/services/McpToolService.ts': 'resolveMcpSourceToolSettings',
     'src/main/data/services/PluginService.ts': 'settings.patchTx settings.readTx',
-    'src/main/features/apiGateway/McpSessionStore.ts': 'createMcpBridgeServer',
-    'src/main/features/apiGateway/ModernMcpProxy.ts': 'forwardRequest',
-    'src/main/features/apiGateway/routes/mcp.ts': 'createMcpBridgeServer',
     'src/main/features/browser/mcp/server.ts': 'callTool',
     'src/main/ipc/handlers/ai.ts': 'respondToolApproval',
-    'src/main/services/ComputerUseApproval.ts': 'registry.dispatch registry.register',
     'src/main/services/plugins/builtin/mcpPreferences.ts': 'builtinToolAccess',
     'src/main/services/plugins/builtinAgentPlugins.ts': 'builtinToolAccess',
     'src/main/services/plugins/builtinPluginState.ts': 'settings.resolve',
-    'src/main/services/remoteAccess/agentHandlers.ts': 'respondToolApproval',
     'src/shared/ai/tools/mcpSourcePolicy.ts': 'resolveMcpSourceToolSettings toMcpToolAccess'
   })
 }, 120000)

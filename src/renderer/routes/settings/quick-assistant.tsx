@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import QuickAssistantSettings from '@renderer/pages/settings/QuickAssistantSettings'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/settings/quick-assistant')({
-  component: QuickAssistantSettings
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general', replace: true })
+  }
 })

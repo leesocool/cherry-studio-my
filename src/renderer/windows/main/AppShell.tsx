@@ -15,7 +15,6 @@ import {
 import GlobalSearchPopup, { preloadGlobalSearchPanel } from '@renderer/components/GlobalSearch/GlobalSearchPopup'
 import { AppShellTabBar } from '@renderer/components/layout/AppShellTabBar'
 import { TabRouter } from '@renderer/components/layout/TabRouter'
-import MiniAppTabsPool from '@renderer/components/MiniApp/MiniAppTabsPool'
 import { NotificationCenterProvider } from '@renderer/components/NotificationCenter'
 import { ResourceViewSourceProvider } from '@renderer/components/ResourceViewSourceProvider'
 import { getSidebarLayout } from '@renderer/components/Sidebar'
@@ -346,9 +345,6 @@ const AppShellContent = ({
               />
             ))}
         </ResourceViewSourceProvider>
-
-        {/* MiniApp keep-alive WebView pool — global, shared across modes */}
-        <MiniAppTabsPool />
       </main>
     </div>
   )

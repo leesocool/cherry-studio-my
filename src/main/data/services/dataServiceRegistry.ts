@@ -29,14 +29,12 @@ import type { agentGlobalSkillService } from './AgentGlobalSkillService'
 import type { agentSessionMessageService } from './AgentSessionMessageService'
 import type { agentTaskService } from './AgentTaskService'
 import type { assistantDataService } from './AssistantService'
-import type { knowledgeBaseService } from './KnowledgeBaseService'
 import type { messageService } from './MessageService'
 import type { providerRegistryService } from './ProviderRegistryService'
 import type { providerService } from './ProviderService'
 import type { topicService } from './TopicService'
 
 interface DataServiceMap {
-  KnowledgeBaseService: typeof knowledgeBaseService
   AgentSessionMessageService: typeof agentSessionMessageService
   AgentGlobalSkillService: typeof agentGlobalSkillService
   AgentTaskService: typeof agentTaskService

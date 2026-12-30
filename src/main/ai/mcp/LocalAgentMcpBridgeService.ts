@@ -5,7 +5,6 @@ import { Readable } from 'node:stream'
 import { createMcpHandler, type McpHttpHandler, type McpServer } from '@modelcontextprotocol/server'
 
 import { loggerService } from '@logger'
-import { createAutomationReplController } from '@main/ai/mcp/servers/automationRepl'
 import { createRedactionController, redactionLeaseTools } from '@main/ai/mcp/servers/redactionServer'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
@@ -22,12 +21,7 @@ export interface LocalAgentLeaseInput {
   turnSignal?: () => AbortSignal
 }
 
-export interface LocalAgentBrowserLeaseInput extends Pick<LocalAgentLeaseInput, 'sessionId' | 'agentId'> {
-  isBrowserAllowed?: () => boolean
-  permissionMode?: LocalAgentLeaseInput['permissionMode']
-  isReadOnly?: () => boolean
-}
-
+// Automation REPL browser leases were removed; alias kept for existing runtime lease types.
 export type LocalAgentBrowserLease = LocalAgentMcpLease
 
 export interface LocalAgentMcpLease {
@@ -98,7 +92,6 @@ async function readBoundedBody(req: IncomingMessage): Promise<Buffer> {
 
 @Injectable('LocalAgentMcpBridgeService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn(['AutomationReplService'])
 export class LocalAgentMcpBridgeService extends BaseService {
   private server?: http.Server
   private port?: number
@@ -111,16 +104,9 @@ export class LocalAgentMcpBridgeService extends BaseService {
     this.accepting = true
   }
 
-  async issueBrowserLease(input: LocalAgentBrowserLeaseInput): Promise<LocalAgentBrowserLease> {
-    if (!input.agentId) throw new Error('Browser lease requires an agentId')
-    return this.issueLease(() =>
-      createAutomationReplController(input.sessionId, input.agentId, {
-        browserOnly: true,
-        permissionMode: input.permissionMode,
-        isBrowserAllowed: input.isBrowserAllowed,
-        isReadOnly: input.isReadOnly
-      })
-    )
+  // Browser automation REPL leases are no longer served; local runtimes fall back to no browser lease.
+  async issueBrowserLease(_input: unknown): Promise<LocalAgentBrowserLease | undefined> {
+    return undefined
   }
 
   canIssueRedactionLease(input: Pick<LocalAgentLeaseInput, 'sessionId' | 'agentId'>): boolean {

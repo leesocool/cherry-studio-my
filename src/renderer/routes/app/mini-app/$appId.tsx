@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import MiniAppPage from '@renderer/pages/miniApps/MiniAppPage'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/mini-app/$appId')({
-  component: MiniAppPage
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
+  }
 })

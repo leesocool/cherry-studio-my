@@ -1,7 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-
-import PaintingPage from '@renderer/pages/paintings/PaintingPage'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/app/paintings/')({
-  component: PaintingPage
+  beforeLoad: () => {
+    throw redirect({ to: '/app/chat', replace: true })
+  }
 })

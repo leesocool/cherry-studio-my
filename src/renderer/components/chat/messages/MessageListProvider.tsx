@@ -198,7 +198,6 @@ const actionKeys = {
     'retryTranslationLanguages',
     'saveImage',
     'saveTextFile',
-    'saveToKnowledge',
     'setActiveBranch',
     'startMessageBranch',
     'toggleMultiSelectMode',

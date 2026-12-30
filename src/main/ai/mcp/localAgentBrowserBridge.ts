@@ -18,11 +18,5 @@ export async function acquireLocalAgentBrowserLease({
   config: Pick<LocalAgentConfiguration, 'presetId' | 'browserControl'>
 }) {
   if (resolveLocalAgentBrowserControl(config) === 'disabled') return undefined
-  return acquireLocalAgentMcpLease(options, (bridge, input) =>
-    bridge.issueBrowserLease({
-      ...input,
-      isBrowserAllowed: () => resolveLocalAgentBrowserControl(config) !== 'disabled',
-      isReadOnly: () => resolveLocalAgentBrowserControl(config) === 'readonly' || input.permissionMode() === 'plan'
-    })
-  )
+  return acquireLocalAgentMcpLease(options, (bridge, input) => bridge.issueBrowserLease(input))
 }

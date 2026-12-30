@@ -1,15 +1,14 @@
-import { Check, Copy, Image, NotebookPen, Volume2 } from 'lucide-react'
+import { Check, Copy, Image, NotebookPen} from 'lucide-react'
 import type { Ref } from 'react'
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, ScrollArea } from '@cherrystudio/ui'
+import { ScrollArea } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import { AppMarkdown } from '@renderer/components/markdown'
 import { translation, writing, StreamFollow, StreamText } from '@renderer/components/StreamText'
 import IconButton from '@renderer/components/translate/IconButton'
 import { toast } from '@renderer/services/toast'
-import { readTextAloud } from '@renderer/services/voice'
 
 const logger = loggerService.withContext('TranslateOutputPane')
 
@@ -126,33 +125,6 @@ const TranslateOutputPane = ({
       </div>
       <div className="flex shrink-0 items-center px-3 py-4">
         {translatedContent && <span className="text-foreground-tertiary text-xs">{translatedContent.length}</span>}
-        <Button
-          ref={readButtonRef}
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('chat.message.read_aloud.label')}
-          disabled={translating || !translatedContent.trim()}
-          className="ml-auto text-muted-foreground"
-          onClick={() => {
-            playbackRef.current?.abort()
-            const controller = new AbortController()
-            playbackRef.current = controller
-            void readTextAloud({
-              text: translatedContent,
-              mode: 'document',
-              sourceLabel: 'document',
-              sourceEntityId: 'translate-page-result',
-              signal: controller.signal,
-              isCurrent: () =>
-                mountedRef.current &&
-                !currentResultRef.current.translating &&
-                currentResultRef.current.translatedContent === translatedContent,
-              focusOnClose: () => readButtonRef.current?.focus()
-            })
-          }}>
-          <Volume2 className="size-4" />
-        </Button>
         <IconButton
           size="sm"
           onClick={() => void copyImage()}

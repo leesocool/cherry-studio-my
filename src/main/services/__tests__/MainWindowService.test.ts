@@ -2326,7 +2326,7 @@ describe('MainWindowService', () => {
     })
   })
 
-  it('leaves MiniApp site webviews to the WebviewService preload gate', () => {
+  it('rejects undeclared site webview partitions', () => {
     ;(svc as any).setupWebviewSecurityProfiles(win)
     const listener = win.webContents.on.mock.calls.find(([event]) => event === 'will-attach-webview')?.[1]
     if (!listener) throw new Error('will-attach-webview listener was not registered')
@@ -2334,13 +2334,11 @@ describe('MainWindowService', () => {
     const preventDefault = vi.fn()
 
     listener({ preventDefault }, webPreferences, {
-      partition: getWebviewPartition(WebviewSecurityProfile.MiniApp),
+      partition: 'persist:webview',
       src: 'https://example.com'
     })
 
-    // `persist:webview` lockdown and preload live in WebviewService.attachWebviewPreload.
-    expect(preventDefault).not.toHaveBeenCalled()
-    expect(webPreferences).toEqual({})
+    expect(preventDefault).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -2356,7 +2354,7 @@ describe('MainWindowService', () => {
       action: 'allow',
       overrideBrowserWindowOptions: {
         webPreferences: {
-          partition: getWebviewPartition(WebviewSecurityProfile.MiniApp),
+          partition: 'persist:oauth-popup',
           sandbox: false,
           nodeIntegration: false,
           contextIsolation: true,
@@ -2451,7 +2449,7 @@ describe('MainWindowService', () => {
       vi.useRealTimers()
     })
 
-    it.each([WindowType.SubWindow, WindowType.SelectionAgent])(
+    it.each([WindowType.SubWindow])(
       'routes quotes from a %s window into its own composer',
       (type) => {
         windowManagerMock.getWindowType.mockReturnValue(type)

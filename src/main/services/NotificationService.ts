@@ -40,7 +40,6 @@ const OS_NOTIFICATION_PREF_KEYS = [
   'app.notification.backup.enabled',
   'app.notification.knowledge.enabled',
   'app.notification.update.enabled',
-  'app.notification.mini_app.enabled',
   'app.notification.usage.os.enabled'
 ] as const satisfies readonly UnifiedPreferenceKeyType[]
 
@@ -175,7 +174,7 @@ export class NotificationService extends BaseService {
       const osKey =
         input.category === 'usage'
           ? 'app.notification.usage.os.enabled'
-          : options.source && options.source !== 'mini-app'
+          : options.source
             ? (`app.notification.${options.source}.enabled` as const)
             : undefined
       const deliverOs =

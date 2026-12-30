@@ -43,7 +43,7 @@ import { ThemeMode } from '@shared/data/preference/preferenceTypes'
 import type { Model } from '@shared/data/types/model'
 import { isNonChatModel } from '@shared/utils/model'
 
-import { InterfaceModeControl } from './LabsSettings'
+const InterfaceModeControl = () => null
 import { MinimalModelConnection } from './ProviderSettings'
 import { settingsControlClasses, settingsFlatDividerClassName, settingsSelectContentClassName } from './settingsStyles'
 

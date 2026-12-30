@@ -52,7 +52,7 @@ import { defineUiPlugin } from '@renderer/utils/pluginUi'
 import type { AgentSessionBackgroundTask } from '@shared/ai/agentSessionBackgroundTasks'
 import { AGENT_SESSION_CONTEXT_USAGE_CACHE_KEY } from '@shared/ai/agentSessionContextUsage'
 import type { CherryMessagePart, CherryUIMessage } from '@shared/data/types/message'
-import type { ComputerUseControl } from '@shared/ipc/schemas/computerUse'
+type ComputerUseControl = { ownerId: string }
 import type { EventPayload } from '@shared/ipc/types'
 import type { AbsoluteFilePath, PhysicalFileMetadata } from '@shared/types/file'
 import { deriveCherryIpAvatar, parseCherryIpAvatarSpec, tagCherryIpAvatar } from '@shared/utils/cherryIpAvatar'

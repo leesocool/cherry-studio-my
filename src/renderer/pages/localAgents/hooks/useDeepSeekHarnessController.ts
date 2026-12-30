@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { ipcApi } from '@renderer/ipc'
 import { resolveLaunchModelId } from '@renderer/services/cliConfig'
 import { loggerService } from '@renderer/services/LoggerService'
+import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
-import { cliTabIcon } from '@renderer/utils/tabIcons'
 import type { CliProviderConfig } from '@shared/data/preference/preferenceTypes'
 import type { Provider } from '@shared/data/types/provider'
 import { CodeCli, isApiGatewayProviderId, normalizeDeepSeekHarnessSettings } from '@shared/types/codeCli'
@@ -44,7 +43,6 @@ export function useDeepSeekHarnessController({
   setCurrentProvider
 }: UseDeepSeekHarnessControllerOptions): DeepSeekHarnessController {
   const { t } = useTranslation()
-  const { openSmartMiniApp } = useMiniAppPopup()
   const isDeepSeekHarness = selectedCliTool === CodeCli.DEEPSEEK_HARNESS
   // Status comes from main-pushed events (single source of truth); only the local
   // launching/stopping intents live here, covering the gap until events arrive.
@@ -56,19 +54,11 @@ export function useDeepSeekHarnessController({
     [currentProviderConfig?.config]
   )
 
-  const openWebUi = useCallback(
-    (webUrl: string) => {
-      const target = new URL(webUrl)
-      target.searchParams.set('cherry_navigation_revision', String(Date.now()))
-      openSmartMiniApp({
-        appId: 'deepseek-harness-web',
-        name: 'DeepSeek Harness',
-        url: target.toString(),
-        logo: cliTabIcon(CodeCli.DEEPSEEK_HARNESS)
-      })
-    },
-    [openSmartMiniApp]
-  )
+  const openWebUi = useCallback((webUrl: string) => {
+    const target = new URL(webUrl)
+    target.searchParams.set('cherry_navigation_revision', String(Date.now()))
+    openRoute('/app/browser', { url: target.toString() })
+  }, [])
 
   const handleLaunch = useCallback(async () => {
     const parsedModelId = await resolveLaunchModelId({
@@ -80,11 +70,15 @@ export function useDeepSeekHarnessController({
       logLabel: 'Invalid DeepSeek Harness model id configured'
     })
     if (!parsedModelId || !enabledProvider) return
+    if (isApiGatewayProviderId(enabledProvider.id)) {
+      toast.error('Unified Gateway is disabled in Lite edition')
+      return
+    }
 
     try {
       setLaunching(true)
       const result = await ipcApi.request('deepseek_harness.start', {
-        mode: isApiGatewayProviderId(enabledProvider.id) ? 'gateway' : 'direct',
+        mode: 'direct',
         uniqueModelId: parsedModelId.uniqueModelId,
         ...settings
       })

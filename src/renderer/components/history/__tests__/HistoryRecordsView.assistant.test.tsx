@@ -28,7 +28,6 @@ const hookMocks = vi.hoisted(() => ({
   getTopicMessages: vi.fn(),
   promptShow: vi.fn(),
   refetchTopics: vi.fn(),
-  saveToKnowledge: vi.fn(),
   startTopicRenaming: vi.fn(),
   togglePin: vi.fn(),
   updateTopic: vi.fn(),
@@ -255,10 +254,6 @@ vi.mock('@renderer/components/ObsidianExportPopup', () => ({
 
 vi.mock('@renderer/components/popups/PromptPopup', () => ({
   default: { show: hookMocks.promptShow }
-}))
-
-vi.mock('@renderer/components/SaveToKnowledgePopup', () => ({
-  default: { showForTopic: hookMocks.saveToKnowledge }
 }))
 
 // The confirm-and-run dialog itself is covered by its own unit test; here we just let it run
@@ -543,7 +538,6 @@ describe('HistoryRecordsView assistant mode', () => {
     hookMocks.getTopicMessages.mockResolvedValue([])
     hookMocks.promptShow.mockReset()
     hookMocks.refetchTopics.mockReset().mockResolvedValue(undefined)
-    hookMocks.saveToKnowledge.mockReset()
     hookMocks.startTopicRenaming.mockReset()
     hookMocks.togglePin.mockReset()
     hookMocks.togglePin.mockResolvedValue(undefined)

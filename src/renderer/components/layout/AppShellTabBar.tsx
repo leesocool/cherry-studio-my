@@ -14,7 +14,6 @@ import {
   useMacWindowControlsWidth
 } from '@renderer/hooks/useLeadingWindowControlsOverlay'
 import useMacTransparentWindow from '@renderer/hooks/useMacTransparentWindow'
-import { MINI_APP_ROUTE_PREFIX } from '@renderer/utils/miniAppKeepAlive'
 import { isMac, isWin } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
 
@@ -86,10 +85,9 @@ function TabBarLaunchpadButton({
 
 const TAB_DIVIDER_CLASS = 'h-3 w-px bg-border/80'
 const DEFAULT_TAB_ICON_SIZE = 14
-const MINI_APP_TAB_ICON_SIZE = 18
-
 function getTabIconSize(tab: Pick<Tab, 'url'>): number {
-  return tab.url.startsWith(MINI_APP_ROUTE_PREFIX) ? MINI_APP_TAB_ICON_SIZE : DEFAULT_TAB_ICON_SIZE
+  void tab
+  return DEFAULT_TAB_ICON_SIZE
 }
 
 type PinnedTabButtonProps = {

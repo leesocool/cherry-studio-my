@@ -74,6 +74,11 @@ import type { TranslationFiles } from './translationFiles'
 const PdfTranslationView = lazy(() => import('./pdf/PdfTranslationView'))
 
 const logger = loggerService.withContext('TranslatePage')
+const useBabelDoc = (_enabled: boolean): { availability: BabelDocAvailability; installing: boolean; install: () => Promise<void>; refresh: () => void } => ({ availability: 'missing', installing: false, install: async () => {}, refresh: () => {} })
+const PRIORITIZED_PROVIDER_IDS = ['cherryai', 'openai', 'anthropic', 'google', 'gemini', 'openrouter']
+const TRANSLATION_RESULT_TITLE_MAX_LENGTH = 80
+const logger = loggerService.withContext('TranslatePage')
+const useBabelDoc = (_enabled: boolean): { availability: BabelDocAvailability; installing: boolean; install: () => Promise<void>; refresh: () => void } => ({ availability: 'missing', installing: false, install: async () => {}, refresh: () => {} })
 const PRIORITIZED_PROVIDER_IDS = ['cherryai', 'openai', 'anthropic', 'google', 'gemini', 'openrouter']
 const TRANSLATION_RESULT_TITLE_MAX_LENGTH = 80
 const useBabelDoc = (enabled: boolean) => {

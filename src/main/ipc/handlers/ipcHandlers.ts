@@ -5,7 +5,6 @@ import { aesHandlers } from './aes'
 import { agentHandlers } from './agent'
 import { aiHandlers } from './ai'
 import { analyticsHandlers } from './analytics'
-import { apiGatewayHandlers } from './apiGateway'
 import { appHandlers } from './app'
 import { assistantHandlers } from './assistant'
 import { backupHandlers } from './backup'
@@ -17,7 +16,6 @@ import { cherryinHandlers } from './cherryin'
 import { citationHandlers } from './citation'
 import { codeCliHandlers } from './codeCli'
 import { commandHandlers } from './command'
-import { computerUseHandlers } from './computerUse'
 import { conversationImportHandlers } from './conversationImport'
 import { copilotHandlers } from './copilot'
 import { deepSeekHarnessHandlers } from './deepSeekHarness'
@@ -30,10 +28,7 @@ import { fileHandlers } from './file'
 import { fileObservationHandlers } from './fileObservation'
 import { fileProcessingHandlers } from './fileProcessing'
 import { hermesDashboardHandlers } from './hermesDashboard'
-import { knowledgeHandlers } from './knowledge'
-import { localModelHandlers } from './localModel'
 import { mcpHandlers } from './mcp'
-import { miniAppHandlers } from './miniApp'
 import { navigationHandlers } from './navigation'
 import { notificationHandlers } from './notification'
 import { nutstoreHandlers } from './nutstore'
@@ -46,10 +41,7 @@ import { printHandlers } from './print'
 import { profileHandlers } from './profile'
 import { providerHandlers } from './provider'
 import { proxyHandlers } from './proxy'
-import { quickAssistantHandlers } from './quickAssistant'
 import { redactionHandlers } from './redaction'
-import { screenshotHandlers } from './screenshot'
-import { screenshotChatHandlers } from './screenshotChat'
 import { selectionHandlers } from './selection'
 import { skillHandlers } from './skill'
 import { systemHandlers } from './system'
@@ -60,7 +52,6 @@ import { traceHandlers } from './trace'
 import { translateHandlers } from './translate'
 import { trashHandlers } from './trash'
 import { vaultHandlers } from './vault'
-import { voiceHandlers } from './voice'
 import { webSearchHandlers } from './webSearch'
 import { webviewHandlers } from './webview'
 import { windowHandlers } from './window'
@@ -78,9 +69,9 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...aesHandlers,
   ...aiHandlers,
   ...agentHandlers,
-  ...voiceHandlers,
+  
   ...vaultHandlers,
-  ...apiGatewayHandlers,
+  
   ...analyticsHandlers,
   ...appHandlers,
   ...backupHandlers,
@@ -93,7 +84,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...codeCliHandlers,
   ...commandHandlers,
   ...conversationImportHandlers,
-  ...computerUseHandlers,
+
   ...copilotHandlers,
   ...deepSeekHarnessHandlers,
   ...diagnosticsHandlers,
@@ -105,10 +96,10 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...fileObservationHandlers,
   ...fileProcessingHandlers,
   ...hermesDashboardHandlers,
-  ...knowledgeHandlers,
-  ...localModelHandlers,
+  
+  
   ...mcpHandlers,
-  ...miniAppHandlers,
+
   ...navigationHandlers,
   ...notificationHandlers,
   ...nutstoreHandlers,
@@ -122,10 +113,10 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...profileHandlers,
   ...proxyHandlers,
   ...providerHandlers,
-  ...quickAssistantHandlers,
+
   ...redactionHandlers,
-  ...screenshotHandlers,
-  ...screenshotChatHandlers,
+
+  
   ...selectionHandlers,
   ...skillHandlers,
   ...systemHandlers,

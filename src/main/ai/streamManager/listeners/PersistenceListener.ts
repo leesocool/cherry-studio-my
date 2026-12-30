@@ -4,7 +4,7 @@
  * delegates the write to a `PersistenceBackend`.
  */
 
-import type { ExecutionFailure } from '@cherrystudio/remote-protocol/failure'
+import type { ExecutionFailure } from '@shared/data/remoteContract/failure'
 import { createTerminalSentinelError } from '@data/services/utils/terminalSentinel'
 import { loggerService } from '@logger'
 import { notifyReplyCompleted } from '@main/ai/messages/replyEvents'

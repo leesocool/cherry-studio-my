@@ -1,7 +1,6 @@
 import { appPlugin, appMcp, doctorInstructions } from './builtin/app/plugin'
 import { browserPlugin } from './builtin/browser/plugin'
 import { codeMatePlugin, cliSkills } from './builtin/codeMate/plugin'
-import { computerUsePlugin } from './builtin/computerUse/plugin'
 import { extensionsPlugin, extensionsMcp } from './builtin/extensions/plugin'
 import { filesPlugin, filesMcp } from './builtin/files/plugin'
 import { genUiPlugin, genUiMcp } from './builtin/genUi/plugin'
@@ -25,7 +24,6 @@ export {
   browserPlugin,
   cliSkills,
   codeMatePlugin,
-  computerUsePlugin,
   doctorInstructions,
   extensionsMcp,
   extensionsPlugin,
@@ -44,7 +42,7 @@ export {
   workspacePlugin
 }
 
-export const automationPlugins = [browserPlugin, computerUsePlugin] as const
+export const automationPlugins = [browserPlugin] as const
 
 export const builtinAgentPlugins = [
   workspacePlugin,

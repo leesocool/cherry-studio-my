@@ -177,7 +177,6 @@ describe('minimal navigation', () => {
     expect(capture.current?.tabs.filter((tab) => tab.url.startsWith('/app/agents'))).toHaveLength(1)
   })
   it('keeps workspace tabs and split state when returning to efficiency mode', () => {
-    MockUseCacheUtils.setCacheValue('mini_app.split', { appId: 'example' })
     MockUsePreferenceUtils.setPreferenceValue('ui.mode', 'minimal')
     const { result, rerender } = renderHook(useMinimalNavigation)
     act(() =>
@@ -199,7 +198,6 @@ describe('minimal navigation', () => {
       'mini'
     ])
     expect(capture.current?.activeTabId).toBe('agent')
-    expect(MockUseCacheUtils.getCacheValue('mini_app.split')).toEqual({ appId: 'example' })
     act(() => result.current.openFeature('/app/notes'))
     rerender()
     expect(capture.current?.activeTabId).toBe('note')

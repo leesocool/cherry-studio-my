@@ -1,9 +1,7 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-export function redirectToMcpServers() {
-  throw redirect({ to: '/app/marketplace/mcp' })
-}
+import McpLiteListPage from '@renderer/pages/settings/McpLite/McpLitePage'
 
 export const Route = createFileRoute('/settings/mcp/')({
-  beforeLoad: redirectToMcpServers
+  component: McpLiteListPage
 })

@@ -25,7 +25,6 @@ import type { AgentSessionMessageSchemas } from './agentSessionMessages'
 import type { AgentSessionSchemas } from './agentSessions'
 import type { AgentWorkspaceSchemas } from './agentWorkspaces'
 import type { AiUsageRecordSchemas } from './aiUsageRecords'
-import type { ApiGatewayPairedDeviceSchemas } from './apiGatewayPairedDevices'
 import type { ArchiveSchemas } from './archives'
 import type { ArtifactSchemas } from './artifacts'
 import type { AssistantSchemas } from './assistants'
@@ -34,11 +33,9 @@ import type { DiagnosticReportSchemas } from './diagnosticReports'
 import type { FileSchemas } from './files'
 import type { GroupSchemas } from './groups'
 import type { JobSchemas } from './jobs'
-import type { KnowledgeSchemas } from './knowledges'
 import type { McpAutomationSchemas } from './mcpAutomations'
 import type { McpServerSchemas } from './mcpServers'
 import type { MessageSchemas } from './messages'
-import type { MiniAppSchemas } from './miniApps'
 import type { ModelSchemas } from './models'
 import type { NoteSchemas } from './notes'
 import type { NotificationSchemas } from './notifications'
@@ -66,37 +63,5 @@ import type { TranslateSchemas } from './translate'
  * 2. Import and add to intersection below
  */
 export type ApiSchemas = AssertValidSchemas<
-  BrowserVisitSchemas &
-    ApiGatewayPairedDeviceSchemas &
-    TopicSchemas &
-    MessageSchemas &
-    ModelSchemas &
-    ProviderSchemas &
-    PaintingsSchemas &
-    TranslateSchemas &
-    FileSchemas &
-    McpServerSchemas &
-    McpAutomationSchemas &
-    KnowledgeSchemas &
-    MiniAppSchemas &
-    NoteSchemas &
-    NotificationSchemas &
-    ArchiveSchemas &
-    AssistantSchemas &
-    TagSchemas &
-    PromptSchemas &
-    GroupSchemas &
-    PinSchemas &
-    AgentSchemas &
-    ArtifactSchemas &
-    SkillSchemas &
-    AgentSessionMessageSchemas &
-    AgentSessionSchemas &
-    AgentWorkspaceSchemas &
-    AgentChannelSchemas &
-    JobSchemas &
-    SearchSchemas &
-    DiagnosticReportSchemas &
-    AiUsageRecordSchemas &
-    RedactionAuditSchemas
+  BrowserVisitSchemas & TopicSchemas & MessageSchemas & ModelSchemas & ProviderSchemas & PaintingsSchemas & TranslateSchemas & FileSchemas & McpServerSchemas & McpAutomationSchemas & NoteSchemas & NotificationSchemas & ArchiveSchemas & AssistantSchemas & TagSchemas & PromptSchemas & GroupSchemas & PinSchemas & AgentSchemas & ArtifactSchemas & SkillSchemas & AgentSessionMessageSchemas & AgentSessionSchemas & AgentWorkspaceSchemas & AgentChannelSchemas & JobSchemas & SearchSchemas & DiagnosticReportSchemas & AiUsageRecordSchemas & RedactionAuditSchemas
 >

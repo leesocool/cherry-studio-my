@@ -1,6 +1,6 @@
 import { Check, Copy, LoaderCircle, X } from 'lucide-react'
 import type { KeyboardEvent, Ref } from 'react'
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, ScrollArea } from '@cherrystudio/ui'
@@ -10,15 +10,10 @@ import uploadPdfIcon from '@renderer/assets/images/translate/upload-pdf.svg'
 import uploadPptIcon from '@renderer/assets/images/translate/upload-ppt.svg'
 import uploadTextIcon from '@renderer/assets/images/translate/upload-text.svg'
 import uploadWordIcon from '@renderer/assets/images/translate/upload-word.svg'
-import DictationControls from '@renderer/components/DictationControls'
 import IconButton from '@renderer/components/translate/IconButton'
 import { useTabInputFocus } from '@renderer/hooks/tab'
 import { useDrag } from '@renderer/hooks/useDrag'
-import { dictationService, voiceTargetManager } from '@renderer/services/voice'
-import type { VoiceReplaceRange } from '@renderer/services/voice'
-import { cn } from '@renderer/utils/style'
 
-const TARGET_ID = 'translate-page-source'
 
 type Props = {
   ref?: Ref<HTMLDivElement>
@@ -55,41 +50,6 @@ const TranslateInputPane = ({
 }: Props) => {
   const { t } = useTranslation()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const isDictationIdle = useSyncExternalStore(
-    dictationService.subscribe,
-    () => dictationService.getSnapshot().phase === 'idle'
-  )
-
-  useEffect(() => {
-    if (disabled) return
-    return voiceTargetManager.bind({
-      targetId: TARGET_ID,
-      owner: window,
-      sourceEntityId: 'translate-page-source',
-      captureReplaceRange: () => {
-        const textarea = textareaRef.current
-        return textarea && !textarea.disabled ? { from: textarea.selectionStart, to: textarea.selectionEnd } : null
-      },
-      replaceRange: (range: VoiceReplaceRange, insertedText: string) => {
-        const textarea = textareaRef.current
-        if (
-          !textarea ||
-          textarea.disabled ||
-          !Number.isInteger(range.from) ||
-          !Number.isInteger(range.to) ||
-          range.from < 0 ||
-          range.to < range.from ||
-          range.to > textarea.value.length
-        )
-          return false
-        textarea.setRangeText(insertedText, range.from, range.to, 'end')
-        onTextChange(textarea.value)
-        textarea.focus()
-        return true
-      }
-    })
-  }, [disabled, onTextChange])
-
   const focusInput = useCallback(() => {
     const textarea = textareaRef.current
     textarea?.focus({ preventScroll: true })
@@ -114,27 +74,20 @@ const TranslateInputPane = ({
     if (!textarea) return
     textarea.style.height = 'auto'
     textarea.style.height = `${textarea.scrollHeight}px`
-  }, [text, isDictationIdle])
+  }, [text])
 
   const uploadIcons = [uploadImageIcon, uploadPdfIcon, uploadWordIcon, uploadPptIcon, uploadTextIcon, uploadExcelIcon]
 
   return (
     <div
       data-ui="translate.input"
-      data-voice-target-id={TARGET_ID}
       className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDropEvent}>
       <div
-        className={cn(
-          'flex items-center justify-end gap-1',
-          isDictationIdle ? 'absolute top-4 right-3 z-1' : 'shrink-0 px-3 pt-3'
-        )}>
-        <div className="min-w-0">
-          <DictationControls targetId={TARGET_ID} disabled={disabled} focusInput={focusInput} />
-        </div>
+        className="flex items-center justify-end gap-1 px-3 pt-3">
         <IconButton size="sm" onClick={onCopy} disabled={!text} aria-label={t('common.copy')}>
           {copied ? <Check size={14} className="text-foreground" /> : <Copy size={14} />}
         </IconButton>
@@ -146,20 +99,14 @@ const TranslateInputPane = ({
           className="h-full">
           <textarea
             ref={textareaRef}
-            data-voice-target-id={TARGET_ID}
-            value={text}
+                  value={text}
             onChange={(e) => onTextChange(e.target.value)}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
-            onFocus={() => voiceTargetManager.markCurrent(TARGET_ID)}
-            onPointerDown={() => voiceTargetManager.markCurrent(TARGET_ID)}
             disabled={disabled}
             spellCheck={false}
             placeholder={t('translate.input.placeholder')}
-            className={cn(
-              'placeholder:text-muted-foreground min-h-full w-full resize-none overflow-hidden bg-transparent p-4 text-base leading-relaxed text-foreground outline-none placeholder:font-normal',
-              isDictationIdle && 'pr-20'
-            )}
+            className="placeholder:text-muted-foreground min-h-full w-full resize-none overflow-hidden bg-transparent p-4 text-base leading-relaxed text-foreground outline-none placeholder:font-normal"
           />
         </ScrollArea>
       </div>

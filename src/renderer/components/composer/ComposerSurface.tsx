@@ -19,7 +19,6 @@ import SendMessageButton from '@renderer/components/SendMessageButton'
 import { useTabInputFocus } from '@renderer/hooks/tab'
 import { useIsMinimalHome } from '@renderer/hooks/useMinimalMode'
 import { toast } from '@renderer/services/toast'
-import { voiceTargetManager } from '@renderer/services/voice'
 import {
   getComposerShortcutLabel,
   matchesComposerShortcut,
@@ -145,22 +144,7 @@ function DeferredComposerSurface(props: ComposerSurfaceProps) {
     voiceInputAdapterRef.current = adapter ?? fallbackVoiceAdapterRef.current!
   }, [])
   const voiceTargetId = props.voiceTarget?.targetId
-  const voiceSourceEntityId = props.voiceTarget?.sourceEntityId
-  const markVoiceTargetCurrent = useCallback(() => {
-    if (voiceTargetId) voiceTargetManager.markCurrent(voiceTargetId)
-  }, [voiceTargetId])
-
-  useEffect(() => {
-    if (!voiceTargetId || !voiceSourceEntityId) return
-    return voiceTargetManager.bind({
-      targetId: voiceTargetId,
-      sourceEntityId: voiceSourceEntityId,
-      owner: window,
-      captureReplaceRange: () => voiceInputAdapterRef.current.captureReplaceRange?.() ?? null,
-      replaceRange: (range, text) =>
-        editableRef.current !== false && (voiceInputAdapterRef.current.replaceRange?.(range, text) ?? false)
-    })
-  }, [voiceSourceEntityId, voiceTargetId])
+  const markVoiceTargetCurrent = useCallback(() => {}, [])
 
   useEffect(() => {
     sendBlockedReasonRef.current = props.sendBlockedReason

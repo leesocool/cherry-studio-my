@@ -19,9 +19,7 @@ import { useHistoryReplies } from '@renderer/hooks/useHistoryReplies'
 import type { ReplyHistory } from '@renderer/hooks/useHistoryRowUpdates'
 import { useStableStringArray } from '@renderer/hooks/useStableStringArray'
 import { useTopicCompletion } from '@renderer/hooks/useTopicCompletion'
-import { useTopicSpeech } from '@renderer/hooks/useTopicSpeech'
 import { useTopicAwaitingApproval, useTopicStreamStatus } from '@renderer/hooks/useTopicStreamStatus'
-import { autoReadService } from '@renderer/services/voice'
 import type { Assistant } from '@renderer/types/assistant'
 import type { ExecutionFinishEvent } from '@renderer/types/message'
 import type { Topic } from '@renderer/types/topic'
@@ -121,7 +119,6 @@ export function useChatRuntimeState({
   onBranchLiveStateChange
 }: UseChatRuntimeStateParams) {
   const [scrollToBottomOnSend] = usePreference('chat.message.scroll_to_bottom_on_send')
-  const [autoReadEnabled] = usePreference('feature.voice.auto_read.enabled')
   const { regenerate, stop, activeExecutions, projection } = useChatWithHistory(topic.id, refresh)
   const { status: streamStatus, isPending: isTopicStreamPending } = useTopicStreamStatus(topic.id)
   const isTopicAwaitingApproval = useTopicAwaitingApproval(topic.id)
@@ -195,14 +192,6 @@ export function useChatRuntimeState({
 
   const finishRef = useRef<((executionId: string, event: ExecutionFinishEvent) => void) | undefined>(undefined)
   const liveAssistants = useHistoryReplies(projection, branchActiveExecutions, replyHistory, streamStatus)
-  useTopicSpeech(topic.id, branchActiveExecutions, autoReadEnabled, (_executionId, event) =>
-    autoReadService.update({
-      ...event,
-      enabled: autoReadEnabled,
-      scope: topic.id,
-      eligible: (event.type === 'snapshot' ? event.message.id : event.messageId) === branchFlowActiveNodeIdRef.current
-    })
-  )
   useTopicCompletion(topic.id, branchActiveExecutions, (executionId, event) => {
     errorToastsRef.current?.onFinish(executionId, event)
     finishRef.current?.(executionId, event)
@@ -431,16 +420,8 @@ export function useChatRuntimeState({
   ])
 
   const handleExecutionFinish = useCallback(
-    (executionId: string, { attemptId, message, isAbort, isError }: ExecutionFinishEvent) => {
+    (executionId: string, { attemptId, message }: ExecutionFinishEvent) => {
       const finishTopicId = topic.id
-      void autoReadService.consume({
-        enabled: autoReadEnabled,
-        message,
-        attemptId,
-        isAbort,
-        isError,
-        eligible: currentTopicIdRef.current === finishTopicId && message.id === branchFlowActiveNodeIdRef.current
-      })
       const finishedKey = attemptId
       const treeCachePath = `/topics/${finishTopicId}/tree`
       void (async () => {
@@ -490,7 +471,7 @@ export function useChatRuntimeState({
         }
       })()
     },
-    [autoReadEnabled, invalidateCache, onBranchLiveStateChange, topic.id]
+    [invalidateCache, onBranchLiveStateChange, topic.id]
   )
   finishRef.current = handleExecutionFinish
 

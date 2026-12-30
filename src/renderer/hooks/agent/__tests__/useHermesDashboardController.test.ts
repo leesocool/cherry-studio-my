@@ -4,12 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cacheService } from '@data/CacheService'
 import { CodeCli } from '@shared/types/codeCli'
 
-const mocks = vi.hoisted(() => ({ openSmartMiniApp: vi.fn(), request: vi.fn() }))
+const mocks = vi.hoisted(() => ({ openRoute: vi.fn(), request: vi.fn() }))
 
 vi.mock('@data/hooks/useCache', async (importOriginal) => importOriginal())
-vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
-  useMiniAppPopup: () => ({ openSmartMiniApp: mocks.openSmartMiniApp })
-}))
+vi.mock('@renderer/services/mainWindowNavigation', () => ({ openRoute: mocks.openRoute }))
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request: mocks.request } }))
 vi.mock('@renderer/services/LoggerService', () => ({
   loggerService: { withContext: () => ({ error: vi.fn() }) }
@@ -39,16 +37,13 @@ describe('useHermesDashboardController', () => {
     await act(async () => result.current.onLaunch())
 
     expect(mocks.request).toHaveBeenCalledWith('hermes_dashboard.start')
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
     act(() =>
       cacheService.setShared('feature.hermes_dashboard.status', { status: 'running', url: 'http://127.0.0.1:49152' })
     )
     await act(async () => result.current.onOpenDashboard())
-    expect(mocks.openSmartMiniApp).toHaveBeenCalledWith({
-      appId: 'hermes-dashboard',
-      name: 'code.cli_tools.hermes',
-      url: 'http://127.0.0.1:49152/?cherry_navigation_revision=1774560000000',
-      logo: 'cli:hermes'
+    expect(mocks.openRoute).toHaveBeenCalledWith('/app/browser', {
+      url: 'http://127.0.0.1:49152/?cherry_navigation_revision=1774560000000'
     })
   })
 
@@ -70,7 +65,7 @@ describe('useHermesDashboardController', () => {
     resolveStart({ success: true, url: 'http://127.0.0.1:49152' })
     await act(async () => start)
 
-    expect(mocks.openSmartMiniApp).not.toHaveBeenCalled()
+    expect(mocks.openRoute).not.toHaveBeenCalled()
     expect(result.current.launching).toBe(false)
   })
 
@@ -83,9 +78,9 @@ describe('useHermesDashboardController', () => {
 
     await act(async () => result.current.onOpenDashboard())
 
-    expect(mocks.openSmartMiniApp).toHaveBeenCalledWith(
-      expect.objectContaining({ url: 'http://127.0.0.1:49153/?cherry_navigation_revision=1774560000000' })
-    )
+    expect(mocks.openRoute).toHaveBeenCalledWith('/app/browser', {
+      url: 'http://127.0.0.1:49153/?cherry_navigation_revision=1774560000000'
+    })
     expect(mocks.request).not.toHaveBeenCalled()
   })
 
