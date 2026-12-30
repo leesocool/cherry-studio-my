@@ -1,6 +1,6 @@
 name: Build My Lite
 
-run-name: Build My Lite (${{ inputs.arch }})
+run-name: Build My Lite (${{ inputs.arch || 'x64' }})
 
 on:
   workflow_dispatch:
@@ -53,8 +53,6 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v5
-        with:
-          version: 12.6.0
 
       - name: Locate pnpm store
         id: store
@@ -101,7 +99,7 @@ jobs:
         env:
           SENTRY_SOURCE_MAP_UPLOAD: 'false'
 
-      - name: Build utility processes and Pi ACP bridge
+      - name: Build utility processes
         shell: bash
         run: pnpm run build:utility-process
         env:
