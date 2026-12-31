@@ -1,7 +1,7 @@
 import type { Document } from 'yaml'
 
-import type { AcpYamlModelProfile } from '../acp/profile.ts'
-import { commonAcpToolFields, extractAcpTextFromOutput, isPlainRecord } from '../acp/tools.ts'
+import type { AcpYamlModelProfile } from '../acp/profile'
+import { commonAcpToolFields, extractAcpTextFromOutput, isPlainRecord } from '../acp/tools'
 
 import { gooseCli } from './cli'
 

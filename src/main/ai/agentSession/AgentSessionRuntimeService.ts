@@ -96,39 +96,42 @@ export type AgentSessionInteractionState = ToolGuardInteractionState & {
 }
 
 export type AgentSessionRuntimeStatus = 'active' | 'idle'
+const noopEvent = (_listener: (e: any) => void) => ({ dispose: () => {} })
+
 @Injectable('AgentSessionRuntimeService')
+
 export class AgentSessionRuntimeService extends BaseService {
   assertSessionWritable(sessionId: string): void { return undefined }
   assertSessionEditable(sessionId: string, ownEdit?: any): void { return undefined }
-  getEditTarget(sessionId: string, messageId: string): Promise<AgentSessionEditDraft> { return Promise.resolve({ parts: [], replacementScope: { kind: '' }, messageId: '', version: '' }) }
-  changeWorkspace<T>(sessionId: string, commit: () => Promise<T>): Promise<T> { return Promise.resolve(undefined as any) }
+  getEditTarget(sessionId: string, messageId: string): Promise<AgentSessionEditDraft> { return Promise.resolve({ parts: [], replacementScope: { kind: '' }, messageId: '', version: '' } as any) }
+  changeWorkspace<T>(sessionId: string, commit: () => Promise<T>): Promise<T> { return Promise.resolve(undefined as any as any) }
   editSession<T>(sessionId: string, target: AgentSessionEditTarget, persist: (
       tx: DbOrTx,
       nativeSessionId: string,
       nativeContextId?: string,
       sourceBackendId?: string,
       nativeEdit?: boolean
-    ) => T): Promise<T> { return Promise.resolve(undefined as any) }
-  forkSession(sourceSessionId: string, messageId: string, ...args: SessionForkArgs): Promise<string> { return Promise.resolve('') }
-  canCompactDurableStore(ownEditOperationId?: string): boolean { return false }
-  cancelSessionFork(operationId: string): boolean { return false }
-  cancelSessionForks(sourceSessionId: string): Promise<void> { return Promise.resolve(undefined) }
-  recoverSessionForks(): Promise<void> { return Promise.resolve(undefined) }
-  onApprovalRequested: Event<ApprovalRequestedEvent> = undefined as never
-  onFollowupsChanged: Event<string> = undefined as never
-  onTurnTerminal: Event<AgentSessionTurnTerminalEvent> = undefined as never
-  onInteractiveTurnStarted: Event<{ sessionId: string }> = undefined as never
-  onRuntimeIdle: Event<{ sessionId: string }> = undefined as never
-  onLocalSessionUpdated: Event<{ sessionId: string; view: LocalAgentSessionView }> = undefined as never
-  whenStartupRecoverySettles(): Promise<void> { return Promise.resolve(undefined) }
-  recoverPendingReplies(scope?: { sessionId: string; runId: string; deliveryInputId?: string }): Promise<void> { return Promise.resolve(undefined) }
-  getLiveAssistantMessageId(sessionId: string): string | undefined { return '' }
-  predictPrompt(input: InputFor<'ai.agent.session.predict_prompt'>): Promise<{ supported: boolean; text: string }> { return Promise.resolve({ supported: false, text: '' }) }
+    ) => T): Promise<T> { return Promise.resolve(undefined as any as any) }
+  forkSession(sourceSessionId: string, messageId: string, ...args: SessionForkArgs): Promise<string> { return Promise.resolve('' as any) }
+  canCompactDurableStore(ownEditOperationId?: string): boolean { return (false) as any }
+  cancelSessionFork(operationId: string): boolean { return (false) as any }
+  cancelSessionForks(sourceSessionId: string): Promise<void> { return Promise.resolve(undefined as any) }
+  recoverSessionForks(): Promise<void> { return Promise.resolve(undefined as any) }
+  onApprovalRequested: Event<ApprovalRequestedEvent> = noopEvent
+  onFollowupsChanged: Event<string> = noopEvent
+  onTurnTerminal: Event<AgentSessionTurnTerminalEvent> = noopEvent
+  onInteractiveTurnStarted: Event<{ sessionId: string }> = noopEvent
+  onRuntimeIdle: Event<{ sessionId: string }> = noopEvent
+  onLocalSessionUpdated: Event<{ sessionId: string; view: LocalAgentSessionView }> = noopEvent
+  whenStartupRecoverySettles(): Promise<void> { return Promise.resolve(undefined as any) }
+  recoverPendingReplies(scope?: { sessionId: string; runId: string; deliveryInputId?: string }): Promise<void> { return Promise.resolve(undefined as any) }
+  getLiveAssistantMessageId(sessionId: string): string | undefined { return ('') as any }
+  predictPrompt(input: InputFor<'ai.agent.session.predict_prompt'>): Promise<{ supported: boolean; text: string }> { return Promise.resolve({ supported: false, text: '' } as any) }
   abortPromptPrediction(sessionId: string, requestId: string): void { return undefined }
-  getExecutionHead(sessionId: string): string | undefined { return '' }
-  prepareBranch(sessionId: string, messageId: string): Promise<void> { return Promise.resolve(undefined) }
-  resolveOriginatingReplyId(sessionId: string, contextId: string, toolCallId?: string): string | undefined { return '' }
-  validateShellTaskOwner(owner: ShellWakeupOwner): { readonly valid: true; readonly context: AgentSessionContextRow } | { readonly valid: false } { return { valid: false, context: undefined } }
+  getExecutionHead(sessionId: string): string | undefined { return ('') as any }
+  prepareBranch(sessionId: string, messageId: string): Promise<void> { return Promise.resolve(undefined as any) }
+  resolveOriginatingReplyId(sessionId: string, contextId: string, toolCallId?: string): string | undefined { return ('') as any }
+  validateShellTaskOwner(owner: ShellWakeupOwner): { readonly valid: true; readonly context: AgentSessionContextRow } | { readonly valid: false } { return ({ valid: false, context: undefined }) as any }
   lookupShellTaskContinuation(owner: ShellWakeupOwner, submissionId: string): Promise<
     | { readonly status: 'not_found' }
     | { readonly status: 'in_flight'; readonly nativeSubmissionId?: string }
@@ -136,7 +139,7 @@ export class AgentSessionRuntimeService extends BaseService {
     | { readonly status: 'cancelled' }
     | { readonly status: 'invalid_owner' }
     | { readonly status: 'failed'; readonly reason: string }
-  > { return Promise.resolve({ status: '' }) }
+  > { return Promise.resolve({ status: '' } as any) }
   admitShellTaskContinuation(claim: IdleShellWakeupClaim): Promise<
     | { readonly status: 'admitted'; readonly nativeSubmissionId: string }
     | { readonly status: 'in_flight'; readonly nativeSubmissionId: string }
@@ -147,40 +150,40 @@ export class AgentSessionRuntimeService extends BaseService {
     | { readonly status: 'ambiguous'; readonly message: string }
     | { readonly status: 'rejected'; readonly code: string; readonly message: string }
     | { readonly status: 'failed'; readonly reason: string }
-  > { return Promise.resolve({ status: '', nativeSubmissionId: '' }) }
-  beginTurn(input: BeginAgentSessionTurnInput): AgentSessionRuntimeHandle { return { listeners: [], turnId: '', abortController: { signal: { aborted: false, onabort: undefined as any, reason: undefined } } } }
-  getActiveUsageContext(sessionId: string, responseId?: string): InProcessUsageContext | undefined { return { agentSessionId: '', traceContext: { topicId: '', traceId: '', modelName: undefined as any, sessionId: '', turnId: '', rootSpanId: '' }, assistantMessageId: '', providerExchangeAttempt: { topicId: '', messageId: '', executionId: undefined as any, reference: '', exchanges: [], state: undefined as any }, source: { type: undefined, id: '', name: undefined as any, icon: undefined as any }, recordInvocation: undefined as any } }
-  getTransitionPreview(sessionId: string, branchHeadId?: string): Promise<AgentSessionTransitionPreview> { return Promise.resolve(undefined) }
-  getFollowupQueueRevision(sessionId: string): number { return 0 }
-  getActiveSteerableTurnId(sessionId: string): string | undefined { return '' }
+  > { return Promise.resolve({ status: '', nativeSubmissionId: '' } as any) }
+  beginTurn(input: BeginAgentSessionTurnInput): AgentSessionRuntimeHandle { return ({ listeners: [], turnId: '', abortController: { signal: { aborted: false, onabort: undefined as any, reason: undefined } } }) as any }
+  getActiveUsageContext(sessionId: string, responseId?: string): InProcessUsageContext | undefined { return ({ agentSessionId: '', traceContext: { topicId: '', traceId: '', modelName: undefined as any, sessionId: '', turnId: '', rootSpanId: '' }, assistantMessageId: '', providerExchangeAttempt: { topicId: '', messageId: '', executionId: undefined as any, reference: '', exchanges: [], state: undefined as any }, source: { type: undefined, id: '', name: undefined as any, icon: undefined as any }, recordInvocation: undefined as any }) as any }
+  getTransitionPreview(sessionId: string, branchHeadId?: string): Promise<AgentSessionTransitionPreview> { return Promise.resolve(undefined as any) }
+  getFollowupQueueRevision(sessionId: string): number { return (0) as any }
+  getActiveSteerableTurnId(sessionId: string): string | undefined { return ('') as any }
   getActiveSteerableTurnConfig(sessionId: string): | {
         turnId: string
         reasoningEffort: ReasoningEffortOption
         serviceTier: ServiceTierSelection
         fastMode: boolean
       }
-    | undefined { return { turnId: '', reasoningEffort: '', serviceTier: undefined, fastMode: false } }
-  canSteerFollowups(sessionId: string): boolean { return false }
+    | undefined { return ({ turnId: '', reasoningEffort: '', serviceTier: undefined, fastMode: false }) as any }
+  canSteerFollowups(sessionId: string): boolean { return (false) as any }
   canAcceptNativeSteer(sessionId: string, candidate?: {
       reasoningEffort?: ReasoningEffortOption
       serviceTier?: ServiceTierSelection
       fastMode?: boolean
       knowledgeBaseIds?: readonly string[]
       headless?: boolean
-    }): boolean { return false }
-  editFollowupAtomic(sessionId: string, inputId: string, expectedRevision: number, parts: CherryMessagePart[]): Promise<{ ok: true } | { ok: false; reason: 'conflict' | 'unavailable' }> { return Promise.resolve({ ok: false }) }
-  changeFollowups(topicId: string, change: AgentSessionFollowupChange, editor?: FollowupEditOwner, fence?: { expectedTurnId?: string; verifyExecution?: () => boolean }): Promise<boolean> { return Promise.resolve(false) }
-  listSessionCommands(sessionId: string): Promise<AgentSessionSlashCommand[]> { return Promise.resolve([]) }
-  refreshSessionGoal(sessionId: string, branchSelected?: any): Promise<void> { return Promise.resolve(undefined) }
-  refreshSessionCommands(sessionId: string): Promise<AgentSessionSlashCommand[]> { return Promise.resolve([]) }
-  setLocalSessionInteractive(windowId: WindowId, sessionId: string, active: boolean, options?: { prewarmOnly?: boolean }): Promise<void> { return Promise.resolve(undefined) }
-  prepareLocalSessionControls(sessionId: string): Promise<LocalAgentSessionView> { return Promise.resolve({ providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: undefined as any, configOptions: undefined as any, mode: undefined as any, hostPermission: undefined as any, launchPermission: undefined as any, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: undefined as any, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined }) }
+    }): boolean { return (false) as any }
+  editFollowupAtomic(sessionId: string, inputId: string, expectedRevision: number, parts: CherryMessagePart[]): Promise<{ ok: true } | { ok: false; reason: 'conflict' | 'unavailable' }> { return Promise.resolve({ ok: false } as any) }
+  changeFollowups(topicId: string, change: AgentSessionFollowupChange, editor?: FollowupEditOwner, fence?: { expectedTurnId?: string; verifyExecution?: () => boolean }): Promise<boolean> { return Promise.resolve(false as any) }
+  listSessionCommands(sessionId: string): Promise<AgentSessionSlashCommand[]> { return Promise.resolve([] as any) }
+  refreshSessionGoal(sessionId: string, branchSelected?: any): Promise<void> { return Promise.resolve(undefined as any) }
+  refreshSessionCommands(sessionId: string): Promise<AgentSessionSlashCommand[]> { return Promise.resolve([] as any) }
+  setLocalSessionInteractive(windowId: WindowId, sessionId: string, active: boolean, options?: { prewarmOnly?: boolean }): Promise<void> { return Promise.resolve(undefined as any) }
+  prepareLocalSessionControls(sessionId: string): Promise<LocalAgentSessionView> { return Promise.resolve({ providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: undefined as any, configOptions: undefined as any, mode: undefined as any, hostPermission: undefined as any, launchPermission: undefined as any, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: undefined as any, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined } as any) }
   assertFullAccessConfirmation(permissionMode: AgentPermissionMode | undefined, confirmedFullAccess?: boolean): void { return undefined }
-  setSessionModel(sessionId: string, input: SessionModelSelectionInput): Promise<void> { return Promise.resolve(undefined) }
-  getLocalSessionEffortOverride(sessionId: string): LocalAgentSessionOverrides['thoughtLevel'] | undefined { return { configId: '', value: '', modelId: '' } }
-  setIdleLocalThoughtLevel(sessionId: string, effort: { configId: string; value: string; modelId?: string }): LocalAgentSessionView { return { providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: '', configOptions: [], mode: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, hostPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, launchPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined } }
+  setSessionModel(sessionId: string, input: SessionModelSelectionInput): Promise<void> { return Promise.resolve(undefined as any) }
+  getLocalSessionEffortOverride(sessionId: string): LocalAgentSessionOverrides['thoughtLevel'] | undefined { return ({ configId: '', value: '', modelId: '' }) as any }
+  setIdleLocalThoughtLevel(sessionId: string, effort: { configId: string; value: string; modelId?: string }): LocalAgentSessionView { return ({ providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: '', configOptions: [], mode: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, hostPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, launchPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined }) as any }
   saveLocalSessionEffortOverride(sessionId: string, effort: { configId: string; value: string; modelId?: string }): void { return undefined }
-  openTurnStream(input: OpenAgentSessionTurnStreamInput): AgentMessageStreamSource { return { kind: '', stream: { locked: false }, onPart: undefined as any, onMessageReconciled: undefined as any } }
+  openTurnStream(input: OpenAgentSessionTurnStreamInput): AgentMessageStreamSource { return ({ kind: '', stream: { locked: false }, onPart: undefined as any, onMessageReconciled: undefined as any }) as any }
   enqueueUserMessage(sessionId: string, message: AgentSessionMessageEntity, opts?: {
       headless?: boolean
       autoApproveHeadlessTools?: boolean
@@ -195,29 +198,29 @@ export class AgentSessionRuntimeService extends BaseService {
       followUp?: boolean
     }): void { return undefined }
   markTurnTerminal(sessionId: string, status: AgentSessionRuntimeTerminalStatus, expectedTurnId?: string): void { return undefined }
-  stopSession(sessionId: string, reason: unknown, contextId?: string): Promise<void> { return Promise.resolve(undefined) }
-  closeSession(sessionId: string, interrupt?: any, reason?: 'idle'): Promise<void> { return Promise.resolve(undefined) }
-  closeSessionForArchive(sessionId: string): Promise<void> { return Promise.resolve(undefined) }
-  closeIdleSessions(sessionIds: readonly string[]): Promise<boolean> { return Promise.resolve(false) }
-  getSessionBusyState(sessionId: string, options?: { scope?: AgentSessionBusyScope; excludeSlashCommandRequestId?: string }): AgentSessionBusyState { return { busy: false } }
-  isSessionBusy(sessionId: string): boolean { return false }
-  isSlashCommandPending(sessionId: string): boolean { return false }
-  isSessionBusyForArchive(sessionId: string): boolean { return false }
-  getTurnTrustedNotifyChannels(sessionId: string): readonly NotifyChannel[] | undefined { return [] }
-  hasBusySessions(): boolean { return false }
-  listTrackedSessionIds(): string[] { return [] }
-  listClaimedResumeTokens(): ReadonlySet<string> { return new Set() }
-  willContinueTopic(topicId: string): boolean { return false }
-  inspect(sessionId: string): AgentSessionRuntimeSnapshot | undefined { return { sessionId: '', topicId: '', assistantMessageId: '', status: '', pendingMessageCount: 0, lastTerminalStatus: '', resumeToken: '', activeToolCount: 0 } }
+  stopSession(sessionId: string, reason: unknown, contextId?: string): Promise<void> { return Promise.resolve(undefined as any) }
+  closeSession(sessionId: string, interrupt?: any, reason?: 'idle'): Promise<void> { return Promise.resolve(undefined as any) }
+  closeSessionForArchive(sessionId: string): Promise<void> { return Promise.resolve(undefined as any) }
+  closeIdleSessions(sessionIds: readonly string[]): Promise<boolean> { return Promise.resolve(false as any) }
+  getSessionBusyState(sessionId: string, options?: { scope?: AgentSessionBusyScope; excludeSlashCommandRequestId?: string }): AgentSessionBusyState { return ({ busy: false }) as any }
+  isSessionBusy(sessionId: string): boolean { return (false) as any }
+  isSlashCommandPending(sessionId: string): boolean { return (false) as any }
+  isSessionBusyForArchive(sessionId: string): boolean { return (false) as any }
+  getTurnTrustedNotifyChannels(sessionId: string): readonly NotifyChannel[] | undefined { return ([]) as any }
+  hasBusySessions(): boolean { return (false) as any }
+  listTrackedSessionIds(): string[] { return ([]) as any }
+  listClaimedResumeTokens(): ReadonlySet<string> { return (new Set()) as any }
+  willContinueTopic(topicId: string): boolean { return (false) as any }
+  inspect(sessionId: string): AgentSessionRuntimeSnapshot | undefined { return ({ sessionId: '', topicId: '', assistantMessageId: '', status: '', pendingMessageCount: 0, lastTerminalStatus: '', resumeToken: '', activeToolCount: 0 }) as any }
   get isWriteQuiesced(): boolean { return undefined as any }
-  pause(reason?: string): Disposable { return undefined as any }
-  drainInFlight(opts: { timeoutMs: number }): Promise<{ stragglerIds: string[] }> { return Promise.resolve({ stragglerIds: [] }) }
-  listActiveWork(): Array<{ id: string; summary: string }> { return [] }
+  pause(reason?: string): Disposable { return ({ dispose: () => {} }) as any }
+  drainInFlight(opts: { timeoutMs: number }): Promise<{ stragglerIds: string[] }> { return Promise.resolve({ stragglerIds: [] } as any) }
+  listActiveWork(): Array<{ id: string; summary: string }> { return ([]) as any }
   respondToolApproval(approvalId: string, decision: DispatchDecision, anchorId?: string, topicId?: string): AiToolApprovalRespondResponse { return { ok: false } as any }
-  stopBackgroundTask(sessionId: string, taskId: string): Promise<boolean> { return Promise.resolve(false) }
-  messageChild(sessionId: string, contextId: string, text: string): Promise<void> { return Promise.resolve(undefined) }
-  recordToolExecutionTiming(sessionId: string, input: { toolCallId: string; toolName: string; durationMs: number }): boolean { return false }
-  abortPendingTurn(sessionId: string, reason: string, contextId?: string): boolean { return false }
+  stopBackgroundTask(sessionId: string, taskId: string): Promise<boolean> { return Promise.resolve(false as any) }
+  messageChild(sessionId: string, contextId: string, text: string): Promise<void> { return Promise.resolve(undefined as any) }
+  recordToolExecutionTiming(sessionId: string, input: { toolCallId: string; toolName: string; durationMs: number }): boolean { return (false) as any }
+  abortPendingTurn(sessionId: string, reason: string, contextId?: string): boolean { return (false) as any }
   adoptDurableConnection(input: AgentRuntimeConnectInput, context: AgentSessionContextRow, connection: AgentRuntimeConnection): void { return undefined }
   runSlashCommand(sessionId: string, text: string, expectedConnection?: string, senderId?: WindowId, commandName?: string, expectedContextId?: string): Promise<{
     accepted: boolean
@@ -226,18 +229,18 @@ export class AgentSessionRuntimeService extends BaseService {
     commandName?: string
     generation?: string
     notice?: LocalAgentNotice
-  }> { return Promise.resolve({ accepted: false, unrecognized: false, submitAsMessage: false, commandName: '', generation: '', notice: { severity: undefined as any, title: '', description: undefined as any } }) }
-  compactSession(sessionId: string, expectedConnection: string, instructions?: string): Promise<boolean> { return Promise.resolve(false) }
+  }> { return Promise.resolve({ accepted: false, unrecognized: false, submitAsMessage: false, commandName: '', generation: '', notice: { severity: undefined as any, title: '', description: undefined as any } } as any) }
+  compactSession(sessionId: string, expectedConnection: string, instructions?: string): Promise<boolean> { return Promise.resolve(false as any) }
   refreshContextUsageOnDemand(sessionId: string): void { return undefined }
   presentLocalToolApproval(sessionId: string, request: AgentRuntimeToolApprovalRequest): void { return undefined }
-  getMcpInteractionHost(sessionId: string): { windowId: string; topicId: string; model: string } | undefined { return { windowId: '', topicId: '', model: '' } }
-  getInteractionState(sessionId: string, contextId?: string): AgentSessionInteractionState { return { localToolRefusal: '', autoApproveHeadlessTools: false, readonlyEventTurn: false, currentTurn: '', userResponse: '', attachmentPaths: [] } }
-  selectLocalSessionModel(sessionId: string, modelId: string) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }) }
-  setLocalConfigOption(sessionId: string, configId: string, value: string | boolean, options?: { enforceRiskConfirmation?: boolean; confirmedRisk?: boolean }) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }) }
+  getMcpInteractionHost(sessionId: string): { windowId: string; topicId: string; model: string } | undefined { return ({ windowId: '', topicId: '', model: '' }) as any }
+  getInteractionState(sessionId: string, contextId?: string): AgentSessionInteractionState { return ({ localToolRefusal: '', autoApproveHeadlessTools: false, readonlyEventTurn: false, currentTurn: '', userResponse: '', attachmentPaths: [] }) as any }
+  selectLocalSessionModel(sessionId: string, modelId: string) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false } as any) }
+  setLocalConfigOption(sessionId: string, configId: string, value: string | boolean, options?: { enforceRiskConfirmation?: boolean; confirmedRisk?: boolean }) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false } as any) }
   refreshIdleLocalSessionsForAgent(agentId: string): void { return undefined }
-  onLocalPresetChanged(presetIds: readonly string[]): Promise<void> { return Promise.resolve(undefined) }
-  setLocalThoughtLevel(sessionId: string, configId: string, value: string, modelId?: string) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }) }
-  getLocalSessionView(sessionId: string): LocalAgentSessionView { return { providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: '', configOptions: [], mode: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, hostPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, launchPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined } }
+  onLocalPresetChanged(presetIds: readonly string[]): Promise<void> { return Promise.resolve(undefined as any) }
+  setLocalThoughtLevel(sessionId: string, configId: string, value: string, modelId?: string) { return Promise.resolve({ modelSelection: '', configOptions: [], mode: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, hostPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, launchPermission: { id: '', currentValue: '', application: undefined, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: [] }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false } as any) }
+  getLocalSessionView(sessionId: string): LocalAgentSessionView { return ({ providerId: '', presetId: undefined, subscriptionUsage: false, info: { modelSelection: '', configOptions: [], mode: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, hostPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, launchPermission: { id: undefined as any, currentValue: undefined as any, application: undefined as any, nativePermissionNames: undefined as any, hostManaged: undefined as any, options: undefined as any }, thoughtLevel: undefined, protocolInfo: undefined, images: false, audio: false, resume: false }, cachedInfo: undefined, connecting: undefined, permissionUnavailable: undefined, idleMode: undefined, idleHostPermission: undefined, idleLaunchPermission: undefined }) as any }
   getConnectedLocalRuntime(sessionId: string): LocalAgentRuntime | undefined { return undefined }
-  retryWorkspaceCleanup(usageId: string): Promise<boolean> { return Promise.resolve(false) }
+  retryWorkspaceCleanup(usageId: string): Promise<boolean> { return Promise.resolve(false as any) }
 }

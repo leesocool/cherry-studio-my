@@ -20,7 +20,6 @@ import {
 } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import CollapsibleSearchBar from '@renderer/components/CollapsibleSearchBar'
-import EnvironmentDependencies from '@renderer/components/dependencies/EnvironmentDependencies'
 import AddMcpServerModal from '@renderer/components/mcp/AddMcpServerModal'
 import QuickCreateMcpServerDialog from '@renderer/components/mcp/QuickCreateMcpServerDialog'
 import { settingsFlatDividerClassName, settingsFlatGroupClassName } from '@renderer/components/settingsLayoutStyles'
@@ -382,7 +381,6 @@ export const McpLiteServersContent: FC = () => {
         actionLayout="toolbar"
         action={
           <>
-            <EnvironmentDependencies mini />
             <DropdownMenu open={isFilterMenuOpen} onOpenChange={setIsFilterMenuOpen}>
               <DropdownMenuTrigger asChild>
                 <Button

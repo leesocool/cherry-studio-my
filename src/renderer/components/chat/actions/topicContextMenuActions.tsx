@@ -124,8 +124,7 @@ export function clearTopicConfirmation({ t }: TopicActionContext) {
   return { title: t('chat.input.clear.title'), confirmText: t('common.confirm'), cancelText: t('common.cancel') }
 }
 
-const items: ActionDescriptor<TopicActionContext>[] = [
-  {
+const items: ActionDescriptor<TopicActionContext>[] = [{
     id: 'topic.rename-menu',
     availability: ({ isRenaming }) => ({ enabled: !isRenaming }),
     label: ({ t }) => t('common.rename'),
@@ -155,7 +154,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       }
     ]
   },
-  {
+{
     id: 'topic.pin-menu',
     label: ({ t }) => t('common.pin'),
     icon: () => <PinIcon size={14} />,
@@ -184,7 +183,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       }
     ]
   },
-  {
+{
     id: 'topic.move-to-group',
     label: ({ t }) => t('chat.list.custom_groups.move_to'),
     icon: () => <Layers size={14} />,
@@ -232,7 +231,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
         : [])
     ]
   },
-  {
+{
     id: 'topic.move-to-assistant',
     label: ({ t }) => t('chat.topics.move_to'),
     icon: () => <MoveRight size={14} />,
@@ -253,7 +252,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
         surface: 'menu'
       }))
   },
-  {
+{
     id: 'topic.position',
     label: ({ t }) => t('settings.topic.position.label'),
     icon: () => <PanelLeft size={14} />,
@@ -286,7 +285,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       }
     ]
   },
-  {
+{
     id: 'topic.open',
     label: ({ t }) => t('common.open_in_menu'),
     icon: () => <ExternalLink size={14} />,
@@ -319,107 +318,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       }
     ]
   },
-  {
-    id: 'topic.export',
-    label: ({ t }) => t('chat.topics.export.title'),
-    icon: () => <UploadIcon size={14} />,
-    group: 'share',
-    order: 60,
-    surface: 'menu',
-    children: [
-      {
-        id: 'topic.save-notes',
-        commandId: 'topic.save-notes',
-        label: ({ t }) => t('notes.save'),
-        icon: () => <NotebookPen size={14} />,
-        group: 'internal',
-        order: 10,
-        surface: 'menu'
-      },
-      {
-        id: 'topic.export.image',
-        commandId: 'topic.export.image',
-        label: ({ t }) => t('chat.topics.export.image'),
-        group: 'file',
-        order: 30,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.image })
-      },
-      {
-        id: 'topic.export.markdown',
-        commandId: 'topic.export.markdown',
-        label: ({ t }) => t('chat.topics.export.md.label'),
-        group: 'file',
-        order: 40,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.markdown })
-      },
-      {
-        id: 'topic.export.markdown-reason',
-        commandId: 'topic.export.markdown-reason',
-        label: ({ t }) => t('chat.topics.export.md.reason'),
-        group: 'file',
-        order: 50,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.markdown_reason })
-      },
-      {
-        id: 'topic.export.word',
-        commandId: 'topic.export.word',
-        label: ({ t }) => t('chat.topics.export.word'),
-        group: 'file',
-        order: 60,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.docx })
-      },
-      {
-        id: 'topic.export.notion',
-        commandId: 'topic.export.notion',
-        label: ({ t }) => t('chat.topics.export.notion'),
-        group: 'external',
-        order: 70,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.notion })
-      },
-      {
-        id: 'topic.export.yuque',
-        commandId: 'topic.export.yuque',
-        label: ({ t }) => t('chat.topics.export.yuque'),
-        group: 'external',
-        order: 80,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.yuque })
-      },
-      {
-        id: 'topic.export.obsidian',
-        commandId: 'topic.export.obsidian',
-        label: ({ t }) => t('chat.topics.export.obsidian'),
-        group: 'external',
-        order: 90,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.obsidian })
-      },
-      {
-        id: 'topic.export.joplin',
-        commandId: 'topic.export.joplin',
-        label: ({ t }) => t('chat.topics.export.joplin'),
-        group: 'external',
-        order: 100,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.joplin })
-      },
-      {
-        id: 'topic.export.siyuan',
-        commandId: 'topic.export.siyuan',
-        label: ({ t }) => t('chat.topics.export.siyuan'),
-        group: 'external',
-        order: 110,
-        surface: 'menu',
-        availability: ({ exportMenuOptions }) => ({ visible: exportMenuOptions.siyuan })
-      }
-    ]
-  },
-  {
+{
     id: 'topic.copy',
     label: ({ t }) => t('chat.topics.copy.title'),
     icon: () => <Copy size={14} />,
@@ -461,7 +360,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       }
     ]
   },
-  {
+{
     id: 'topic.clear-messages',
     commandId: 'topic.clear-messages',
     confirm: clearTopicConfirmation,
@@ -471,7 +370,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
     order: 80,
     surface: 'menu'
   },
-  {
+{
     id: 'topic.delete',
     commandId: 'topic.delete',
     label: ({ t }) => t('common.archive'),
@@ -487,7 +386,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       reason: isArchiveBlocked ? t('recycle_bin.move.blocked_generation') : undefined
     })
   },
-  {
+{
     id: 'topic.delete-permanently',
     commandId: 'topic.delete-permanently',
     label: ({ t }) => t('common.delete_permanently'),
@@ -503,8 +402,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [
       enabled: !isArchiveBlocked,
       reason: isArchiveBlocked ? t('recycle_bin.move.blocked_generation') : undefined
     })
-  }
-]
+  }]
 
 const allowedCommand = indexMenuItems(items)
 export const topicCommandIds = [

@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 
 export const snowCli = {
   modelConfig: { tool: 'snow', target: 'snow-config', overrides: ['SNOW_CONFIG_DIR'] },

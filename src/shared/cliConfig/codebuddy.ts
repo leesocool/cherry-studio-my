@@ -2,8 +2,8 @@ import {
   clearCodeBuddyModels,
   readCodeBuddyConnection,
   writeCodeBuddyModel
-} from '../agentRuntimeLite/codebuddy-acp/adapter.ts'
-import { codeBuddyCli } from '../agentRuntimeLite/codebuddy-acp/cli.ts'
+} from '../agentRuntimeLite/codebuddy-acp/adapter'
+import { codeBuddyCli } from '../agentRuntimeLite/codebuddy-acp/cli'
 import { formatApiHost } from '@shared/utils/api'
 
 import type { CliConfigAdapter } from './adapters'

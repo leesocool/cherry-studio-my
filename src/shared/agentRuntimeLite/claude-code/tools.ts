@@ -1,45 +1,44 @@
-import type {
-  AgentInput,
-  AgentOutput,
-  AskUserQuestionInput,
-  AskUserQuestionOutput,
-  BashInput,
-  BashOutput,
-  EnterPlanModeInput,
-  EnterPlanModeOutput,
-  ExitPlanModeInput,
-  ExitPlanModeOutput,
-  FileEditInput,
-  FileEditOutput,
-  FileReadInput,
-  FileReadOutput,
-  FileWriteInput,
-  FileWriteOutput,
-  GlobInput,
-  GlobOutput,
-  GrepInput,
-  GrepOutput,
-  NotebookEditInput,
-  NotebookEditOutput,
-  TaskCreateInput,
-  TaskCreateOutput,
-  TaskGetInput,
-  TaskGetOutput,
-  TaskListInput,
-  TaskListOutput,
-  TaskStopInput,
-  TaskStopOutput,
-  TaskUpdateInput,
-  TaskUpdateOutput,
-  TodoWriteInput,
-  TodoWriteOutput,
-  WebFetchInput,
-  WebFetchOutput,
-  WebSearchInput,
-  WebSearchOutput,
-  WorkflowInput,
-  WorkflowOutput
-} from '@anthropic-ai/claude-agent-sdk/sdk-tools'
+// Local minimal types replacing removed @anthropic-ai/claude-agent-sdk types
+type AgentInput = any
+type AgentOutput = any
+type AskUserQuestionInput = any
+type AskUserQuestionOutput = any
+type BashInput = any
+type BashOutput = any
+type EnterPlanModeInput = any
+type EnterPlanModeOutput = any
+type ExitPlanModeInput = any
+type ExitPlanModeOutput = any
+type FileEditInput = any
+type FileEditOutput = any
+type FileReadInput = any
+type FileReadOutput = any
+type FileWriteInput = any
+type FileWriteOutput = any
+type GlobInput = any
+type GlobOutput = any
+type GrepInput = any
+type GrepOutput = any
+type NotebookEditInput = any
+type NotebookEditOutput = any
+type TaskCreateInput = any
+type TaskCreateOutput = any
+type TaskGetInput = any
+type TaskGetOutput = any
+type TaskListInput = any
+type TaskListOutput = any
+type TaskStopInput = any
+type TaskStopOutput = any
+type TaskUpdateInput = any
+type TaskUpdateOutput = any
+type TodoWriteInput = any
+type TodoWriteOutput = any
+type WebFetchInput = any
+type WebFetchOutput = any
+type WebSearchInput = any
+type WebSearchOutput = any
+type WorkflowInput = any
+type WorkflowOutput = any
 
 import {
   asBoolean,

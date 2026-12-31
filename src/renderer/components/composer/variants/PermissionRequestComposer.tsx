@@ -325,68 +325,10 @@ function BuiltinPermissionPreview({ toolCall }: { toolCall: ToolCallView }) {
 
 type ConfigPreviewProps = { data?: ConfigPreview; failed: boolean }
 
-function KnowledgeWriteDestination({ baseId, groupId }: { baseId: string; groupId?: string }) {
+function KnowledgeWriteDestination({ groupId }: { baseId?: string; groupId?: string }) {
   const { t } = useTranslation()
-  const {
-    data: base,
-    isLoading: isBaseLoading,
-    error: baseError
-  } = useQuery('/knowledge-bases/:id', {
-    params: { id: baseId },
-    // Knowledge base APIs are removed in Lite; render the fallback label without querying.
-    enabled: false
-  })
-  const {
-    data: item,
-    isLoading,
-    error
-  } = useQuery('/knowledge-items/:id', {
-    params: { id: groupId ?? '' },
-    enabled: false
-  })
-
-  if (groupId === undefined) {
-    const baseName = !baseError && base?.id === baseId ? base.name.trim() : undefined
-    return (
-      <li className="break-all">
-        {isBaseLoading
-          ? t('common.loading')
-          : baseName
-            ? t('agent.toolPermission.knowledge.baseRoot', { name: baseName })
-            : t('agent.toolPermission.knowledge.root')}
-      </li>
-    )
-  }
-
-  if (isLoading) {
-    return <li className="break-all">{t('common.loading')}</li>
-  }
-
-  const folder =
-    !error && item?.baseId === baseId && item.type === 'directory'
-      ? item.data.relativePath || getKnowledgeItemDisplayTitle(item)
-      : undefined
-
-  if (folder) {
-    return <li className="break-all">{folder}</li>
-  }
-
-  const unresolvedText = error
-    ? isDataApiResourceNotFoundError(error, 'KnowledgeItem')
-      ? t('agent.toolPermission.knowledge.unresolvedNotFound')
-      : t('agent.toolPermission.knowledge.unresolved')
-    : item && item.baseId !== baseId
-      ? t('agent.toolPermission.knowledge.unresolvedWrongBase')
-      : t('agent.toolPermission.knowledge.unresolved')
-
-  return (
-    <li className="break-words text-warning-subtle-foreground">
-      <span className="inline-flex items-start gap-1 align-top">
-        <TriangleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-        <span>{unresolvedText}</span>
-      </span>
-    </li>
-  )
+  // Lite edition removed knowledge base APIs; render a static placeholder without useQuery.
+  return <li className="break-all">{groupId ? t('agent.toolPermission.knowledge.unresolved') : t('agent.toolPermission.knowledge.root')}</li>
 }
 
 function McpPermissionPreview({

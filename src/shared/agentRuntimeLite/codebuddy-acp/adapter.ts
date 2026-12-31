@@ -1,4 +1,4 @@
-import { acpConfigRecord, type AcpJsonModelProfile } from '../acp/profile.ts'
+import { acpConfigRecord, type AcpJsonModelProfile } from '../acp/profile'
 
 import { codeBuddyCli } from './cli'
 import { projectCodeBuddyToolCall } from './tools'

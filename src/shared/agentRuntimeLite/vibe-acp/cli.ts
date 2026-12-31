@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 
 export const vibeCli = {
   processSharing: 'unique-session-mcp',

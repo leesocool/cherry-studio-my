@@ -4,6 +4,6 @@ import type { LocalAgentWebUiId } from '@shared/types/managedTool'
 
 @Injectable('LocalAgentWebUiService')
 export class LocalAgentWebUiService extends BaseService {
-  isRunning(id: LocalAgentWebUiId): boolean { return false }
-  openUrl(id: LocalAgentWebUiId): Promise<string> { return Promise.resolve('') }
+  isRunning(id: LocalAgentWebUiId): boolean { return (false) as any }
+  openUrl(id: LocalAgentWebUiId): Promise<string> { return Promise.resolve('' as any) }
 }

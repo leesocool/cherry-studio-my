@@ -28,7 +28,6 @@ import { useSmoothStream } from '@renderer/hooks/useSmoothStream'
 import { useTemporaryValue } from '@renderer/hooks/useTemporaryValue'
 import { useTimer } from '@renderer/hooks/useTimer'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
-import { exportContentToNotes } from '@renderer/services/ExportService'
 import { toast } from '@renderer/services/toast'
 import { type FileMetadata, isImageFileMetadata } from '@renderer/types/file'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
@@ -348,17 +347,6 @@ const TranslatePage: FC = () => {
     }
   }, [setOutputCopied, t])
 
-  const onExportOutputToNotes = useCallback(() => {
-    if (isTranslating || displayPending) return
-    const translationResult = receivedOutput.current.trim()
-    if (!translationResult) return
-
-    void exportContentToNotes(getTitleFromTranslationResult(translationResult), translationResult, notesPath).catch(
-      (error) => {
-        logger.error('Failed to export output to notes:', error as Error)
-      }
-    )
-  }, [notesPath, isTranslating, displayPending])
 
   const translate = useCallback(
     async (
@@ -1049,7 +1037,6 @@ const TranslatePage: FC = () => {
                           translating={displayPending || isTranslating || isDetecting || isPdfTextExtracting}
                           copied={outputCopied}
                           onCopy={onCopyOutput}
-                          onExportToNotes={onExportOutputToNotes}
                           onScroll={outputScrollHandler}
                         />
                       )
@@ -1098,7 +1085,6 @@ const TranslatePage: FC = () => {
                 translating={displayPending || isTranslating || isDetecting}
                 copied={outputCopied}
                 onCopy={onCopyOutput}
-                onExportToNotes={onExportOutputToNotes}
                 onScroll={outputScrollHandler}
               />
             </section>

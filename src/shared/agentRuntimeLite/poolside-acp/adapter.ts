@@ -1,6 +1,6 @@
 import type { Document } from 'yaml'
 
-import { acpConfigRecord, type AcpYamlModelProfile } from '../acp/profile.ts'
+import { acpConfigRecord, type AcpYamlModelProfile } from '../acp/profile'
 
 import { poolsideCli, poolsideEnvironmentKeys as keys } from './cli'
 

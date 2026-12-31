@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 
 export const copilotCli = {
   processSharing: 'session-mcp',

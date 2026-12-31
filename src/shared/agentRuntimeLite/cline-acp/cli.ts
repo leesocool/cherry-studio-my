@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 
 export const clineCli = {
   modelConfig: { tool: 'cline', target: 'cline-providers', overrides: ['CLINE_DATA_DIR', 'CLINE_DIR'] },

@@ -1,5 +1,5 @@
-import { dshCli, dshModelAddress } from '../agentRuntimeLite/deepseek-harness-acp/cli.ts'
-import { qwenCli, qwenModelId } from '../agentRuntimeLite/qwen-acp/cli.ts'
+import { dshCli, dshModelAddress } from '../agentRuntimeLite/deepseek-harness-acp/cli'
+import { qwenCli, qwenModelId } from '../agentRuntimeLite/qwen-acp/cli'
 import type { CliLaunchBinding, CliModelConfig, CliModelSupport } from '@cherrystudio/agent-runtime/cli'
 import type { CliConfigTarget, ModelConfiguredCli } from '@shared/cliConfig'
 import { formatGatewayModelId } from '@shared/utils/apiGateway'

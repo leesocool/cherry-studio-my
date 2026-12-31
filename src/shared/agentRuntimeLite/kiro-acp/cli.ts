@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 import type { CliInstaller } from '@cherrystudio/agent-runtime/cli'
 
 export const kiroCli = {

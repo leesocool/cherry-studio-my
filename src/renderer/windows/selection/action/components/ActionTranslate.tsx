@@ -24,7 +24,6 @@ import type { CherryMessagePart } from '@shared/data/types/message'
 import type { TranslateLanguage } from '@shared/data/types/translate'
 
 import { getSelectionActionErrorMessage } from '../errorMessage'
-import { ResultSaveToNotesButton } from './ResultSaveToNotesButton'
 import WindowFooter from './WindowFooter'
 
 // Lazy boundary (S6b): keeps the heavy message-content chain out of the action
@@ -462,11 +461,7 @@ const ActionTranslate: FC<Props> = ({ action }) => {
         )}
       </div>
       <div className="min-h-3" />
-      <WindowFooter loading={isStreaming} onPause={handlePause} onRegenerate={handleRegenerate} content={content}>
-        {!isStreaming && !error && content.trim() && (
-          <ResultSaveToNotesButton selectedText={selectedText} resultText={content} />
-        )}
-      </WindowFooter>
+      <WindowFooter loading={isStreaming} onPause={handlePause} onRegenerate={handleRegenerate} content={content} />
     </>
   )
 }

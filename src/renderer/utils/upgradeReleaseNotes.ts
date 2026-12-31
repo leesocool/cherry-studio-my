@@ -1,4 +1,4 @@
-import type { UpdateInfo } from 'builder-util-runtime'
+type UpdateInfo = { version: string; releaseNotes?: string | Array<{ version: string; note?: string | null }> | null }
 import { gt, lte, rcompare, valid } from 'semver'
 
 import type { ReleaseNotesEntry } from '@shared/utils/releaseNotes'

@@ -1,4 +1,5 @@
-import type { ToolCall as CursorToolCall, ToolType as CursorToolType } from '@cursor/sdk'
+type CursorToolCall = Record<string, any>
+type CursorToolType = string
 
 import {
   type CanonicalToolCall,

@@ -21,7 +21,6 @@ import {
 } from '@renderer/components/QuickPanel'
 import { PromptEditDialog } from '@renderer/components/resourceCatalog/dialogs/edit'
 import { useTimer } from '@renderer/hooks/useTimer'
-import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
 import type { ListPromptsQueryParams } from '@shared/data/api/schemas/prompts'
@@ -148,9 +147,6 @@ const useQuickPhrasesToolController = ({ agentId, assistantId, launcher, setInpu
     restoreInputFocus()
   }, [restoreInputFocus])
 
-  const openGlobalPromptManagement = useCallback(() => {
-    openSettingsTab('/settings/prompts')
-  }, [])
 
   const phraseItems = useMemo(() => {
     const newList: QuickPanelListItem[] = []
@@ -197,20 +193,9 @@ const useQuickPhrasesToolController = ({ agentId, assistantId, launcher, setInpu
       }
     ]
 
-    const globalAriaLabel = t('settings.prompts.manageGlobal')
-    actions.push({
-      id: 'quick-phrases:manage-global',
-      panelSymbol: ComposerPanelSymbol.QuickPhrases,
-      order: 30,
-      label: t('settings.quickPanel.scope.global'),
-      ariaLabel: globalAriaLabel,
-      tooltip: globalAriaLabel,
-      icon: <Globe2 />,
-      action: openGlobalPromptManagement
-    })
 
     return actions
-  }, [openAddModal, openGlobalPromptManagement, t])
+  }, [openAddModal, t])
 
   const quickPanelOpenOptions = useMemo<QuickPanelOpenOptions>(
     () => ({

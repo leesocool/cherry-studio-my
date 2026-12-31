@@ -1,4 +1,4 @@
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 
 export const grokCli = {
   modelConfig: { tool: 'grok-build', target: 'grok-config', overrides: ['GROK_HOME'] },

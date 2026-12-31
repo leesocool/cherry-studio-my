@@ -1,5 +1,5 @@
 import type { RuntimeAccountResult } from '@cherrystudio/agent-runtime'
-import type { AcpCliPreset } from '../acp/profile.ts'
+import type { AcpCliPreset } from '../acp/profile'
 import { parseBooleanLoginStatus } from '@cherrystudio/agent-runtime/cli'
 
 export const qoderCli = {

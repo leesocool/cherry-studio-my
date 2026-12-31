@@ -6,7 +6,7 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { findMinimalFeatureTab, getMinimalFeatureKey } from '@renderer/utils/minimalNavigation'
 import { isSettingsPath } from '@shared/data/types/settingsPath'
 
-const HOME_URL = '/app/agents'
+const HOME_URL = '/app/chat'
 
 export function useMinimalNavigation() {
   const enabled = useMinimalModePreference()

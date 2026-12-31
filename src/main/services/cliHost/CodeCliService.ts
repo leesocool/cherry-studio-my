@@ -10,14 +10,14 @@ import type { TerminalConfig } from '@shared/types/codeCli'
 
 @Injectable('CodeCliService')
 export class CodeCliService extends BaseService {
-  installCli(request: BinaryInstallByNameRequest): Promise<void> { return Promise.resolve(undefined) }
-  removeCli(request: BinaryRemoveRequest): Promise<BinaryRemoveResult> { return Promise.resolve({ status: '' }) }
-  checkClaudeLogin(signal?: AbortSignal): Promise<boolean> { return Promise.resolve(false) }
-  getAvailableTerminalsForPlatform(): Promise<TerminalConfig[]> { return Promise.resolve([]) }
-  readConfig(input: InputFor<'code_cli.read_config'>) { return Promise.resolve({ files: [], preview: undefined }) }
-  writeConfigFiles(arg0: InputFor<'code_cli.write_config'>): Promise<void> { return Promise.resolve(undefined) }
-  readConfigFiles(targets: readonly CliConfigTarget[], overrides?: Record<string, string>): Promise<CliConfigReadFile[]> { return Promise.resolve([]) }
-  run(input: CodeCliRunInput): Promise<OperationResult> { return Promise.resolve({ success: false }) }
+  installCli(request: BinaryInstallByNameRequest): Promise<void> { return Promise.resolve(undefined as any) }
+  removeCli(request: BinaryRemoveRequest): Promise<BinaryRemoveResult> { return Promise.resolve({ status: '' } as any) }
+  checkClaudeLogin(signal?: AbortSignal): Promise<boolean> { return Promise.resolve(false as any) }
+  getAvailableTerminalsForPlatform(): Promise<TerminalConfig[]> { return Promise.resolve([] as any) }
+  readConfig(input: InputFor<'code_cli.read_config'>) { return Promise.resolve({ files: [], preview: undefined } as any) }
+  writeConfigFiles(arg0: InputFor<'code_cli.write_config'>): Promise<void> { return Promise.resolve(undefined as any) }
+  readConfigFiles(targets: readonly CliConfigTarget[], overrides?: Record<string, string>): Promise<CliConfigReadFile[]> { return Promise.resolve([] as any) }
+  run(input: CodeCliRunInput): Promise<OperationResult> { return Promise.resolve({ success: false } as any) }
   openTerminal(input: {
     executable: string
     args: readonly string[]
@@ -25,5 +25,5 @@ export class CodeCliService extends BaseService {
     usesCherryExecutionEnv: boolean
     directory?: string
     terminal?: string
-  }): Promise<OperationResult> { return Promise.resolve({ success: false }) }
+  }): Promise<OperationResult> { return Promise.resolve({ success: false } as any) }
 }

@@ -153,8 +153,8 @@ const AboutSettings: FC = () => {
         <AboutActionRow
           icon={Scale}
           title={t('settings.about.feedback.diagnostics.title')}
-          actionLabel="诊断"
-          onAction={() => void DoctorPopup.show({ settingsLayout: true })}
+          actionLabel={t('settings.doctor.title')}
+          onAction={() => void DoctorPopup.show({ initialPanel: 'checks', settingsLayout: true })}
         />
         <AboutActionRow
           icon={MessageSquareText}

@@ -1,13 +1,12 @@
-import type { CodemodeToolDetails, CodemodeToolInput } from '@earendil-works/pi-durable/codemode'
-import type {
-  BashToolInput,
-  EditToolDetails,
-  EditToolInput,
-  PowerShellToolInput,
-  ReadToolDetails,
-  ReadToolInput,
-  WriteToolInput
-} from '@earendil-works/pi-durable/tools'
+type CodemodeToolDetails = any
+type CodemodeToolInput = any
+type BashToolInput = any
+type EditToolDetails = any
+type EditToolInput = any
+type PowerShellToolInput = any
+type ReadToolDetails = any
+type ReadToolInput = any
+type WriteToolInput = any
 
 import {
   asBoolean,

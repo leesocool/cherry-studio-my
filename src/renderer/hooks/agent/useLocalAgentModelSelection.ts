@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { CURSOR_AUTO_MODEL_ID, cursorPreset, resolveCursorModelId } from '../../../shared/agentRuntimeLite/cursor/cli.ts'
+import { CURSOR_AUTO_MODEL_ID, cursorPreset, resolveCursorModelId } from '../../../shared/agentRuntimeLite/cursor/cli'
 import { useUpdateAgent } from '@renderer/hooks/agent/useAgent'
 import { getModelDisplayCapabilityTags, type ModelDisplayTag } from '@renderer/utils/model'
 import type { LocalAgentConfiguration, LocalAgentModelCatalog } from '@shared/ai/localAgent'

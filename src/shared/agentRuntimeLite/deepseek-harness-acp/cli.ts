@@ -1,4 +1,4 @@
-import type { PermissionModeCatalog, AcpCliPreset } from '../acp/profile.ts'
+import type { PermissionModeCatalog, AcpCliPreset } from '../acp/profile'
 
 export const DSH_PERMISSION_MODES = {
   id: 'dsh-mode',

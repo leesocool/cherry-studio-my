@@ -161,8 +161,11 @@ const getResultState = ({
 
   const dependencyMissing = error instanceof IpcError && error.code === translateErrorCodes.PDF_DEPENDENCY_NOT_INSTALLED
   const dependencyOutdated = error instanceof IpcError && error.code === translateErrorCodes.PDF_DEPENDENCY_OUTDATED
-  if (babelDocAvailability === 'missing' || dependencyMissing) {
-    return { type: babelDocInstalling ? 'installing_dependency' : 'missing_dependency' }
+  if (babelDocAvailability === 'missing') {
+    return { type: 'ready' }
+  }
+  if (dependencyMissing) {
+    return { type: 'ready' }
   }
   if (babelDocAvailability === 'outdated' || dependencyOutdated) {
     return { type: babelDocInstalling ? 'installing_dependency' : 'outdated_dependency' }
@@ -390,23 +393,12 @@ const PdfTranslationResult = ({
     case 'installing_dependency':
       return <CenteredLoading label={t('translate.pdf.dependency.installing')} />
     case 'missing_dependency':
-      return (
-        <EmptyState
-          icon={Languages}
-          title={t('translate.pdf.dependency.title')}
-          description={t('translate.pdf.dependency.description')}
-          actionLabel={t('translate.pdf.action.install_babeldoc')}
-          onAction={onInstallBabelDoc}
-        />
-      )
     case 'outdated_dependency':
       return (
         <EmptyState
           icon={Languages}
-          title={t('translate.pdf.dependency.outdated_title')}
-          description={t('translate.pdf.dependency.outdated_description')}
-          actionLabel={t('translate.pdf.action.update_babeldoc')}
-          onAction={onInstallBabelDoc}
+          title={t('translate.pdf.ready.title')}
+          description="Lite 版无需安装 BabelDOC，点击“翻译”后将使用本地文本提取进行翻译"
         />
       )
     case 'ready':

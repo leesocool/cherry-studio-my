@@ -6,11 +6,9 @@ import {
   DatabaseBackup,
   Info,
   Languages,
-  LayoutTemplate,
   type LucideIcon,
   MessageSquare,
   Palette,
-  PictureInPicture2,
   Settings2,
   TextCursorInput,
   UserRound
@@ -43,7 +41,6 @@ import { ThemeMode } from '@shared/data/preference/preferenceTypes'
 import type { Model } from '@shared/data/types/model'
 import { isNonChatModel } from '@shared/utils/model'
 
-const InterfaceModeControl = () => null
 import { MinimalModelConnection } from './ProviderSettings'
 import { settingsControlClasses, settingsFlatDividerClassName, settingsSelectContentClassName } from './settingsStyles'
 
@@ -122,7 +119,6 @@ export function MinimalSettingsHome({ onOpenAll }: { onOpenAll: () => void }) {
   const { defaultModel, isDefaultModelLoading, setDefaultModel } = useDefaultModel()
   const { providers, hasLoaded: providersLoaded, error: providersError } = useProviders()
   const { models, isLoading: modelsLoading, error: modelsError } = useModels({ enabled: true })
-  const modeLabelId = useId()
   const modelLabelId = useId()
   const themeLabelId = useId()
   const languageLabelId = useId()
@@ -247,21 +243,6 @@ export function MinimalSettingsHome({ onOpenAll }: { onOpenAll: () => void }) {
             </SelectContent>
           </Select>
         </SettingRow>
-        <SettingDivider className={dividerClassName} />
-        <SettingRow className={rowClassName}>
-          <SettingRowTitle id={modeLabelId}>
-            <SettingsItemLabel icon={LayoutTemplate}>{t('settings.labs.mode')}</SettingsItemLabel>
-          </SettingRowTitle>
-          <div className="ml-auto shrink-0">
-            <InterfaceModeControl labelledBy={modeLabelId} size="sm" />
-          </div>
-        </SettingRow>
-        <SettingDivider className={dividerClassName} />
-        <SettingsLink
-          icon={PictureInPicture2}
-          label={t('settings.quickAssistant.title')}
-          onClick={() => open('/settings/quick-assistant')}
-        />
         <SettingDivider className={dividerClassName} />
         <SettingsLink
           icon={TextCursorInput}

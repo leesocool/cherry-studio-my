@@ -1,4 +1,4 @@
-import { acpConfigRecord, type AcpCliPreset } from '../acp/profile.ts'
+import { acpConfigRecord, type AcpCliPreset } from '../acp/profile'
 
 const accountRequestId = 'cherry-account'
 

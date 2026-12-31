@@ -4,6 +4,6 @@ import type { CodeBuddyWebUiStatus } from '@shared/types/managedTool'
 
 @Injectable('CodeBuddyWebUiService')
 export class CodeBuddyWebUiService extends BaseService {
-  isRunning(): boolean { return false }
-  getStatus(): Promise<CodeBuddyWebUiStatus> { return Promise.resolve({ owned: false, status: '', url: '' }) }
+  isRunning(): boolean { return (false) as any }
+  getStatus(): Promise<CodeBuddyWebUiStatus> { return Promise.resolve({ owned: false, status: '', url: '' } as any) }
 }

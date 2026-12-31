@@ -23,11 +23,6 @@ const ExportMenuOptions: FC = () => {
     image: 'data.export.menus.image',
     markdown: 'data.export.menus.markdown',
     markdown_reason: 'data.export.menus.markdown_reason',
-    notion: 'data.export.menus.notion',
-    yuque: 'data.export.menus.yuque',
-    joplin: 'data.export.menus.joplin',
-    obsidian: 'data.export.menus.obsidian',
-    siyuan: 'data.export.menus.siyuan',
     docx: 'data.export.menus.docx',
     plain_text: 'data.export.menus.plain_text'
   })
@@ -83,62 +78,6 @@ const ExportMenuOptions: FC = () => {
             className="ml-auto"
             checked={exportMenuOptions.docx}
             onCheckedChange={(checked) => handleToggleOption('docx', checked)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-      </SettingGroup>
-      <SettingGroup theme={theme} variant="plain" className={settingsFlatGroupClassName}>
-        <SettingTitle role="heading" aria-level={2}>
-          {t('settings.data.export_menu.categories.apps')}
-        </SettingTitle>
-        <SettingDivider className={settingsFlatDividerClassName} />
-
-        <SettingRow>
-          <SettingRowTitle>{t('settings.data.export_menu.notion')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={exportMenuOptions.notion}
-            onCheckedChange={(checked) => handleToggleOption('notion', checked)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-
-        <SettingRow>
-          <SettingRowTitle>{t('settings.data.export_menu.yuque')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={exportMenuOptions.yuque}
-            onCheckedChange={(checked) => handleToggleOption('yuque', checked)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-
-        <SettingRow>
-          <SettingRowTitle>{t('settings.data.export_menu.obsidian')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={exportMenuOptions.obsidian}
-            onCheckedChange={(checked) => handleToggleOption('obsidian', checked)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-
-        <SettingRow>
-          <SettingRowTitle>{t('settings.data.export_menu.joplin')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={exportMenuOptions.joplin}
-            onCheckedChange={(checked) => handleToggleOption('joplin', checked)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-
-        <SettingRow>
-          <SettingRowTitle>{t('settings.data.export_menu.siyuan')}</SettingRowTitle>
-          <Switch
-            className="ml-auto"
-            checked={exportMenuOptions.siyuan}
-            onCheckedChange={(checked) => handleToggleOption('siyuan', checked)}
           />
         </SettingRow>
         <SettingDivider className={settingsFlatDividerClassName} />
