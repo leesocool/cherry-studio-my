@@ -132,19 +132,13 @@
     "packages/ai-sdk-provider/src/**/*",
     "packages/cherry-avatar/src/**/*",
     "src/shared/**/*",
-    "tests/__mocks__/**/*",
-    "tests/helpers/**/*",
     "packages/protocol/src/domain/**/*",
-    "packages/plugin-cli/src/**/*",
     "packages/plugin-sdk/src/shared/**/*",
     "packages/plugin-sdk/src/api/**/*",
-    "packages/plugin-sdk/src/server/**/*",
-    "plugins/*/src/contract/**/*",
-    "plugins/*/src/server/**/*"
+    "packages/plugin-sdk/src/server/**/*"
   ],
   "exclude": [
     "packages/aiCore/src/**/__tests__",
-    "packages/aiCore/test_utils",
-    "tests/helpers/renderer/**/*"
+    "packages/aiCore/test_utils"
   ]
 }

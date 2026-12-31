@@ -1,8 +1,5 @@
 packages:
   - "packages/*"
-  - "!packages/agent-runtime-*"
-  - "!packages/sandbox"
-  - "plugins/*"
 
 engineStrict: true
 

@@ -138,8 +138,6 @@
     "local/src/renderer/**/*",
     "src/renderer/**/*",
     "src/preload/*.d.ts",
-    "tests/__mocks__/**/*",
-    "tests/helpers/renderer/**/*",
     "packages/aiCore/src/**/*",
     "packages/ai-sdk-provider/**/*",
     "packages/cherry-avatar/src/**/*",
