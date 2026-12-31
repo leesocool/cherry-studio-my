@@ -1,4 +1,5 @@
 import { application } from '@application'
+import { pinService } from '@data/services/PinService'
 import { assistantDataService } from '@data/services/AssistantService'
 import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
@@ -43,18 +44,23 @@ export class TrashService extends BaseService {
 
   protected onReady(): void {
     const jobManager = application.get('JobManager')
-    // Idempotent boot registration: registerJobSchedule persists a row per
-    // call, so only register when no 'trash.purge' schedule exists yet.
     if (!jobManager.getJobSchedule('trash.purge')) {
       jobManager.registerJobSchedule({
         type: 'trash.purge',
         trigger: { kind: 'cron', expr: '0 3 * * *' },
         jobInputTemplate: {},
-        // Missed fires (app closed at 03:00) run shortly after next startup.
         catchUpPolicy: { kind: 'after-startup', minutes: 3 }
       })
       logger.info('Registered daily trash purge schedule')
     }
+    // Lite edition has no Archive UI: purge any legacy archived rows (deleted_at IS NOT NULL) after startup.
+    const timer = setTimeout(() => {
+      void this.purgeNow().catch((error) => {
+        logger.warn('Startup archive purge failed', { error })
+      })
+    }, 10_000)
+    timer.unref?.()
+    this.registerDisposable(() => clearTimeout(timer))
   }
 
   /**
@@ -98,11 +104,18 @@ export class TrashService extends BaseService {
   }
 
   async archiveTopics(topicIds: string[]): Promise<DeleteTopicsResult> {
-    const ids = [...new Set(topicIds)].sort()
-    return this.withTopicLocks(ids, async () => {
-      this.assertTopicsSettled(ids)
-      return topicService.deleteByIds(ids)
-    })
+    // Lite edition: archive commands permanently delete non-pinned active topics.
+    const unpinnedIds = topicIds.filter((id) => !this.isTopicPinned(id))
+    if (unpinnedIds.length === 0) return { deletedIds: [], deletedCount: 0 }
+    return this.deleteActiveTopicsPermanently(unpinnedIds)
+  }
+
+  private isTopicPinned(topicId: string): boolean {
+    try {
+      return pinService.isPinned('topic', topicId)
+    } catch {
+      return false
+    }
   }
 
   async deleteActiveTopicsPermanently(topicIds: string[]): Promise<DeleteTopicsResult> {
@@ -114,15 +127,17 @@ export class TrashService extends BaseService {
   }
 
   async archiveAssistantTopics(assistantId: string): Promise<DeleteTopicsResult> {
-    return this.withStableAssistantTopics(assistantId, () => topicService.deleteByAssistantId(assistantId))
+    // Lite edition: permanently delete all unpinned active topics of this assistant.
+    return this.withStableAssistantTopics(assistantId, async () => {
+      const activeIds = topicService.listActiveIdsByAssistant(assistantId).filter((id) => !this.isTopicPinned(id))
+      if (activeIds.length === 0) return { deletedIds: [], deletedCount: 0 }
+      return topicService.deleteByIds(activeIds, { permanent: true, targetState: 'active' })
+    })
   }
 
   async archiveAssistant(assistantId: string, deleteTopics: boolean): Promise<DeleteAssistantResult> {
-    if (!deleteTopics) return assistantDataService.delete(assistantId)
-
-    return this.withStableAssistantTopics(assistantId, () =>
-      assistantDataService.delete(assistantId, { deleteTopics: true })
-    )
+    // Lite edition: archive delegates to permanent assistant deletion.
+    return this.deleteActiveAssistantPermanently(assistantId, deleteTopics)
   }
 
   async deleteActiveAssistantPermanently(assistantId: string, deleteTopics: boolean): Promise<DeleteAssistantResult> {

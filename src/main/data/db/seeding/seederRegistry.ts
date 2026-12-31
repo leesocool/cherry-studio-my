@@ -1,7 +1,7 @@
 import type { ISeeder } from '../types'
 import { BrowserCapabilityUpgradeSeeder } from './seeders/browserCapabilityUpgradeSeeder'
 import { BuiltinMcpServerSeeder } from './seeders/builtinMcpServerSeeder'
-import { CherryAiDefaultModelSeeder } from './seeders/cherryaiDefaultModelSeeder'
+import { RemoveCherryAiBuiltinsSeeder } from './seeders/removeCherryAiBuiltinsSeeder'
 import { ConversationListSortSeeder } from './seeders/conversationListSortSeeder'
 import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
 import { DefaultAvatarUpgradeSeeder } from './seeders/DefaultAvatarUpgradeSeeder'
@@ -19,8 +19,8 @@ import { WebSearchPreferenceUpgradeSeeder } from './seeders/WebSearchPreferenceU
 /**
  * All seeders in execution order.
  *
- * Keep CherryAiDefaultModelSeeder before DefaultAssistantSeeder because the
- * seeded assistant references the CherryAI default model (FK to user_model).
+ * RemoveCherryAiBuiltinsSeeder runs before DefaultAssistantSeeder so Lite never
+ * re-seeds built-in CherryAI models or points default preferences at them.
  *
  * To add a new seeder: create an ISeeder class, add it to this array.
  * No changes to DbService needed.
@@ -30,7 +30,7 @@ export const seeders: ISeeder[] = [
   new LegacyFileCleanupPolicySeeder(),
   new PresetProviderSeeder(),
   new PoeChatEndpointUpgradeSeeder(),
-  new CherryAiDefaultModelSeeder(),
+  new RemoveCherryAiBuiltinsSeeder(),
   new DefaultAssistantSeeder(),
   new DefaultAvatarUpgradeSeeder(),
   new LongTextPastePreferenceUpgradeSeeder(),

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { Archive, BrushCleaning, Edit3, PinIcon, PinOffIcon, Smile, Tags, Trash2 } from 'lucide-react'
+import { BrushCleaning, Edit3, PinIcon, PinOffIcon, Smile, Tags, Trash2 } from 'lucide-react'
 
 import type { ActionMenu } from '@renderer/components/chat/actions/bindMenu'
 import {
@@ -54,21 +54,18 @@ const handlers: Record<string, (context: AssistantGroupActionContext) => void | 
   'assistant-group.toggle-sidebar': ({ assistantId, onToggleSidebar }) => onToggleSidebar?.(assistantId),
   'assistant-group.delete-topics': ({ assistantId, onDeleteAllTopics }) => onDeleteAllTopics(assistantId),
   'assistant-group.toggle-grouping': ({ onToggleGrouping }) => onToggleGrouping(),
-  'assistant-group.archive-assistant': ({ assistantId, onDeleteAssistant }) => onDeleteAssistant(assistantId),
   'assistant-group.delete-assistant-permanently': ({ assistantId, onPermanentDeleteAssistant }) =>
     onPermanentDeleteAssistant?.(assistantId)
 }
 
-const items: ActionDescriptor<AssistantGroupActionContext>[] = [
-  buildResourceEntityMenuActionDescriptor({
+const items: ActionDescriptor<AssistantGroupActionContext>[] = [buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.edit',
     commandId: 'assistant-group.edit',
     label: ({ t }) => t('assistants.edit.title'),
     icon: () => <Edit3 size={14} />,
     order: 10
   }),
-
-  buildResourceEntityMenuActionDescriptor({
+buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.toggle-pin',
     commandId: 'assistant-group.toggle-pin',
     availability: ({ disabled }) => ({ enabled: !disabled }),
@@ -76,8 +73,7 @@ const items: ActionDescriptor<AssistantGroupActionContext>[] = [
     icon: ({ pinned }) => (pinned ? <PinOffIcon size={14} /> : <PinIcon size={14} />),
     order: 20
   }),
-
-  buildResourceEntityMenuActionDescriptor({
+buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.toggle-sidebar',
     commandId: 'assistant-group.toggle-sidebar',
     label: ({ sidebarPinned, t }) =>
@@ -85,8 +81,7 @@ const items: ActionDescriptor<AssistantGroupActionContext>[] = [
     icon: ({ sidebarPinned }) => <SidebarShortcutIcon size={14} pinned={sidebarPinned} />,
     order: 22
   }),
-
-  buildResourceEntityMenuActionDescriptor({
+buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.delete-topics',
     commandId: 'assistant-group.delete-topics',
     availability: ({ deleteTopicsDisabled }) => ({ enabled: !deleteTopicsDisabled }),
@@ -94,16 +89,14 @@ const items: ActionDescriptor<AssistantGroupActionContext>[] = [
     icon: () => <BrushCleaning size={14} />,
     order: 25
   }),
-
-  buildResourceEntityIconTypeActionDescriptor({
+buildResourceEntityIconTypeActionDescriptor({
     id: 'assistant-group.icon-type',
     label: ({ t }) => t('assistants.icon.type'),
     icon: () => <Smile size={14} />,
     order: 30,
     children: buildIconTypeActionDescriptors<AssistantGroupActionContext>('assistant-group.set-icon-type')
   }),
-
-  buildResourceEntityMenuActionDescriptor({
+buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.toggle-grouping',
     commandId: 'assistant-group.toggle-grouping',
     label: ({ isGroupGrouping, t }) =>
@@ -111,32 +104,20 @@ const items: ActionDescriptor<AssistantGroupActionContext>[] = [
     icon: () => <Tags size={14} />,
     order: 35
   }),
-
-  buildResourceEntityMenuActionDescriptor({
-    id: 'assistant-group.archive-assistant',
-    commandId: 'assistant-group.archive-assistant',
-    availability: ({ deleteAssistantDisabled }) => ({ enabled: !deleteAssistantDisabled }),
-    label: ({ t }) => t('common.archive'),
-    icon: () => <Archive size={14} />,
-    group: 'danger',
-    order: 40
-  }),
-
-  buildResourceEntityMenuActionDescriptor({
+buildResourceEntityMenuActionDescriptor({
     id: 'assistant-group.delete-assistant-permanently',
     commandId: 'assistant-group.delete-assistant-permanently',
     availability: ({ deleteAssistantDisabled, onPermanentDeleteAssistant }) => ({
       visible: Boolean(onPermanentDeleteAssistant),
       enabled: !deleteAssistantDisabled
     }),
-    label: ({ t }) => t('common.delete_permanently'),
+    label: ({ t }) => t('common.delete'),
     icon: () => <Trash2 size={14} />,
     group: 'danger',
     order: 50,
     danger: true,
     shortcut: ({ permanentDeleteShortcut }) => permanentDeleteShortcut ?? ''
-  })
-]
+  })]
 
 const allowedCommand = indexMenuItems(items)
 

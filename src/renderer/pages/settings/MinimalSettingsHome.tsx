@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
-  Archive,
   ChevronRight,
   Cloud,
   DatabaseBackup,
@@ -42,7 +41,11 @@ import type { Model } from '@shared/data/types/model'
 import { isNonChatModel } from '@shared/utils/model'
 
 import { MinimalModelConnection } from './ProviderSettings'
-import { settingsControlClasses, settingsFlatDividerClassName, settingsSelectContentClassName } from './settingsStyles'
+import {
+  settingsControlClasses,
+  settingsFlatDividerClassName,
+  settingsSelectContentClassName
+} from './settingsStyles'
 
 const rowClassName = 'min-h-11 py-1.5'
 const selectClassName = cn('ml-auto', settingsControlClasses.compact)
@@ -251,7 +254,6 @@ export function MinimalSettingsHome({ onOpenAll }: { onOpenAll: () => void }) {
         />
       </SettingsSection>
       <SettingsSection title={t('settings.system.title')}>
-        <SettingsLink icon={Archive} label={t('settings.data.trash.title')} onClick={() => open('/settings/archive')} />
         <SettingDivider className={dividerClassName} />
         <SettingRow className={rowClassName}>
           <SettingRowTitle>

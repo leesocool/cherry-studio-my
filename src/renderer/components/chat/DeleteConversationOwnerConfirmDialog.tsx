@@ -72,7 +72,7 @@ export function DeleteConversationOwnerConfirmDialog({
   pending,
   onOpenChange,
   onConfirm,
-  mode = 'archive',
+  mode = 'permanent',
   name
 }: DeleteConversationOwnerConfirmDialogProps) {
   const { t } = useTranslation()
@@ -83,7 +83,8 @@ export function DeleteConversationOwnerConfirmDialog({
   const { runConfirm, handleOpenChange } = useDeletionConfirmGuard(open, pending, onOpenChange, () =>
     setDeleteChildren(false)
   )
-  const permanent = mode === 'permanent'
+  const permanent = true
+  void mode
   const displayName = name?.trim() || t('common.unnamed')
   // Minimal mode has no separate entry for managing sessions without an agent.
   const requireRelatedSessions = minimal && type === 'agent' && !permanent
@@ -132,7 +133,7 @@ export function DeleteConversationOwnerConfirmDialog({
             )
           : undefined
       }
-      confirmText={permanent ? t('common.delete_permanently') : t('common.archive')}
+      confirmText={t('common.delete')}
       cancelText={t('common.cancel')}
       destructive={permanent}
       cancelDisabled={pending}
@@ -240,7 +241,7 @@ export function PermanentConversationDeleteDialog({
           )}
         </div>
       }
-      confirmText={t('common.delete_permanently')}
+      confirmText={t('common.delete')}
       cancelText={t('common.cancel')}
       destructive
       cancelDisabled={pending}
@@ -291,6 +292,7 @@ function PopupContainer({
 
   return (
     <DeleteConversationOwnerConfirmDialog
+      mode="permanent"
       type={type}
       open={open}
       pending={pending}

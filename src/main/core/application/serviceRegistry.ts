@@ -10,9 +10,10 @@ import { ArtifactBackfillService } from '@main/ai/agents/ArtifactBackfillService
 import { AgentDelegationService } from '@main/ai/agentSession/AgentDelegationService'
 import { AgentSessionDeliveryService } from '@main/ai/agentSession/AgentSessionDeliveryService'
 import { AgentSessionRuntimeService } from '@main/ai/agentSession/AgentSessionRuntimeService'
-import { AgentTaskNotificationDispatchService } from '@main/ai/agentSession/AgentTaskNotificationDispatchService'
+import {
+  AgentTaskNotificationDispatchService
+} from '@main/ai/agentSession/AgentTaskNotificationDispatchService'
 import { AgentTaskNotificationService } from '@main/ai/agentSession/AgentTaskNotificationService'
-import { AgentImportService } from '@main/ai/agentSession/import/AgentImportService'
 import { AiService } from '@main/ai/AiService'
 import { ChannelManager } from '@main/ai/channels'
 import { ComposerFollowupQueueService } from '@main/ai/ComposerFollowupQueueService'
@@ -48,7 +49,6 @@ import { CitationPreviewService } from '@main/services/CitationPreviewService'
 import { CodeCliService, LocalAgentInstallService } from '@main/services/cliHost'
 import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
 import { CommandService } from '@main/services/CommandService'
-import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
 import { DeepSeekHarnessService } from '@main/services/deepSeekHarness/DeepSeekHarnessService'
@@ -119,7 +119,6 @@ export const services = {
  * Value = service class constructor
  */
 export const services = {
-  ConversationImportService,
   
   MainNetworkDevtoolsService,
   WindowManager,
@@ -203,7 +202,6 @@ export const services = {
   PluginManagerService,
   AgentSessionRuntimeService,
   AgentDelegationService,
-  AgentImportService,
   AgentTaskNotificationService,
   AgentTaskNotificationDispatchService,
   AgentSessionDeliveryService,

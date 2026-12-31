@@ -11,13 +11,12 @@ import {
   ConversationRowPopupMenu,
   ResourceListActionContextMenu
 } from '@renderer/components/chat/actions/ResourceListActionContextMenu'
-import type {
-  TopicCustomGroupTarget,
-  TopicExportMenuOptions,
-  TopicMoveAssistantTarget
-} from '@renderer/components/chat/actions/topicContextMenuActions'
+import type { TopicCustomGroupTarget, TopicExportMenuOptions, TopicMoveAssistantTarget } from '@renderer/components/chat/actions/topicContextMenuActions'
 import { useTopicMenuActions } from '@renderer/components/chat/actions/useTopicMenuActions'
-import { useOptionalRightPanelActions, useOptionalRightPanelState } from '@renderer/components/chat/panes/Shell'
+import {
+  useOptionalRightPanelActions,
+  useOptionalRightPanelState
+} from '@renderer/components/chat/panes/Shell'
 import {
   ConversationRowStatus,
   ResourceList,
@@ -25,7 +24,9 @@ import {
   useResourceListRowState
 } from '@renderer/components/chat/resourceList/base'
 import { SessionHoverPreview } from '@renderer/components/chat/resourceList/SessionHoverPreview'
-import { useConversationListShortcuts } from '@renderer/components/chat/resourceList/useConversationListShortcuts'
+import {
+  useConversationListShortcuts
+} from '@renderer/components/chat/resourceList/useConversationListShortcuts'
 import {
   readChatDraftPresence,
   subscribeChatDraftCache
@@ -347,7 +348,7 @@ const TopicRow = memo(function TopicRow({
         case 'topic.pin':
           return onPinTopic(topic)
         case 'topic.delete':
-          return onDeleteFromMenu(topic)
+          return onDeletePermanently(topic)
         case 'topic.delete-permanently':
           return onDeletePermanently(topic)
         case 'topic.toggle-sidebar':

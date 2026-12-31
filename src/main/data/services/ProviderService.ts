@@ -48,17 +48,9 @@ import { loggerService } from '@logger'
 import { DataApiError, DataApiErrorFactory, ErrorCode } from '@shared/data/api/errors'
 import type { OrderBatchRequest, OrderRequest } from '@shared/data/api/schemas/_endpointHelpers'
 import type { CreateProviderDto, ListProvidersQuery, UpdateProviderDto } from '@shared/data/api/schemas/providers'
-import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import type { FileEntryId } from '@shared/data/types/file'
 import type { EndpointType } from '@shared/data/types/model'
-import type {
-  ApiKeyEntry,
-  AuthConfig,
-  AuthType,
-  EndpointConfigOverride,
-  Provider,
-  ProviderSettings
-} from '@shared/data/types/provider'
+import type { ApiKeyEntry, AuthConfig, AuthType, EndpointConfigOverride, Provider, ProviderSettings } from '@shared/data/types/provider'
 import { DEFAULT_PROVIDER_SETTINGS } from '@shared/data/types/provider'
 import { ProviderBillingSchema } from '@shared/data/types/providerBilling'
 import { maskApiKey } from '@shared/utils/api'
@@ -163,20 +155,12 @@ function maskApiKeyForSnapshot(key: string): string {
   return masked === key ? '****' : masked
 }
 
-function assertManagedCherryProviderPatchAllowed(providerId: string, dto: UpdateProviderDto): void {
-  if (!isManagedCherryProviderId(providerId) || Object.keys(dto).length === 0) {
-    return
-  }
-
-  assertManagedCherryProviderMutationAllowed(providerId, `update provider ${providerId}`)
+function assertManagedCherryProviderPatchAllowed(_providerId: string, _dto: UpdateProviderDto): void {
+  // Lite edition: managed Cherry providers are not protected from mutation/removal.
 }
 
-function assertManagedCherryProviderMutationAllowed(providerId: string, operation: string): void {
-  if (!isManagedCherryProviderId(providerId)) {
-    return
-  }
-
-  throw DataApiErrorFactory.invalidOperation(operation, 'managed Cherry provider cannot be modified')
+function assertManagedCherryProviderMutationAllowed(_providerId: string, _operation: string): void {
+  // Lite edition: managed Cherry providers are not protected from mutation/removal.
 }
 
 function assertProviderAvailable<T extends ProviderIdentity>(

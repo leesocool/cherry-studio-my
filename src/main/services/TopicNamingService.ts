@@ -10,7 +10,7 @@ import { WindowType } from '@main/core/window/types'
 import { messageService } from '@main/data/services/MessageService'
 import { getAppLanguage } from '@main/i18n'
 import { isLocalAgentPlaceholderTitle } from '@shared/ai/localAgent'
-import { CHERRYAI_DEFAULT_UNIQUE_MODEL_ID } from '@shared/data/presets/cherryai'
+import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import { LOCAL_LLM_PROVIDER_ID } from '@shared/data/presets/localLlm'
 import type { Message, MessageData, UIMessage } from '@shared/data/types/message'
 import { parseUniqueModelId, type UniqueModelId, UniqueModelIdSchema } from '@shared/data/types/model'
@@ -236,6 +236,7 @@ export class TopicNamingService {
 
       const parsedModelId = UniqueModelIdSchema.safeParse(userMessage.modelId)
       const uniqueModelId = this.resolveNamingModelId(parsedModelId.success ? parsedModelId.data : undefined)
+      if (!uniqueModelId) return
       const title = await this.generateSummaryTitle(
         uniqueModelId,
         topicId,
@@ -333,6 +334,7 @@ export class TopicNamingService {
       const uniqueModelId = this.resolveNamingModelId(
         session.model ?? agentService.getAgent(session.agentId)?.model ?? undefined
       )
+      if (!uniqueModelId) return
 
       const structuredConversation: StructuredMessage[] = [
         { role: 'user', mainText: cleanMarkdownImages(userText) },
@@ -437,22 +439,21 @@ export class TopicNamingService {
     return (configuredPrompt || FALLBACK_PROMPT).replaceAll('{{language}}', language)
   }
 
-  private resolveNamingModelId(sourceModelId?: UniqueModelId): UniqueModelId {
+  private resolveNamingModelId(sourceModelId?: UniqueModelId): UniqueModelId | null {
     // Keep local turns on device, including when the default naming model is hosted.
     if (sourceModelId && parseUniqueModelId(sourceModelId).providerId === LOCAL_LLM_PROVIDER_ID) return sourceModelId
     const preferenceService = application.get('PreferenceService')
 
-    const configured =
-      preferenceService.get('feature.quick_assistant.model_id') ?? preferenceService.get('chat.default_model_id')
-    const quickModelId = this.toUsableNamingModelId(configured)
-    if (quickModelId) return quickModelId
-    if (configured != null) {
-      logger.warn('Quick assistant model is not usable for topic naming; falling back to managed CherryAI default', {
-        configured
-      })
+    for (const candidate of [
+      preferenceService.get('feature.quick_assistant.model_id'),
+      preferenceService.get('chat.default_model_id'),
+      sourceModelId
+    ]) {
+      const usable = this.toUsableNamingModelId(candidate)
+      if (usable && !isManagedCherryProviderId(parseUniqueModelId(usable).providerId)) return usable
     }
-
-    return CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
+    logger.debug('No user-configured model available for topic auto-naming; skipping')
+    return null
   }
 
   /**

@@ -15,23 +15,10 @@ import type { AgentTaskFlowKind } from '@shared/ai/agentSessionBackgroundTasks'
 import type { AgentSessionDelivery, AgentSessionScheduledRun } from '@shared/ai/agentSessionDelivery'
 import type { AutonomousTurnOrigin } from '@shared/ai/agentSessionTurnOrigin'
 import type { LocalAgentTurnUsage } from '@shared/ai/localAgentUsage'
-import type {
-  ChatMessageStyle,
-  MultiModelFoldDisplayMode,
-  MultiModelGridPopoverTrigger,
-  MultiModelMessageStyle,
-  TranslateLangCode
-} from '@shared/data/preference/preferenceTypes'
+import type { ChatMessageStyle, MultiModelFoldDisplayMode, MultiModelGridPopoverTrigger, MultiModelMessageStyle, TranslateLangCode } from '@shared/data/preference/preferenceTypes'
 import type { AiUsageRecordMessageKind } from '@shared/data/types/aiUsageRecord'
 import type { FileHandle } from '@shared/data/types/file'
-import type {
-  CherryMessagePart,
-  CherryUIMessage,
-  MessageSnapshot,
-  MessageStats,
-  MessageStatus,
-  ModelSnapshot
-} from '@shared/data/types/message'
+import type { CherryMessagePart, CherryUIMessage, MessageSnapshot, MessageStats, MessageStatus, ModelSnapshot } from '@shared/data/types/message'
 import type { Model, UniqueModelId } from '@shared/data/types/model'
 import type { TranslateLanguage } from '@shared/data/types/translate'
 import type { ContextHandoffPartData } from '@shared/data/types/uiParts'
@@ -463,7 +450,6 @@ export interface MessageListActions {
   saveTextFile?: (fileName: string, content: string) => string | null | void | Promise<string | null | void>
   saveImage?: (fileName: string, dataUrl: string) => boolean | Promise<boolean>
   exportMessageAsMarkdown?: (message: MessageExportView, includeReasoning?: boolean) => void | Promise<void>
-  exportToNotes?: (message: MessageExportView) => void | Promise<void>
   exportToWord?: (markdown: string, title: string) => void | Promise<void>
   exportToNotion?: (message: MessageExportView) => void | Promise<void>
   exportToYuque?: (message: MessageExportView) => void | Promise<void>

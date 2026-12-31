@@ -9,7 +9,6 @@ import {
   Languages,
   ListChecks,
   Menu,
-  NotebookPen,
   Save,
   Split,
   ThumbsUp,
@@ -24,7 +23,9 @@ import {
   STREAMING_DISABLED_BUTTON_IDS
 } from '@renderer/components/chat/messages/frame/messageMenuBarConfig'
 import { CHAT_CAPTURE_BACKDROP_VARIABLE } from '@renderer/components/chat/messages/types'
-import { getMessageDeleteUnavailableText } from '@renderer/components/chat/messages/utils/messageDeleteAvailability'
+import {
+  getMessageDeleteUnavailableText
+} from '@renderer/components/chat/messages/utils/messageDeleteAvailability'
 import CopyIcon from '@renderer/components/icons/CopyIcon'
 import DeleteIcon from '@renderer/components/icons/DeleteIcon'
 import EditIcon from '@renderer/components/icons/EditIcon'
@@ -338,9 +339,6 @@ const handlers: Record<string, (context: MessageMenuBarActionContext) => void | 
     const fileName = dayjs(message.createdAt).format('YYYYMMDDHHmm') + '.md'
     await actions.saveTextFile?.(fileName, mainTextContent)
   },
-  'message.exportNotes': async ({ actions, messageForExport }) => {
-    await actions.exportToNotes?.(messageForExport)
-  },
   'message.copyPlainText': async ({ actions, messageForExport, t }) => {
     const { messageToPlainText } = await import('@renderer/utils/export')
     await actions.copyText?.(await messageToPlainText(messageForExport), {
@@ -496,16 +494,6 @@ const items: ActionDescriptor<MessageMenuState>[] = [
     )
   }),
   toolbarItem({
-    id: 'notes',
-    commandId: 'message.exportNotes',
-    label: ({ t }) => t('notes.save'),
-    icon: <NotebookPen size={15} />,
-    availability: toolbarAvailability(
-      'notes',
-      ({ has, isAssistantMessage }) => isAssistantMessage && has('exportToNotes')
-    )
-  }),
-  toolbarItem({
     id: 'delete',
     commandId: 'message.delete',
     label: ({ t }) => t('common.delete'),
@@ -607,13 +595,6 @@ const items: ActionDescriptor<MessageMenuState>[] = [
         label: ({ t }) => t('chat.save.file.title'),
         order: 10,
         availability: ({ has }) => has('saveTextFile')
-      },
-      {
-        id: 'save.notes',
-        commandId: 'message.exportNotes',
-        label: ({ t }) => t('notes.save'),
-        order: 20,
-        availability: ({ has, isAssistantMessage }) => isAssistantMessage && has('exportToNotes')
       },
     ]
   },

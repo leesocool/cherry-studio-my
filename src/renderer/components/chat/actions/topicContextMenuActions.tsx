@@ -1,6 +1,5 @@
 import type { TFunction } from 'i18next'
 import {
-  Archive,
   BrushCleaning,
   Check,
   Copy,
@@ -10,14 +9,12 @@ import {
   Image,
   Layers,
   MoveRight,
-  NotebookPen,
   PanelLeft,
   PinIcon,
   PinOffIcon,
   Plus,
   Sparkles,
-  Trash2,
-  UploadIcon
+  Trash2
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -371,25 +368,9 @@ const items: ActionDescriptor<TopicActionContext>[] = [{
     surface: 'menu'
   },
 {
-    id: 'topic.delete',
-    commandId: 'topic.delete',
-    label: ({ t }) => t('common.archive'),
-    icon: () => <Archive size={14} />,
-    group: 'danger',
-    order: 90,
-    surface: 'menu',
-    // Deleting the last topic is allowed: the handler selects a neighbour when one exists and
-    // otherwise clears the active topic. Pinned topics must be unpinned before they can be deleted.
-    availability: ({ isArchiveBlocked, t, topic }) => ({
-      visible: !topic.pinned,
-      enabled: !isArchiveBlocked,
-      reason: isArchiveBlocked ? t('recycle_bin.move.blocked_generation') : undefined
-    })
-  },
-{
     id: 'topic.delete-permanently',
     commandId: 'topic.delete-permanently',
-    label: ({ t }) => t('common.delete_permanently'),
+    label: ({ t }) => t('common.delete'),
     icon: () => <Trash2 size={14} />,
     group: 'danger',
     order: 100,
@@ -398,7 +379,7 @@ const items: ActionDescriptor<TopicActionContext>[] = [{
     shortcut: ({ permanentDeleteShortcut }) => permanentDeleteShortcut ?? '',
     // Same pin/busy gate as Archive. Callers mark an in-flight delete with isArchiveBlocked.
     availability: ({ isArchiveBlocked, canDeletePermanently, t, topic }) => ({
-      visible: Boolean(canDeletePermanently) && !topic.pinned,
+      visible: canDeletePermanently !== false && !topic.pinned,
       enabled: !isArchiveBlocked,
       reason: isArchiveBlocked ? t('recycle_bin.move.blocked_generation') : undefined
     })

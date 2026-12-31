@@ -3,7 +3,6 @@ import * as z from 'zod'
 export const DATA_PANEL_KEYS = [
   'data',
   'local_backup',
-  'import_settings',
   'export_menu',
   'markdown_export'
 ] as const

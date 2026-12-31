@@ -8,9 +8,9 @@ import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvata
 import type { ResolvedAction } from '@renderer/components/chat/actions/menuPresentation'
 import { useTopicMenuPreset } from '@renderer/components/chat/actions/useTopicMenuActions'
 import { permanentDeletePopup } from '@renderer/components/chat/DeleteConversationOwnerConfirmDialog'
+import ConfirmActionPopup from '@renderer/components/popups/ConfirmActionPopup'
 import { renderAssistantEntityIcon } from '@renderer/components/chat/resourceList/base'
 import { AssistantSelector } from '@renderer/components/resourceCatalog/selectors'
-import { dataApiService } from '@renderer/data/DataApiService'
 import { useSharedCacheValue } from '@renderer/data/hooks/useCache'
 import { usePreference } from '@renderer/data/hooks/usePreference'
 import { useClearTopicMessages } from '@renderer/hooks/chat/useClearTopicMessages'
@@ -32,17 +32,10 @@ import {
   startTopicRenaming,
   useTopicMutations
 } from '@renderer/hooks/useTopic'
-import {
-  restoreRecycleBinItem,
-  restoreRecycleBinItems,
-  showRecycleBinBatchUndo,
-  showRecycleBinUndo
-} from '@renderer/services/recycleBinFeedback'
 import { toast } from '@renderer/services/toast'
 import type { Topic as RendererTopic } from '@renderer/types/topic'
 import { fetchMessagesSummary } from '@renderer/utils/aiGeneration'
 import { sortTopicsForDisplayGroups } from '@renderer/utils/chat/topicsHelpers'
-import { getErrorMessage } from '@renderer/utils/error'
 import { matchesSearchText } from '@renderer/utils/pinyin'
 import { pickNeighbourAfterRemoval } from '@renderer/utils/resourceEntity'
 import { classifyTurn } from '@shared/ai/transport'
@@ -53,12 +46,7 @@ import { isTrashTargetNotFoundError, isTrashTopicBusyError } from '@shared/ipc/e
 import { HistoryRecordsContent } from './components/HistoryRecordsContent'
 import { HistorySourceFilterField } from './components/HistorySourceFilter'
 import type { HistoryBulkDeleteResult, HistoryRecordDescriptor, HistoryRowState } from './historyRecordsDescriptor'
-import {
-  ALL_SOURCE_ID,
-  buildAssistantSources,
-  findAdjacentHistoryRecordAfterBulkDelete,
-  getTopicSourceId
-} from './historyRecordsHelpers'
+import { ALL_SOURCE_ID, buildAssistantSources, getTopicSourceId } from './historyRecordsHelpers'
 import type { HistoryBulkMoveTarget } from './historyRecordsTypes'
 import { useHistoryRecordsController } from './useHistoryRecordsController'
 
@@ -143,7 +131,6 @@ const AssistantHistoryRecords = ({
   const {
     updateTopic: patchTopic,
     deleteTopic: deleteTopicById,
-    deleteTopics,
     restoreTopic,
     batchUpdateTopics
   } = useTopicMutations()
@@ -272,44 +259,6 @@ const AssistantHistoryRecords = ({
     [toggleTopicPin]
   )
 
-  const handleDeleteTopicFromMenu = useCallback(
-    async (topic: RendererTopic) => {
-      if (topic.pinned) return
-
-      try {
-        await deleteTopicById(topic.id)
-      } catch (err) {
-        logger.error('Failed to delete topic from history records', { topicId: topic.id, err })
-        if (isTrashTargetNotFoundError(err)) toast.info(t('recycle_bin.already_moved'))
-        else if (isTrashTopicBusyError(err)) toast.info(t('recycle_bin.move.blocked_generation'))
-        else toast.error(err instanceof Error ? err.message : t('recycle_bin.move_failed'))
-        return
-      }
-
-      if (topic.id === activeRecordId) {
-        const nextTopic = findAdjacentHistoryRecordAfterBulkDelete(
-          timeSortedTopics,
-          [topic.id],
-          topic.id,
-          (candidate) => candidate.id
-        )
-        onActiveTopicChange?.(nextTopic ? getRendererTopic(nextTopic) : null)
-      }
-
-      showRecycleBinUndo({
-        itemName: topic.name || t('chat.default.topic.name'),
-        onUndo: () =>
-          restoreRecycleBinItem({
-            id: topic.id,
-            restore: restoreTopic,
-            getActive: (id) => dataApiService.get(`/topics/${id}`),
-            refresh: refetch
-          })
-      })
-    },
-    [activeRecordId, deleteTopicById, getRendererTopic, onActiveTopicChange, refetch, restoreTopic, t, timeSortedTopics]
-  )
-
   const handlePermanentDeleteTopic = useCallback(
     async (topic: RendererTopic) => {
       if (permanentDeleteLockRef.current) return
@@ -377,32 +326,37 @@ const AssistantHistoryRecords = ({
 
   const handleBulkDeleteTopics = useCallback(
     async (ids: string[]): Promise<HistoryBulkDeleteResult> => {
-      try {
-        const archived = await deleteTopics(ids)
-        const deletedIds = [...archived.deletedIds]
-        showRecycleBinBatchUndo({
-          itemCount: deletedIds.length,
-          onUndo: () =>
-            restoreRecycleBinItems({
-              ids: deletedIds,
-              restore: restoreTopic,
-              getActive: (id) => dataApiService.get(`/topics/${id}`),
-              refresh: refetch
-            })
-        })
-        return { succeeded: deletedIds, failed: [] }
-      } catch (error) {
-        logger.error('Failed to bulk delete topics from history records', { ids, error })
-        await refetch().catch((refreshError) => {
-          logger.warn('Failed to refresh topics after bulk delete', refreshError as Error, { ids })
-        })
-        if (isTrashTargetNotFoundError(error)) toast.info(t('recycle_bin.already_moved'))
-        else if (isTrashTopicBusyError(error)) toast.info(t('recycle_bin.move.blocked_generation'))
-        else toast.error(t('recycle_bin.move_failed'))
-        return { succeeded: [], failed: ids.map((id) => ({ id, error: getErrorMessage(error) })) }
-      }
+      let result: HistoryBulkDeleteResult = { succeeded: [], failed: ids.map((id) => ({ id, error: '' })) }
+      await ConfirmActionPopup.show({
+        title: t('common.delete'),
+        content: t('conversation.delete_permanently.topic_scope'),
+        okText: t('common.delete'),
+        cancelText: t('common.cancel'),
+        danger: true,
+        action: async () => {
+          const deleted: string[] = []
+          for (const id of ids) {
+            try {
+              const outcome = await deleteTopicById(id, { permanent: true, targetState: 'active' })
+              if (outcome.deletedIds.includes(id)) deleted.push(id)
+            } catch (err) {
+              logger.error('Failed to permanently delete topic in bulk from history records', { topicId: id, err })
+            }
+          }
+          await refetch().catch(() => undefined)
+          const deletedSet = new Set(deleted)
+          result = {
+            succeeded: deleted,
+            failed: ids.filter((id) => !deletedSet.has(id)).map((id) => ({ id, error: 'delete failed' }))
+          }
+          if (deleted.length === 0 && ids.length > 0) {
+            throw new Error(t('recycle_bin.move_failed'))
+          }
+        }
+      })
+      return result
     },
-    [deleteTopics, refetch, restoreTopic, t]
+    [deleteTopicById, refetch, t]
   )
 
   const handleBulkMoveTopics = useCallback(
@@ -525,9 +479,6 @@ const AssistantHistoryRecords = ({
             case 'topic.clear-messages':
               await handleClearMessages(topic)
               return
-            case 'topic.delete':
-              await handleDeleteTopicFromMenu(topic)
-              return
             case 'topic.delete-permanently':
               await handlePermanentDeleteTopic(topic)
               return
@@ -543,7 +494,6 @@ const AssistantHistoryRecords = ({
       getRendererTopic,
       handleAutoRename,
       handleClearMessages,
-      handleDeleteTopicFromMenu,
       handlePermanentDeleteTopic,
       handlePinTopic,
       permanentDeleteShortcut,
@@ -684,7 +634,7 @@ const AssistantHistoryRecords = ({
       loadingDescription: t('history.records.loading.description'),
       pinLabel: t('chat.topics.pin'),
       unpinLabel: t('chat.topics.unpin'),
-      deleteLabel: t('common.archive'),
+      deleteLabel: t('common.delete'),
       renameDialogTitle: t('chat.topics.edit.title')
     }
   }

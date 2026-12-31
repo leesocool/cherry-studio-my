@@ -8,7 +8,9 @@ import { Avatar, AvatarFallback, Button, Tooltip } from '@cherrystudio/ui'
 import { useCache } from '@data/hooks/useCache'
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
-import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
+import {
+  CherryCloudModelSelector as ModelSelector
+} from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { useModelLogo } from '@renderer/components/icons/useModelLogo'
 import { type ModelSelectorFilter } from '@renderer/components/ModelSelector'
 import { ModelSpeedControl } from '@renderer/components/ModelSpeedControl'
@@ -16,7 +18,12 @@ import { Navbar } from '@renderer/components/Navbar'
 import TranslateSettings from '@renderer/components/translate/TranslateSettings'
 import { useTranslateReasoningEffort } from '@renderer/components/translate/useTranslateReasoningEffort'
 import { workspaceToolClassName } from '@renderer/components/workspaceLayoutStyles'
-import { detectLanguageOrUnknown, useDetectLang, useTranslate, useTranslateHistory } from '@renderer/hooks/translate'
+import {
+  detectLanguageOrUnknown,
+  useDetectLang,
+  useTranslate,
+  useTranslateHistory
+} from '@renderer/hooks/translate'
 import { useCherryCloudModelAvailability } from '@renderer/hooks/useCherryCloudModelAvailability'
 import { useDrag } from '@renderer/hooks/useDrag'
 import { useFileProcessingTask } from '@renderer/hooks/useFileProcessingTask'
@@ -27,7 +34,7 @@ import { useProviders } from '@renderer/hooks/useProvider'
 import { useSmoothStream } from '@renderer/hooks/useSmoothStream'
 import { useTemporaryValue } from '@renderer/hooks/useTemporaryValue'
 import { useTimer } from '@renderer/hooks/useTimer'
-import { ipcApi, useIpcOn } from '@renderer/ipc'
+import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
 import { type FileMetadata, isImageFileMetadata } from '@renderer/types/file'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
@@ -40,11 +47,6 @@ import {
   UNKNOWN_LANG_CODE
 } from '@renderer/utils/translate'
 import type { TranslateLangCode } from '@shared/data/preference/preferenceTypes'
-import {
-  BABELDOC_MINIMUM_VERSION,
-  BABELDOC_TOOL_NAME,
-  getBabelDocInstallationStatus
-} from '@shared/data/presets/binaryTools'
 import { BUILTIN_LANGUAGE } from '@shared/data/presets/translateLanguages'
 import type { FileProcessingTaskId } from '@shared/data/types/fileProcessing'
 import { isUniqueModelId, type Model as SelectorModel, type UniqueModelId } from '@shared/data/types/model'
@@ -61,19 +63,13 @@ import TranslateHistoryList from './components/TranslateHistory'
 import TranslateInputPane from './components/TranslateInputPane'
 import TranslateLanguageBar from './components/TranslateLanguageBar'
 import TranslateOutputPane from './components/TranslateOutputPane'
-import type {
-  BabelDocAvailability,
-  PdfTranslationFile,
-  PdfTranslationHandle,
-  PdfTranslationOutput,
-  PdfTranslationStatus
-} from './pdf/PdfTranslationView'
+import type { BabelDocAvailability, PdfTranslationFile, PdfTranslationHandle, PdfTranslationOutput, PdfTranslationStatus } from './pdf/PdfTranslationView'
 import type { TranslationFiles } from './translationFiles'
 
 const PdfTranslationView = lazy(() => import('./pdf/PdfTranslationView'))
 
 const logger = loggerService.withContext('TranslatePage')
-const PRIORITIZED_PROVIDER_IDS = ['cherryai', 'openai', 'anthropic', 'google', 'gemini', 'openrouter']
+const PRIORITIZED_PROVIDER_IDS = ['openai', 'anthropic', 'google', 'gemini', 'openrouter']
 const TRANSLATION_RESULT_TITLE_MAX_LENGTH = 80
 
 // Lite edition does not download BabelDOC; PDF translation falls back to local text extraction.

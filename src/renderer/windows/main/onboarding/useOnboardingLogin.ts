@@ -45,15 +45,8 @@ export function useOnboardingLogin(welcome: boolean) {
       : null
 
   useEffect(() => {
-    if (!cn) return setDecision('outside')
-    let active = true
-    setDecision('loading')
-    void decide('prepare').then((result) => {
-      if (active) setDecision((current) => (current === 'loading' ? result : current))
-    })
-    return () => {
-      active = false
-    }
+    // Lite edition: skip Cherry account login experiment during onboarding.
+    setDecision('outside')
   }, [cn])
 
   const lastExposure = useRef<LoginDecision | null>(null)

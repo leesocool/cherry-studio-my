@@ -1,4 +1,5 @@
-import { Archive, BrushCleaning, Edit3, PinIcon, PinOffIcon, Plus, Smile, Tags, Trash2 } from 'lucide-react'
+import ConfirmActionPopup from '@renderer/components/popups/ConfirmActionPopup'
+import { BrushCleaning, Edit3, PinIcon, PinOffIcon, Plus, Smile, Tags, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -61,7 +62,6 @@ const ASSISTANT_ENTITY_TOGGLE_PIN_ACTION_ID = 'assistant-entity.toggle-pin'
 const ASSISTANT_ENTITY_CLEAR_TOPICS_ACTION_ID = 'assistant-entity.clear-topics'
 const ASSISTANT_ENTITY_TOGGLE_GROUPING_ACTION_ID = 'assistant-entity.toggle-grouping'
 const ASSISTANT_ENTITY_ICON_TYPE_ACTION_ID = 'assistant-entity.icon-type'
-const ASSISTANT_ENTITY_ARCHIVE_ACTION_ID = 'assistant-entity.archive'
 const ASSISTANT_ENTITY_PERMANENT_DELETE_ACTION_ID = 'assistant-entity.delete-permanently'
 const ASSISTANT_ENTITY_TOGGLE_SIDEBAR_ACTION_ID = 'assistant-entity.toggle-sidebar'
 const UNLINKED_ASSISTANT_ENTITY_ID = 'assistant-entity:unlinked'
@@ -367,8 +367,18 @@ export function AssistantResourceList({
     async (assistantId: string) => {
       if (clearingTopicsAssistantId || deletingAssistantId) return
 
-      const targetTopics = topicsRef.current.filter((topic) => topic.assistantId === assistantId)
-      if (targetTopics.length === 0) return
+      const unpinnedCount = topicsRef.current.filter((topic) => topic.assistantId === assistantId && !topic.pinned).length
+      if (unpinnedCount === 0) return
+
+      const confirmed = await ConfirmActionPopup.show({
+        title: t('common.delete'),
+        content: t('assistants.clear.menu_title') + ' (' + unpinnedCount + ')',
+        okText: t('common.delete'),
+        cancelText: t('common.cancel'),
+        danger: true,
+        action: () => undefined
+      })
+      if (!confirmed) return
 
       setClearingTopicsAssistantId(assistantId)
       try {
@@ -442,7 +452,8 @@ export function AssistantResourceList({
   }, [refreshAssistants, refreshTopics])
 
   const handleDeleteAssistant = useCallback(
-    async (assistantId: string, mode: 'archive' | 'permanent' = 'archive') => {
+    async (assistantId: string, mode: 'archive' | 'permanent' = 'permanent') => {
+      mode = 'permanent'
       if (deleteAssistantPromptLockRef.current || deletingAssistantId) return
       const permanent = mode === 'permanent'
       if (
@@ -647,16 +658,8 @@ export function AssistantResourceList({
           order: 35
         }),
         buildResolvedResourceEntityMenuAction({
-          id: ASSISTANT_ENTITY_ARCHIVE_ACTION_ID,
-          label: t('common.archive'),
-          icon: <Archive size={14} />,
-          group: 'danger',
-          order: 30,
-          availability: { visible: true, enabled: deletingAssistantId === null }
-        }),
-        buildResolvedResourceEntityMenuAction({
           id: ASSISTANT_ENTITY_PERMANENT_DELETE_ACTION_ID,
-          label: t('common.delete_permanently'),
+          label: t('common.delete'),
           icon: <Trash2 size={14} />,
           danger: true,
           group: 'danger',
@@ -707,10 +710,6 @@ export function AssistantResourceList({
       }
       if (action.id.startsWith(`${ASSISTANT_ENTITY_ICON_TYPE_ACTION_ID}.`)) {
         void setAssistantIconType(action.id.slice(ASSISTANT_ENTITY_ICON_TYPE_ACTION_ID.length + 1) as AssistantIconType)
-        return
-      }
-      if (action.id === ASSISTANT_ENTITY_ARCHIVE_ACTION_ID) {
-        void handleDeleteAssistant(item.id)
         return
       }
       if (action.id === ASSISTANT_ENTITY_PERMANENT_DELETE_ACTION_ID) {

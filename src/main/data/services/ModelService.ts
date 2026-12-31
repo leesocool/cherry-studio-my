@@ -49,25 +49,12 @@ import { loggerService } from '@logger'
 import { DataApiErrorFactory } from '@shared/data/api/errors'
 import type { CreateModelDto, ListModelsQuery, UpdateModelDto } from '@shared/data/api/schemas/models'
 import {
-  CHERRYAI_DEFAULT_UNIQUE_MODEL_ID,
-  CHERRYAI_PROVIDER_ID,
-  isManagedCherryAiDefaultModel
-} from '@shared/data/presets/cherryai'
-import {
   LOCAL_LLM_PROVIDER_ID,
   localLlmCapabilities,
   type LocalLlmModel,
   localLlmUniqueModelId
 } from '@shared/data/presets/localLlm'
-import type {
-  EndpointType,
-  Modality,
-  Model,
-  ModelCapability,
-  RuntimeModelPricing,
-  RuntimeParameterSupport,
-  RuntimeReasoning
-} from '@shared/data/types/model'
+import type { EndpointType, Modality, Model, ModelCapability, RuntimeModelPricing, RuntimeParameterSupport, RuntimeReasoning } from '@shared/data/types/model'
 import { createUniqueModelId, MODEL_CAPABILITY, ReasoningConfigSchema } from '@shared/data/types/model'
 import { getRawModelId, projectModelParameterSupport } from '@shared/utils/model'
 import { isOllamaProvider, isSupportedOpenRouterChatModel } from '@shared/utils/provider'
@@ -124,24 +111,20 @@ function assertModelNotUsedAsDefaultModel(uniqueModelId: string, operation: stri
   }
 }
 
-function assertManagedCherryAiDefaultModelPatchAllowed(providerId: string, modelId: string, dto: UpdateModelDto): void {
-  if (!isManagedCherryAiDefaultModel(providerId, modelId) || Object.keys(dto).length === 0) {
-    return
-  }
-
-  assertManagedCherryAiDefaultModelMutationAllowed(providerId, modelId, `update model ${providerId}/${modelId}`)
+function assertManagedCherryAiDefaultModelPatchAllowed(
+  _providerId: string,
+  _modelId: string,
+  _dto: UpdateModelDto
+): void {
+  // Lite edition: managed CherryAI default models are not protected from mutation/removal.
 }
 
 function assertManagedCherryAiDefaultModelMutationAllowed(
-  providerId: string,
-  modelId: string,
-  operation: string
+  _providerId: string,
+  _modelId: string,
+  _operation: string
 ): void {
-  if (!isManagedCherryAiDefaultModel(providerId, modelId)) {
-    return
-  }
-
-  throw DataApiErrorFactory.invalidOperation(operation, 'managed CherryAI default model cannot be modified')
+  // Lite edition: managed CherryAI default models are not protected from mutation/removal.
 }
 
 function assertProvidersAvailable(providerIds: Iterable<string>): void {
@@ -755,9 +738,7 @@ class ModelService {
     const presetBackedRemovalIds = new Set<string>()
     const customModelIds = new Set<string>()
     for (const row of rows) {
-      if (providerId === CHERRYAI_PROVIDER_ID && row.id === CHERRYAI_DEFAULT_UNIQUE_MODEL_ID) {
-        managedDefaultIds.add(row.id)
-      } else if (row.presetModelId != null && row.presetModelId !== '') {
+      if (row.presetModelId != null && row.presetModelId !== '') {
         presetBackedRemovalIds.add(row.id)
       } else if (
         isSupportedOpenRouterChatModel({ id: providerId, presetProviderId: row.presetProviderId }, row.modelId)

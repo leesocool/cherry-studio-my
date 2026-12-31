@@ -50,62 +50,6 @@ export const entries: SettingsSearchEntry[] = [
     groupKey: 'settings.privacy.title'
   },
   {
-    anchorId: 'local-backup-directory',
-    titleKey: 'settings.data.local.directory.label',
-    panel: 'local_backup',
-    groupKey: 'settings.data.local.title'
-  },
-  {
-    anchorId: 'import-chatgpt',
-    titleKey: 'settings.data.import_settings.chatgpt',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
-  {
-    anchorId: 'import-local-dsh',
-    titleKey: 'code.cli_tools.deepseek_harness',
-    panel: 'import_settings',
-    groupKey: 'history_import.title',
-    aliases: ['dsh']
-  },
-  {
-    anchorId: 'import-local-workbuddy',
-    titleKey: 'history_import.source.workbuddy',
-    panel: 'import_settings',
-    groupKey: 'history_import.title',
-    aliases: ['workbuddy']
-  },
-  {
-    anchorId: 'import-local-opencode',
-    titleKey: 'history_import.source.opencode',
-    panel: 'import_settings',
-    groupKey: 'history_import.title'
-  },
-  {
-    anchorId: 'import-local-codex',
-    titleKey: 'history_import.source.codex',
-    panel: 'import_settings',
-    groupKey: 'history_import.title'
-  },
-  {
-    anchorId: 'import-local-claude-code',
-    titleKey: 'history_import.title',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
-  {
-    anchorId: 'import-claude',
-    titleKey: 'settings.data.import_settings.claude',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
-  {
-    anchorId: 'import-deepseek',
-    titleKey: 'agent.import.title',
-    panel: 'import_settings',
-    groupKey: 'settings.data.import_settings.title'
-  },
-  {
     anchorId: 'export-image',
     titleKey: 'settings.data.export_menu.image',
     panel: 'export_menu',

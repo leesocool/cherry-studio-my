@@ -5,7 +5,6 @@ import type { RuntimeAccountResult, SubscriptionUsageResult } from '@cherrystudi
 import { imageParamsSchema } from '@cherrystudio/provider-registry'
 import type { AgentAttachmentSelection } from '@shared/data/remoteContract/types'
 import { AgentConfigChangePreviewSchema } from '@shared/ai/agentConfigToolOutput'
-import { agentImportSnapshotSchema, type AgentImportSnapshot } from '@shared/ai/agentImport'
 import type { AgentDelegationSnapshot } from '@shared/ai/agentSessionDelivery'
 import type { ClaudeCodeBinaryStatus } from '@shared/ai/claudeCodeBinary'
 import type { ComposerFollowupQueueItem } from '@shared/ai/composerFollowups'
@@ -26,17 +25,7 @@ import {
 } from '@shared/ai/localAgent'
 import type { ProjectionNotification, MessageProjectionView, ProjectionTarget } from '@shared/ai/messageProjection'
 import { ProfileStarterModeSchema, ProfileStartersSchema } from '@shared/ai/profileStarters'
-import type {
-  AiStreamAttachResponse,
-  AiStreamOpenResponse,
-  AiToolApprovalRespondRequest,
-  AiToolApprovalRespondResponse,
-  AiToolResultRequest,
-  AiToolResultResponse,
-  StreamChunkPayload,
-  StreamDonePayload,
-  StreamErrorPayload
-} from '@shared/ai/transport'
+import type { AiStreamAttachResponse, AiStreamOpenResponse, AiToolApprovalRespondRequest, AiToolApprovalRespondResponse, AiToolResultRequest, AiToolResultResponse, StreamChunkPayload, StreamDonePayload, StreamErrorPayload } from '@shared/ai/transport'
 import { AgentChannelDraftSchema } from '@shared/data/api/schemas/agentChannels'
 import {
   AgentBaseSchema,
@@ -62,7 +51,12 @@ import {
 } from '@shared/data/api/schemas/agentWorkspaces'
 import { JobScheduleNameAtomSchema, TimeTriggerSchema } from '@shared/data/api/schemas/jobs'
 import { CreateTopicSchema } from '@shared/data/api/schemas/topics'
-import { CleanupPolicySchema, type FileEntry, FileEntryIdSchema, FileEntrySchema } from '@shared/data/types/file'
+import {
+  CleanupPolicySchema,
+  type FileEntry,
+  FileEntryIdSchema,
+  FileEntrySchema
+} from '@shared/data/types/file'
 import type { CherryMessagePart, FileUIPart } from '@shared/data/types/message'
 import {
   ImageGenerationModeSchema,
@@ -402,16 +396,6 @@ export const aiRequestSchemas = {
     input: z.strictObject({ sessionId: z.string().min(1), requestId: z.uuid() }),
     output: z.void()
   }),
-  'ai.agent.import.prepare': defineRoute({
-    input: z.strictObject({}),
-    output: agentImportSnapshotSchema.nullable()
-  }),
-  'ai.agent.import.status': defineRoute({
-    input: z.strictObject({}),
-    output: agentImportSnapshotSchema.nullable()
-  }),
-  'ai.agent.import.start': defineRoute({ input: z.strictObject({ id: z.uuid() }), output: agentImportSnapshotSchema }),
-  'ai.agent.import.cancel': defineRoute({ input: z.strictObject({ id: z.uuid() }), output: z.void() }),
   'ai.projection.attach': defineRoute({
     input: z.strictObject({ target: projectionTargetSchema, subscriptionId: z.uuid() }),
     output: z.custom<MessageProjectionView | null>()
@@ -1085,7 +1069,6 @@ export type AiEventSchemas = {
     sessionId: string
     restoreUnavailable?: boolean
   }
-  'ai.agent.import.progress': AgentImportSnapshot
   'ai.projection.changed': { subscriptionId: string; update: ProjectionNotification }
   'ai.claude_code.binary.changed': ClaudeCodeBinaryStatus
   'ai.agent.attachment_selections.changed': { sessionId: string }

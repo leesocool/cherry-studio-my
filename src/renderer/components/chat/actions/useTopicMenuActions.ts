@@ -9,7 +9,6 @@ import {
   type TopicActionContext
 } from '@renderer/components/chat/actions/topicContextMenuActions'
 import { useSidebarAvailable } from '@renderer/hooks/useSidebarAvailable'
-import { getTopicMessages } from '@renderer/hooks/useTopic'
 import { ipcApi } from '@renderer/ipc'
 import { copyTopicAsMarkdown, copyTopicAsPlainText } from '@renderer/services/copy'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
@@ -19,12 +18,12 @@ import { removeSpecialCharactersForFileName } from '@renderer/utils/file'
 import { useCommandView } from './useCommandView'
 
 interface TopicMenuOptions extends TopicActionContext {
-  notesPath: string
+  notesPath?: string
 }
 type Dispatch = (command: string, destination?: string) => void | Promise<void>
 
 async function runTopicCommand(
-  { topic, notesPath }: TopicMenuOptions,
+  { topic }: TopicMenuOptions,
   command: string,
   destination: string | undefined,
   dispatch: Dispatch
@@ -34,12 +33,6 @@ async function runTopicCommand(
       return copyTopicAsMarkdown(topic)
     case 'topic.copy.plain-text':
       return copyTopicAsPlainText(topic)
-    case 'topic.export.joplin': {
-      const { exportMarkdownToJoplin } = await import('@renderer/services/ExportService')
-      const topicMessages = await getTopicMessages(topic.id)
-      void exportMarkdownToJoplin(topic.name, topicMessages)
-      return
-    }
     case 'topic.export.markdown': {
       const { exportTopicAsMarkdown } = await import('@renderer/services/ExportService')
       return exportTopicAsMarkdown(topic, false, undefined, chooseImageExportMode)
@@ -47,22 +40,6 @@ async function runTopicCommand(
     case 'topic.export.markdown-reason': {
       const { exportTopicAsMarkdown } = await import('@renderer/services/ExportService')
       return exportTopicAsMarkdown(topic, true, undefined, chooseImageExportMode)
-    }
-    case 'topic.export.notion': {
-      const { exportTopicToNotion } = await import('@renderer/services/ExportService')
-      await exportTopicToNotion(topic)
-      return
-    }
-    case 'topic.export.obsidian': {
-      const { default: ObsidianExportPopup } = await import('@renderer/components/ObsidianExportPopup')
-      await ObsidianExportPopup.show({ title: topic.name, topic, processingMethod: '3' })
-      return
-    }
-    case 'topic.export.siyuan': {
-      const { exportMarkdownToSiyuan, topicToMarkdown } = await import('@renderer/services/ExportService')
-      const markdown = await topicToMarkdown(topic)
-      void exportMarkdownToSiyuan(topic.name, markdown)
-      return
     }
     case 'topic.export.word': {
       const { topicToMarkdown } = await import('@renderer/services/ExportService')
@@ -72,16 +49,6 @@ async function runTopicCommand(
         fileName: removeSpecialCharactersForFileName(topic.name)
       })
       return
-    }
-    case 'topic.export.yuque': {
-      const { exportMarkdownToYuque, topicToMarkdown } = await import('@renderer/services/ExportService')
-      const markdown = await topicToMarkdown(topic)
-      void exportMarkdownToYuque(topic.name, markdown)
-      return
-    }
-    case 'topic.save-notes': {
-      const { exportTopicToNotes } = await import('@renderer/services/ExportService')
-      return exportTopicToNotes(topic, notesPath)
     }
 
     default:

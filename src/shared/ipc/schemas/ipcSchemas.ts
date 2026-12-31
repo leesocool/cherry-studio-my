@@ -14,7 +14,6 @@ import { cherryinRequestSchemas } from './cherryin'
 import { citationRequestSchemas } from './citation'
 import { codeCliRequestSchemas } from './codeCli'
 import { commandRequestSchemas } from './command'
-import { conversationImportRequestSchemas } from './conversationImport'
 import { copilotRequestSchemas } from './copilot'
 import { deepSeekHarnessRequestSchemas } from './deepSeekHarness'
 import { diagnosticsRequestSchemas } from './diagnostics'
@@ -80,7 +79,6 @@ export const ipcRequestSchemas = {
   ...citationRequestSchemas,
   ...codeCliRequestSchemas,
   ...commandRequestSchemas,
-  ...conversationImportRequestSchemas,
 
   ...copilotRequestSchemas,
   ...deepSeekHarnessRequestSchemas,

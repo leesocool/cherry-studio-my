@@ -1,5 +1,5 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { FileText, FolderCog, FolderInput, Import } from 'lucide-react'
+import { FileText, FolderCog, FolderInput } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { type FC, lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +22,6 @@ const dataRouteApi = getRouteApi('/settings/data')
 const ExportMenuOptions = lazy(() => import('./ExportMenuSettings'))
 const LocalBackupSettings = lazy(() => import('./LocalBackupSettings'))
 const MarkdownExportSettings = lazy(() => import('./MarkdownExportSettings'))
-const ImportMenuOptions = lazy(() => import('./ImportMenuSettings'))
 
 type DataMenuItem =
   | { key: DataPanelKey; title: string; icon: ReactNode; isDivider?: undefined }
@@ -40,8 +39,6 @@ const DataSettings: FC = () => {
   const menuItems: DataMenuItem[] = [
     { key: 'data', title: t('settings.data.data.title'), icon: <FolderCog size={16} /> },
     { key: 'local_backup', title: t('settings.data.local.title'), icon: <FolderCog size={16} /> },
-    { key: 'divider_2', isDivider: true, text: t('settings.data.divider.import_settings') },
-    { key: 'import_settings', title: t('settings.data.import_settings.title'), icon: <Import size={16} /> },
     { key: 'divider_3', isDivider: true, text: t('settings.data.divider.export_settings') },
     { key: 'export_menu', title: t('settings.data.export_menu.title'), icon: <FolderInput size={16} /> },
     { key: 'markdown_export', title: t('settings.data.markdown_export.title'), icon: <FileText size={16} /> }
@@ -72,7 +69,6 @@ const DataSettings: FC = () => {
           <BasicDataSettings />
         ) : (
           <Suspense fallback={null}>
-            {menu === 'import_settings' && <ImportMenuOptions />}
             {menu === 'export_menu' && <ExportMenuOptions />}
             {menu === 'markdown_export' && <MarkdownExportSettings />}
             {menu === 'local_backup' && <LocalBackupSettings />}

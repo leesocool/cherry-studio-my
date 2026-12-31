@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePreference } from '@data/hooks/usePreference'
@@ -11,15 +11,12 @@ import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { openRoute } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { isAgentSessionTopic, extractAgentSessionId } from '@shared/ai/agentSessionTopic'
-import { clampSurrogateBoundary } from '@shared/utils/text'
 import { isHttpUrl } from '@shared/utils/url'
 
 import { getSelectionContextMenuItems } from './selection/selectionContextMenuItems'
 import { TextSelectionToolbar } from './TextSelectionToolbar'
 
 const logger = loggerService.withContext('SelectionContextMenu')
-
-const MARKDOWN_FENCE_LINE = /^(?:`{3,}[^`]*|~{3,}.*)$/
 
 const TEXT_BLOCK_TAGS = new Set(['BLOCKQUOTE', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'P', 'PRE', 'TR'])
 
@@ -137,9 +134,6 @@ const SelectionContextMenu: React.FC<SelectionContextMenuProps> = ({
   )
   const replyDestination = useSyncExternalStore(composerReplyDraftService.subscribe, getReplyDestination)
   const [mathEnableSingleDollar] = usePreference('chat.message.math.single_dollar')
-  const [notesPath] = usePreference('feature.notes.path')
-  const savingNote = useRef(false)
-  const [isSavingNote, setIsSavingNote] = useState(false)
   const handleCopy = useCallback(
     (text: string) => {
       navigator.clipboard
@@ -164,32 +158,8 @@ const SelectionContextMenu: React.FC<SelectionContextMenuProps> = ({
     [quoteTopicId]
   )
 
-  const handleSaveToNotes = useCallback(
-    async (text: string) => {
-      if (!text.trim() || savingNote.current) return
-      savingNote.current = true
-      setIsSavingNote(true)
-      try {
-        const { exportContentToNotes } = await import('@renderer/services/ExportService')
-        const title = text
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .find((line) => line && !MARKDOWN_FENCE_LINE.test(line))
-        const noteTitle = title?.slice(0, clampSurrogateBoundary(title, 50)) || t('notes.untitled_note')
-        await exportContentToNotes(noteTitle, text, notesPath)
-      } catch (error) {
-        // The Notes exporter owns the write-failure toast.
-        logger.error('Failed to save selection to Notes', error as Error)
-      } finally {
-        savingNote.current = false
-        setIsSavingNote(false)
-      }
-    },
-    [notesPath, t]
-  )
-
   const getMenuItems = useCallback(
-    (text: string, quoteText: string, canSaveSelection: boolean, sourceMessageId?: string): MenuAction[] => {
+    (text: string, quoteText: string, _canSaveSelection: boolean, sourceMessageId?: string): MenuAction[] => {
       if (text.length === 0) return []
 
       return [
@@ -204,21 +174,10 @@ const SelectionContextMenu: React.FC<SelectionContextMenuProps> = ({
           id: 'selection.quote',
           label: t('chat.message.quote'),
           run: () => handleQuote(quoteText, sourceMessageId)
-        },
-        ...(canSaveSelection
-          ? [
-              {
-                type: 'command' as const,
-                id: 'selection.save-notes',
-                label: t('notes.save'),
-                enabled: !isSavingNote && !!quoteText.trim(),
-                run: () => void handleSaveToNotes(quoteText)
-              }
-            ]
-          : [])
+        }
       ]
     },
-    [handleCopy, handleQuote, handleSaveToNotes, isSavingNote, t]
+    [handleCopy, handleQuote, t]
   )
 
   const resolveContributions = useCallback(
@@ -315,7 +274,6 @@ const SelectionContextMenu: React.FC<SelectionContextMenuProps> = ({
     <TextSelectionToolbar
       onCopy={(selection) => handleCopy(extractSelectedText(selection))}
       onQuote={(selection) => handleQuote(getQuoteText(selection), getSourceMessageId(selection.getRangeAt(0)))}
-      onSaveToNotes={(selection) => void handleSaveToNotes(getQuoteText(selection))}
       onStartReply={(selection) => {
         const selectedText = getQuoteText(selection)
         if (!selectedText.trim()) return null
@@ -331,8 +289,7 @@ const SelectionContextMenu: React.FC<SelectionContextMenuProps> = ({
                 text
               }) ?? false
           : undefined
-      }
-      isSavingNote={isSavingNote}>
+      }>
       <CommandContextMenu
         location={sessionId ? 'agent.message.context' : 'chat.message.context'}
         target={{ sessionId, topicId: quoteTopicId }}

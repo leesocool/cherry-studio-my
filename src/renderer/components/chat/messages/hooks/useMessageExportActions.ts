@@ -1,22 +1,15 @@
 import { useCallback, useMemo } from 'react'
 
 import type { MessageListActions } from '@renderer/components/chat/messages/types'
-import { useNotesSettings } from '@renderer/hooks/useNotesSettings'
 import { ipcApi } from '@renderer/ipc'
 import { chooseImageExportMode } from '@renderer/services/imageExportModeChooser'
-import type {
-  ExportMessages,
-  ExportMessagesToObsidian,
-  MessageExportTarget,
-  MessageExportView
-} from '@renderer/types/messageExport'
+import type { ExportMessages, ExportMessagesToObsidian, MessageExportTarget, MessageExportView } from '@renderer/types/messageExport'
 
 type MessageExportActions = Pick<
   MessageListActions,
   | 'saveTextFile'
   | 'saveImage'
   | 'exportMessageAsMarkdown'
-  | 'exportToNotes'
   | 'exportToWord'
   | 'exportToNotion'
   | 'exportToYuque'
@@ -34,7 +27,6 @@ export function useMessageExportActions({
   topicName,
   exportToObsidian: showObsidianExport
 }: MessageExportActionParams): MessageExportActions & { exportMessages: ExportMessages } {
-  const { notesPath } = useNotesSettings()
 
   const exportContent = useCallback(
     async (messages: MessageExportView[], target: MessageExportTarget, title?: string) => {
@@ -70,17 +62,6 @@ export function useMessageExportActions({
       await exportContent([message], includeReasoning ? 'markdown-reason' : 'markdown')
     },
     [exportContent]
-  )
-
-  const exportToNotes = useCallback(
-    async (message: MessageExportView) => {
-      const { exportMessageToNotes, getMessageTitle, messageToMarkdown } =
-        await import('@renderer/services/ExportService')
-      const title = await getMessageTitle(message)
-      const markdown = await messageToMarkdown(message)
-      return exportMessageToNotes(title, markdown, notesPath)
-    },
-    [notesPath]
   )
 
   const exportToNotion = useCallback(async (message: MessageExportView) => {
@@ -125,7 +106,6 @@ export function useMessageExportActions({
       saveImage,
       exportMessageAsMarkdown,
       exportMessages,
-      exportToNotes,
       exportToWord,
       exportToNotion,
       exportToYuque,
@@ -137,7 +117,6 @@ export function useMessageExportActions({
       exportMessageAsMarkdown,
       exportMessages,
       exportToJoplin,
-      exportToNotes,
       exportToNotion,
       exportToObsidian,
       exportToSiyuan,

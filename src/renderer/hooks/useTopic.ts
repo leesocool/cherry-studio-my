@@ -34,7 +34,10 @@ import { useRestoreTopic } from '@renderer/hooks/useConversationRestore'
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import type { Topic as RendererTopic } from '@renderer/types/topic'
-import { conversationListSortQuery, getConversationListSortLocale } from '@renderer/utils/chat/conversationListSort'
+import {
+  conversationListSortQuery,
+  getConversationListSortLocale
+} from '@renderer/utils/chat/conversationListSort'
 import { isDataApiNotFoundError } from '@shared/data/api/errors'
 import type { OrderRequest } from '@shared/data/api/schemas/_endpointHelpers'
 import type { CreateTopicDto, DeleteTopicsResult, UpdateTopicDto } from '@shared/data/api/schemas/topics'
@@ -373,7 +376,10 @@ export function useTopicMutations() {
           await deleteTrigger({ params: { id: topicId }, query: { permanent: true } })
           outcome = { deletedIds: [topicId], deletedCount: 1 }
         } else {
-          outcome = topicDeleteOutcome(await ipcApi.request('trash.topic.archive', { topicIds: [topicId] }), topicId)
+          outcome = topicDeleteOutcome(
+            await ipcApi.request('trash.topic.delete_permanently', { topicIds: [topicId] }),
+            topicId
+          )
         }
       } catch (error) {
         await refreshTopicsAfterDelete('failed')
@@ -396,7 +402,7 @@ export function useTopicMutations() {
 
   const deleteTopics = useCallback(
     async (ids: string[]): Promise<DeleteTopicsResult> => {
-      const result = await ipcApi.request('trash.topic.archive', { topicIds: ids })
+      const result = await ipcApi.request('trash.topic.delete_permanently', { topicIds: ids })
       await invalidate(['/topics', '/pins'])
       closeConversationTabs('assistants', result.deletedIds)
       logger.info('Deleted topics', { count: result.deletedCount })
@@ -407,6 +413,7 @@ export function useTopicMutations() {
 
   const deleteTopicsByAssistantId = useCallback(
     async (assistantId: string): Promise<DeleteTopicsResult> => {
+      // TrashService permanently deletes non-pinned active topics in Lite.
       const result = await ipcApi.request('trash.assistant_topics.archive', { assistantId })
       await invalidate(['/topics', '/pins'])
       closeConversationTabs('assistants', result.deletedIds)

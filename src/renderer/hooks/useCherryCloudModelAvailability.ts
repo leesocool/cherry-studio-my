@@ -1,8 +1,5 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import useSWR from 'swr'
-
-import { ipcApi } from '@renderer/ipc'
 import {
   CHERRY_CLOUD_PROVIDER_ID,
   isManagedCherryAiProviderId,
@@ -25,17 +22,9 @@ export function useCherryCloudModelAvailability(enabled = true) {
   const { t } = useTranslation()
   const { receipt, error: receiptError } = useCherryCloudReceipt(enabled)
   const scopeId = receipt?.status.scopeId
-  const { error: syncError } = useSWR(
-    enabled && scopeId ? [CHERRY_CLOUD_AVAILABILITY_KEY, scopeId] : null,
-    () => ipcApi.request('cherry_cloud.models.sync'),
-    {
-      dedupingInterval: 5_000,
-      refreshInterval: CHERRY_CLOUD_AVAILABILITY_REFRESH_INTERVAL_MS,
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      shouldRetryOnError: false
-    }
-  )
+  // Lite edition: never poll cherry_cloud.models.sync in the background.
+  const syncError: unknown = undefined
+  void enabled
   const fact = receipt?.models
   const cloudAvailability = fact && fact.freshness !== 'unknown' ? fact.value : undefined
   const availabilityFreshness = fact?.freshness ?? 'unknown'

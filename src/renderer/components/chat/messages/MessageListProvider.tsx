@@ -178,7 +178,6 @@ const actionKeys = {
     'editMessage',
     'exportMessageAsMarkdown',
     'exportToJoplin',
-    'exportToNotes',
     'exportToNotion',
     'exportToObsidian',
     'exportToSiyuan',

@@ -155,7 +155,7 @@ export function useAssistantMutations() {
       let result: DeleteAssistantResult
       try {
         result = await ipcApi.request(
-          options.permanent ? 'trash.assistant.delete_permanently' : 'trash.assistant.archive',
+          'trash.assistant.delete_permanently',
           { assistantId: id, deleteTopics }
         )
       } catch (error) {

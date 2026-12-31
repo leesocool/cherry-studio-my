@@ -1,31 +1,14 @@
 import {
-
-  Archive,
-
   Bell,
-
   Cloud,
   Command,
-
-  
-
-  
-
   HardDrive,
   Info,
-
-  
-
   Package,
   Plug,
   Palette,
-
-  
-
   Search,
   Settings2,
-
-  
   TextCursorInput
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -71,62 +54,54 @@ export const BUILTIN_TOOLS_GROUP_KEY = 'settings.menuGroups.builtinTools'
  * Only chat essentials, MCP management, translate-related model config, selection assistant,
  * data/backup and basic preferences are listed here.
  */
-export const settingsMenu: readonly SettingsMenuEntry[] = [
-  { route: '/settings/provider', titleKey: 'settings.provider.title', icon: createElement(Cloud) },
-  { route: '/settings/model', titleKey: 'settings.model', icon: createElement(Package) },
-  { route: '/settings/mcp', titleKey: 'settings.mcp.title', icon: createElement(Plug) },
-  {
+export const settingsMenu: readonly SettingsMenuEntry[] = [{ route: '/settings/provider', titleKey: 'settings.provider.title', icon: createElement(Cloud) },
+{ route: '/settings/model', titleKey: 'settings.model', icon: createElement(Package) },
+{ route: '/settings/mcp', titleKey: 'settings.mcp.title', icon: createElement(Plug) },
+{
     route: '/settings/websearch',
     titleKey: 'settings.tool.websearch.title',
     icon: createElement(Search),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
-  {
+{
     route: '/settings/general',
     titleKey: 'settings.general.common.title',
     icon: createElement(Settings2),
     groupKey: 'settings.menuGroups.personal'
   },
-  {
+{
     route: '/settings/appearance',
     titleKey: 'settings.appearance.title',
     icon: createElement(Palette),
     groupKey: 'settings.menuGroups.personal'
   },
-  {
+{
     route: '/settings/notifications',
     titleKey: 'settings.notification.title',
     icon: createElement(Bell),
     groupKey: 'settings.menuGroups.personal'
   },
-  {
+{
     route: '/settings/data',
     titleKey: 'settings.data.title',
     icon: createElement(HardDrive),
     groupKey: 'settings.menuGroups.personal'
   },
-  {
-    route: '/settings/archive',
-    titleKey: 'settings.data.trash.title',
-    icon: createElement(Archive),
-    groupKey: 'settings.menuGroups.personal'
-  },
-  {
+{
     route: '/settings/shortcut',
     titleKey: 'settings.shortcuts.title',
     icon: createElement(Command),
     groupKey: 'settings.menuGroups.automation'
   },
-  {
+{
     route: '/settings/selection-assistant',
     titleKey: 'selection.name',
     icon: createElement(TextCursorInput),
     groupKey: 'settings.menuGroups.automation'
   },
-  {
+{
     route: '/settings/about',
     titleKey: 'settings.about.label',
     icon: createElement(Info),
     groupKey: 'settings.menuGroups.other'
-  }
-]
+  }]

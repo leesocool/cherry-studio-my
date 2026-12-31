@@ -30,7 +30,9 @@ import {
   CustomGroupHeaderMoreMenu,
   type CustomGroupMenuTarget
 } from '@renderer/components/chat/resourceList/CustomGroupHeaderMenu'
-import { ResourceRefreshErrorBanner } from '@renderer/components/chat/resourceList/ResourceRefreshErrorBanner'
+import {
+  ResourceRefreshErrorBanner
+} from '@renderer/components/chat/resourceList/ResourceRefreshErrorBanner'
 import { SessionHoverPreviewGroup } from '@renderer/components/chat/resourceList/SessionHoverPreview'
 import { TopicResourceList } from '@renderer/components/chat/resourceList/TopicResourceList'
 import { CreateGroupDialog } from '@renderer/components/CreateGroupDialog'
@@ -65,7 +67,6 @@ import { useWindowFrame } from '@renderer/hooks/useWindowFrame'
 import { useWindowScopedPersistCache } from '@renderer/hooks/useWindowScopedPersistCache'
 import { showImageActionFeedback } from '@renderer/services/imageActionFeedback'
 import {
-  restoreRecycleBinItem,
   restoreRecycleBinItems,
   restoreRecycleBinUndoGroup,
   showRecycleBinBatchUndo,
@@ -102,7 +103,11 @@ import {
   type TopicDisplayMode
 } from '@renderer/utils/chat/topicsHelpers'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
-import { applyOptimisticOrder, findLatestActive, pickNeighbourAfterRemoval } from '@renderer/utils/resourceEntity'
+import {
+  applyOptimisticOrder,
+  findLatestActive,
+  pickNeighbourAfterRemoval
+} from '@renderer/utils/resourceEntity'
 import {
   createSidebarShortcutTarget,
   getSidebarShortcutResourceIds,
@@ -703,51 +708,6 @@ export function Topics({
     [patchTopic, setActiveTopic, t]
   )
 
-  const handleDeleteTopicFromMenu = useCallback(
-    async (topic: Topic) => {
-      const wasActiveAtStart = topic.id === activeTopicIdRef.current
-      const assistantTopicsBeforeDelete = topicsRef.current.filter(
-        (candidate) => candidate.assistantId === topic.assistantId
-      )
-      const replacement =
-        pickNeighbourAfterRemoval(assistantTopicsBeforeDelete, topic.id) ??
-        findLatestActive(topicsRef.current.filter((candidate) => candidate.id !== topic.id))
-
-      try {
-        await deleteTopicById(topic.id)
-      } catch (err) {
-        logger.error('Failed to delete topic', { topicId: topic.id, err })
-        if (isTrashTargetNotFoundError(err)) toast.info(t('recycle_bin.already_moved'))
-        else if (isTrashTopicBusyError(err)) toast.info(t('recycle_bin.move.blocked_generation'))
-        else toast.error(err instanceof Error ? err.message : t('chat.topics.manage.delete.error'))
-        return
-      }
-
-      // A mid-delete switch to another topic must win. An empty ('') mirror only reselects
-      // when the deleted topic was active at delete start (#19583 race collapse); deleting
-      // with no selection at all stays a no-op.
-      const currentActiveTopicId = activeTopicIdRef.current
-      const shouldReplaceSelection = (!currentActiveTopicId && wasActiveAtStart) || currentActiveTopicId === topic.id
-      if (shouldReplaceSelection) {
-        if (replacement) setActiveTopic(replacement)
-        else clearActiveTopic()
-      }
-
-      showRecycleBinUndo({
-        itemName: topic.name.trim() || t('chat.conversation.new'),
-        title: t('common.archived', { name: topic.name.trim() || t('chat.conversation.new') }),
-        onUndo: () =>
-          restoreRecycleBinItem({
-            id: topic.id,
-            restore: restoreTopic,
-            getActive: (id) => dataApiService.get(`/topics/${id}`),
-            refresh: refreshTopics
-          })
-      })
-    },
-    [clearActiveTopic, deleteTopicById, refreshTopics, restoreTopic, setActiveTopic, t]
-  )
-
   const handlePermanentDeleteTopic = useCallback(
     async (topic: Topic) => {
       if (permanentDeleteLockRef.current) return
@@ -1085,12 +1045,32 @@ export function Topics({
     async (assistantId: string) => {
       if (deletingAssistantGroupIdRef.current) return
 
-      const targetTopics = topicsRef.current.filter((topic) => topic.assistantId === assistantId)
-      if (targetTopics.length === 0) return
+      const unpinnedCount = topicsRef.current.filter((topic) => topic.assistantId === assistantId && !topic.pinned).length
+      if (unpinnedCount === 0) return
 
-      deletingAssistantGroupIdRef.current = assistantId
-      setDeletingAssistantGroupId(assistantId)
+      await ConfirmActionPopup.show({
+        title: t('common.delete'),
+        content: t('assistants.clear.menu_title') + ' (' + unpinnedCount + ')',
+        okText: t('common.delete'),
+        cancelText: t('common.cancel'),
+        danger: true,
+        action: async () => {
+          deletingAssistantGroupIdRef.current = assistantId
+          setDeletingAssistantGroupId(assistantId)
+          try {
+            await runClearAssistantTopics(assistantId)
+          } finally {
+            deletingAssistantGroupIdRef.current = null
+            setDeletingAssistantGroupId(null)
+          }
+        }
+      })
+    },
+    [t]
+  )
 
+  const runClearAssistantTopics = useCallback(
+    async (assistantId: string) => {
       try {
         const latestTargetTopicIds = new Set(
           topicsRef.current.filter((topic) => topic.assistantId === assistantId).map((topic) => topic.id)
@@ -1136,16 +1116,13 @@ export function Topics({
           else clearActiveTopic()
         }
       } catch (err) {
-        logger.error('Failed to delete assistant topics', { assistantId, err })
+        logger.error('Failed to clear assistant topics', { assistantId, err })
         if (isTrashTopicBusyError(err)) toast.info(t('recycle_bin.move.blocked_generation'))
         else if (isTrashTargetNotFoundError(err)) toast.info(t('recycle_bin.already_moved'))
         else toast.error(t('chat.topics.manage.delete.error'))
-      } finally {
-        deletingAssistantGroupIdRef.current = null
-        setDeletingAssistantGroupId(null)
       }
     },
-    [clearActiveTopic, deleteTopicsByAssistantId, refreshTopics, restoreTopic, setActiveTopic, t]
+    [clearActiveTopic, deleteTopicsByAssistantId, refreshTopics, setActiveTopic, t]
   )
 
   const refreshAssistantResources = useCallback(async () => {
@@ -1158,7 +1135,8 @@ export function Topics({
   }, [refreshAssistants, refreshTopics])
 
   const handleDeleteAssistant = useCallback(
-    async (assistantId: string, mode: 'archive' | 'permanent' = 'archive') => {
+    async (assistantId: string, mode: 'archive' | 'permanent' = 'permanent') => {
+      mode = 'permanent'
       if (mode === 'permanent') {
         if (assistantPermanentDeleteLockRef.current) return
         assistantPermanentDeleteLockRef.current = true
@@ -2090,7 +2068,7 @@ export function Topics({
             onAutoRename={handleAutoRename}
             onClearMessages={handleClearMessages}
             onCreateCustomGroup={handleOpenCreateGroupDialog}
-            onDeleteFromMenu={handleDeleteTopicFromMenu}
+            onDeleteFromMenu={handlePermanentDeleteTopic}
             onDeletePermanently={handlePermanentDeleteTopic}
             permanentDeleteShortcut={permanentDeleteShortcut}
             onOpenInNewTab={tabs && !isWindowFrame ? openTopicInNewTab : undefined}

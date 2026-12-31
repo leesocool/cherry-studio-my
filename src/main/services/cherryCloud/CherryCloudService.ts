@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { isDeepStrictEqual } from 'node:util'
 
 import { AccountsPortalError, type CherryAccount } from '@cherryinternal/accounts-portal/client'
 import { app, net, shell } from 'electron'
@@ -7,9 +6,6 @@ import { retry } from 'es-toolkit'
 import type { infer as Infer, ZodType } from 'zod'
 
 import { application } from '@application'
-import { notifyDataApiDataChange } from '@data/dataApiDataChange'
-import { modelService } from '@data/services/ModelService'
-import { providerRegistryService } from '@data/services/ProviderRegistryService'
 import { loggerService } from '@logger'
 import { SignatureClient, type SignatureHeaders, type SignatureOptions } from '@main/ai/provider/cherryai'
 import { tryGzipJsonBody } from '@main/ai/utils/gzipRequestBody'
@@ -26,17 +22,8 @@ import {
 import { t } from '@main/i18n'
 import { bindAccount, clearAccount } from '@main/services/analytics/attribution'
 import { desktopRegionService } from '@main/services/DesktopRegionService'
-import {
-  CHERRY_CLOUD_AUTO_MODEL_ID,
-  CHERRY_CLOUD_MODEL_GROUP,
-  CHERRY_CLOUD_PROVIDER_ID
-} from '@shared/data/presets/cherryai'
-import {
-  createUniqueModelId,
-  type EndpointType,
-  type ModelCapability,
-  parseUniqueModelId
-} from '@shared/data/types/model'
+import { CHERRY_CLOUD_PROVIDER_ID } from '@shared/data/presets/cherryai'
+import { createUniqueModelId } from '@shared/data/types/model'
 import {
   type CherryCloudAccountReceipt,
   type CherryCloudAmdStatus,
@@ -48,7 +35,6 @@ import {
   type CherryCloudRefreshReason,
   type CherryCloudModelSyncResult,
   type CherryCloudPublicPlanCatalog,
-  cherryCloudPublicPlanCatalogSchema,
   type CherryCloudStatus
 } from '@shared/ipc/schemas/cherryCloud'
 import type { WindowId } from '@shared/ipc/types'
@@ -57,7 +43,6 @@ import { Sequencer } from '@shared/utils/async'
 import { registerCherryCloudAutoRouter } from './auto'
 import {
   AUTO_MODEL_POLICY_PATH,
-  autoModelRow,
   DEFAULT_AUTO_POLICY_REFRESH_MS,
   type ParsedAutoModelPolicy,
   parseAutoModelPolicy,
@@ -407,14 +392,7 @@ export class CherryCloudService extends BaseService {
     // A plan can end while the machine sleeps, so the snapshot taken before sleep is not reused.
     this.registerDisposable(application.get('PowerService').onResume(() => this.dropModelSnapshots()))
     // The Auto row's name is localized, so a language change renames it without waiting for the next policy read.
-    this.registerDisposable(
-      application.get('PreferenceService').subscribeChange('app.language', () => {
-        const policy = this.cachedAutoPolicy()
-        if (policy) this.reconcileAutoModel(policy)
-      })
-    )
     await this.restoreSession()
-    if (this.cloudState.session) void this.syncEntitledModels().catch(() => undefined)
   }
 
   private bindAnalytics(session: ProductSession) {
@@ -745,7 +723,6 @@ export class CherryCloudService extends BaseService {
       this.emitStatus()
       this.settleAuthorization(pending.operation, { outcome: 'signed-in', status: this.currentStatus() })
       application.get('MainWindowService').showMainWindow()
-      void this.syncEntitledModels().catch(() => undefined)
       this.bindAnalytics(session)
       return session.accountId
     } catch (error) {
@@ -1014,22 +991,8 @@ export class CherryCloudService extends BaseService {
       let nextModels: CherryCloudAccountReceipt['models']
       let nextCache: typeof this.modelSyncCache = null
       let succeeded = results.every((result) => result.status === 'fulfilled')
-      if (account.status === 'fulfilled' && catalog.status === 'fulfilled') {
-        try {
-          const value = withAutoModelEntry(
-            this.projectEntitledModels(
-              account.value,
-              catalog.value,
-              gatewayCatalog.status === 'fulfilled' ? gatewayCatalog.value : null
-            ),
-            this.cachedAutoPolicy(generation)
-          )
-          nextCache = { generation, syncedAt: performance.now(), result: value }
-          nextModels = { freshness: 'fresh', value, observedRevision: nextRevision }
-        } catch (error) {
-          nextModels = this.failedFact(this.modelFact, error)
-          succeeded = false
-        }
+      if (false && account.status === 'fulfilled' && catalog.status === 'fulfilled') {
+        nextModels = this.failedFact(this.modelFact, new Error('disabled in Lite'))
       } else {
         nextModels = this.failedFact(
           this.modelFact,
@@ -1223,30 +1186,8 @@ export class CherryCloudService extends BaseService {
    * Reads the Auto policy when it is due, sharing one read per identity. It never rejects: a failed read
    * keeps the identity's last policy and honours `Retry-After`, even for a forced read.
    */
-  private readAutoPolicy(force = false): Promise<CherryCloudAutoPolicy | null> {
-    const generation = this.sessionGeneration
-    const cache = this.autoPolicyCache
-    const now = performance.now()
-    if (
-      !force &&
-      cache?.generation === generation &&
-      cache.origin === this.getApiOrigin() &&
-      now - cache.fetchedAt < cache.refreshMs
-    ) {
-      return Promise.resolve(cache.policy)
-    }
-    if (this.autoPolicyRetry?.generation === generation && now < this.autoPolicyRetry.until) {
-      return Promise.resolve(this.cachedAutoPolicy(generation))
-    }
-    if (!force && this.autoPolicyRead?.generation === generation) {
-      return this.autoPolicyRead.promise as Promise<CherryCloudAutoPolicy | null>
-    }
-    const controller = new AbortController()
-    const promise = this.fetchAutoPolicy(generation, ++this.autoPolicySeq, controller.signal).finally(() => {
-      if (this.autoPolicyRead?.promise === promise) this.autoPolicyRead = null
-    })
-    this.autoPolicyRead = { generation, controller, promise }
-    return promise
+  private readAutoPolicy(_force = false): Promise<CherryCloudAutoPolicy | null> {
+    return Promise.resolve(null)
   }
 
   private async fetchAutoPolicy(
@@ -1334,87 +1275,28 @@ export class CherryCloudService extends BaseService {
   }
 
   private async syncEntitledModels(): Promise<CherryCloudModelSyncResult> {
-    const generation = this.sessionGeneration
-    const scopeId = this.getCurrentScopeId()
-    await this.pruneExpiredState()
-    if (!this.isCurrentScope(scopeId)) throw new DOMException('Cherry Cloud model sync was superseded', 'AbortError')
-    if (this.modelSyncPromise?.generation === generation) return this.modelSyncPromise.promise
-    const controller = new AbortController()
-    const requestedAt = performance.now()
-    const task = this.accountRefreshQueue.queue(async () => {
-      controller.signal.throwIfAborted()
-      if (!this.isCurrentScope(scopeId)) throw new DOMException('Cherry Cloud model sync was superseded', 'AbortError')
-      // A full refresh that ran ahead in the queue has just read the same account and catalog.
-      const cached = this.modelSyncCache
-      if (cached?.generation === generation && cached.syncedAt > requestedAt) return cached.result
-      // The budget starts at the head of the queue, so waiting behind a slow Cloud read cannot spend it.
-      const deadlineAt = performance.now() + CLOUD_CONTROL_REQUEST_TIMEOUT_MS
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(CLOUD_CONTROL_REQUEST_TIMEOUT_MS)])
-      try {
-        const models = await abortable(this.syncEntitledModelsOnce(generation, signal, deadlineAt), signal)
-        signal.throwIfAborted()
-        if (!this.isCurrentScope(scopeId))
-          throw new DOMException('Cherry Cloud model sync was superseded', 'AbortError')
-        // The policy is read beside the sync, never inside it, so a slow policy endpoint cannot hold back models.
-        const result = withAutoModelEntry(models, this.cachedAutoPolicy(generation))
-        void this.readAutoPolicy()
-        this.modelSyncCache = { generation, syncedAt: performance.now(), result }
-        const nextAccountFact: CherryCloudAccountReceipt['account'] = this.cloudState.session
-          ? { freshness: 'fresh' }
-          : { freshness: 'unknown', error: null }
-        const unchanged =
-          this.modelFact.freshness === 'fresh' &&
-          isDeepStrictEqual(this.modelFact.value, result) &&
-          isDeepStrictEqual(this.accountFact, nextAccountFact)
-        if (!unchanged) {
-          this.modelFact = { freshness: 'fresh', value: result, observedRevision: this.revision + 1 }
-          this.accountFact = nextAccountFact
-          this.publishAccountReceipt('models')
-        }
-        return result
-      } catch (error) {
-        if (!controller.signal.aborted && this.isCurrentScope(scopeId)) {
-          // A failed model read must not hold back a policy that is due, such as a withdrawal.
-          void this.readAutoPolicy()
-          this.modelFact = this.failedFact(this.modelFact, error)
-          this.publishAccountReceipt('models')
-          logger.warn('Cherry Cloud entitled model sync failed', {
-            reason: error instanceof Error ? error.message : String(error)
-          })
-        }
-        throw error
-      }
-    })
-    const sync = abortable(task, controller.signal).finally(() => {
-      if (this.modelSyncPromise?.promise === sync) this.modelSyncPromise = null
-    })
-    this.modelSyncPromise = { controller, generation, promise: sync }
-    return sync
+    // Lite edition: never sync Cherry Cloud entitled models or write cloud models into the local DB.
+    return {
+      entitledModelIds: [],
+      freeModelIds: [],
+      defaultModelId: null,
+      availableModelIds: { agent: [], general: [] },
+      quotaExhaustedModelIds: [],
+      amdActivationRequiredModels: [],
+      signInRequiredModels: [],
+      catalogModelIds: [],
+      gatewayAvailableModelIds: [],
+      autoPolicy: null
+    }
   }
 
   public async syncEntitledModelsIfStale(): Promise<CherryCloudModelSyncResult> {
-    await this.pruneExpiredState()
-    const cached = this.modelSyncCache
-    // Monotonic time, so moving the system clock back cannot keep a snapshot alive.
-    if (
-      cached?.generation === this.sessionGeneration &&
-      performance.now() - cached.syncedAt < CLOUD_MODEL_SYNC_CACHE_TTL_MS
-    ) {
-      // The policy keeps its own interval; a due read updates this snapshot when it answers.
-      void this.readAutoPolicy()
-      return cached.result
-    }
     return this.syncEntitledModels()
   }
 
   /** The plan catalog needs no session, so the model picker can offer paid models before sign-in. */
   public async getPublicPlans(): Promise<CherryCloudPublicPlanCatalog> {
-    const response = await net.fetch(`${this.getApiOrigin()}/api/v1/public/plans`, {
-      redirect: 'error',
-      signal: AbortSignal.timeout(CLOUD_CONTROL_REQUEST_TIMEOUT_MS)
-    })
-    if (!response.ok) throw new Error(`Cherry Cloud plan catalog request failed (${response.status})`)
-    return cherryCloudPublicPlanCatalogSchema.parse(await response.json())
+    return { measured_at: new Date().toISOString(), plans: [] }
   }
 
   /** The signed-in account's AMD activation state; null while signed out. */
@@ -1614,7 +1496,6 @@ export class CherryCloudService extends BaseService {
         })
       }
     }
-    this.reconcileEntitledModels(models)
     return {
       entitledModelIds: models.map((model) => createUniqueModelId(CHERRY_CLOUD_PROVIDER_ID, model.id)),
       freeModelIds: [...new Set(freeModelIds)],
@@ -1675,159 +1556,9 @@ export class CherryCloudService extends BaseService {
    * Keeps the Auto row in step with the policy; the row stays after a withdrawal, like a delisted model.
    * Returns whether the row exists afterwards.
    */
-  private reconcileAutoModel(policy: CherryCloudAutoPolicy): boolean {
-    // The server names the entry "auto"; users see a localized name in the app language at the latest read.
-    const row = {
-      ...autoModelRow(policy),
-      name: t('chat.cherry_cloud.auto_model_name'),
-      group: CHERRY_CLOUD_MODEL_GROUP,
-      supportsStreaming: true
-    }
-    const modelId = parseUniqueModelId(CHERRY_CLOUD_AUTO_MODEL_ID).modelId
-    let exists = false
-    try {
-      const current = modelService
-        .list({ providerId: CHERRY_CLOUD_PROVIDER_ID })
-        .find((model) => model.id === CHERRY_CLOUD_AUTO_MODEL_ID)
-      exists = current !== undefined
-      if (!current) {
-        modelService.create([{ dto: { providerId: CHERRY_CLOUD_PROVIDER_ID, modelId, ...row } }])
-        exists = true
-      } else {
-        const unchanged =
-          current.isEnabled &&
-          current.supportsStreaming &&
-          isDeepStrictEqual(
-            { ...row, capabilities: [...row.capabilities].sort() },
-            {
-              name: current.name,
-              description: current.description,
-              group: current.group,
-              supportsStreaming: current.supportsStreaming,
-              capabilities: [...current.capabilities].sort(),
-              endpointTypes: current.endpointTypes,
-              contextWindow: current.contextWindow,
-              maxOutputTokens: current.maxOutputTokens
-            }
-          )
-        if (unchanged) return true
-        modelService.bulkUpdate([{ providerId: CHERRY_CLOUD_PROVIDER_ID, modelId, patch: { ...row, isEnabled: true } }])
-      }
-      // The detail endpoint too: a selected model reads its own row, such as its localized name.
-      notifyDataApiDataChange([{ endpoint: '/models', kind: 'membership' }, { endpoint: '/models/:uniqueModelId*' }])
-    } catch (error) {
-      logger.warn('Failed to store the Cherry Cloud Auto model', {
-        reason: error instanceof Error ? error.message : String(error)
-      })
-    }
-    return exists
-  }
-
-  private reconcileEntitledModels(
-    models: Array<{
-      id: string
-      display_name: string
-      endpoint_type: EndpointType
-      context_window: number
-      max_output_tokens: number
-      capabilities?: ModelCapability[]
-    }>
-  ): void {
-    const current = modelService.list({ providerId: CHERRY_CLOUD_PROVIDER_ID })
-    const currentByModelId = new Map(current.map((model) => [parseUniqueModelId(model.id).modelId, model]))
-    const missingCapabilityModelIds = models
-      .filter((model) => model.capabilities === undefined)
-      .map((model) => model.id)
-    const registryCapabilitiesByModelId = new Map<string, ModelCapability[]>()
-
-    if (missingCapabilityModelIds.length > 0) {
-      try {
-        for (const model of providerRegistryService.resolveModels(
-          CHERRY_CLOUD_PROVIDER_ID,
-          missingCapabilityModelIds
-        )) {
-          if (!model.presetModelId) continue
-          const modelId = model.apiModelId ?? parseUniqueModelId(model.id).modelId
-          registryCapabilitiesByModelId.set(modelId, model.capabilities)
-        }
-      } catch (error) {
-        logger.warn('Cherry Cloud registry capability fallback failed', {
-          modelCount: missingCapabilityModelIds.length,
-          reason: error instanceof Error ? error.message : String(error)
-        })
-      }
-    }
-
-    const reconciledModels = models.map((model) => ({
-      ...model,
-      capabilities:
-        model.capabilities ??
-        registryCapabilitiesByModelId.get(model.id) ??
-        currentByModelId.get(model.id)?.capabilities ??
-        []
-    }))
-    const remoteByModelId = new Map(reconciledModels.map((model) => [model.id, model]))
-    const missing = reconciledModels.filter((model) => !currentByModelId.has(model.id))
-    const updates = current.flatMap((model) => {
-      const modelId = parseUniqueModelId(model.id).modelId
-      const remote = remoteByModelId.get(modelId)
-      if (!remote) return []
-      if (
-        model.name === remote.display_name &&
-        model.group === CHERRY_CLOUD_MODEL_GROUP &&
-        model.endpointTypes?.length === 1 &&
-        model.endpointTypes[0] === remote.endpoint_type &&
-        model.contextWindow === remote.context_window &&
-        model.maxOutputTokens === remote.max_output_tokens &&
-        model.capabilities.length === remote.capabilities.length &&
-        model.capabilities.every((capability) => remote.capabilities.includes(capability)) &&
-        model.supportsStreaming &&
-        model.isEnabled
-      ) {
-        return []
-      }
-      return [
-        {
-          modelId,
-          patch: {
-            name: remote.display_name,
-            group: CHERRY_CLOUD_MODEL_GROUP,
-            endpointTypes: [remote.endpoint_type],
-            contextWindow: remote.context_window,
-            maxOutputTokens: remote.max_output_tokens,
-            capabilities: remote.capabilities,
-            supportsStreaming: true,
-            isEnabled: true
-          }
-        }
-      ]
-    })
-
-    if (missing.length > 0) {
-      modelService.create(
-        missing.map((model) => ({
-          dto: {
-            providerId: CHERRY_CLOUD_PROVIDER_ID,
-            modelId: model.id,
-            name: model.display_name,
-            group: CHERRY_CLOUD_MODEL_GROUP,
-            endpointTypes: [model.endpoint_type],
-            contextWindow: model.context_window,
-            maxOutputTokens: model.max_output_tokens,
-            capabilities: model.capabilities,
-            supportsStreaming: true
-          }
-        }))
-      )
-    }
-    if (updates.length > 0) {
-      modelService.bulkUpdate(
-        updates.map(({ modelId, patch }) => ({ providerId: CHERRY_CLOUD_PROVIDER_ID, modelId, patch }))
-      )
-    }
-    if (missing.length > 0 || updates.length > 0) {
-      notifyDataApiDataChange([{ endpoint: '/models', kind: 'membership' }])
-    }
+  private reconcileAutoModel(_policy: CherryCloudAutoPolicy): boolean {
+    // Lite edition: never write Auto model rows into local user_model.
+    return false
   }
 
   public async authenticatedFetch(path: string, init?: CherryCloudRequestInit): Promise<Response> {
