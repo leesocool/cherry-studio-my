@@ -1,4 +1,3 @@
-import type { UpdateInfo } from 'builder-util-runtime'
 
 import type { McpTool } from '@cherrystudio/protocol/domain/mcp'
 import type {
@@ -26,7 +25,7 @@ import type { ComposerMessageTokenKind } from '../types/uiParts'
 import type { WebSearchStatus } from '../types/webSearch'
 
 export type CacheAppUpdateState = {
-  info: UpdateInfo | null
+  info: null
   checking: boolean
   downloading: boolean
   downloaded: boolean

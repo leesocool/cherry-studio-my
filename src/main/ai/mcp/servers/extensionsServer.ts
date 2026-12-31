@@ -2,7 +2,6 @@ import { McpServer } from '@modelcontextprotocol/server'
 
 import { EventsServerExtension } from '@main/ai/mcp/extensions/events'
 import { type AutonomyToolsContext, registerMcpTasks } from '@main/ai/mcp/servers/cherryAutonomyTools'
-import { registerCliTools } from '@main/ai/mcp/servers/cherryCliTools'
 import { cherryInternalEventBus } from '@main/ai/mcp/servers/cherryInternalEvents'
 import { registerMcpEvents } from '@main/ai/mcp/servers/mcpEvents'
 import { registerMcpManager } from '@main/ai/mcp/servers/mcpManager'
@@ -44,8 +43,7 @@ export function createExtensionsServer(options: ExtensionsServerOptions): McpSer
   }
   registerMcpTasks(server, options)
   registerMcpEvents(server, options)
-  registerCliTools(server)
-  if (options.openEnvironment) {
+    if (options.openEnvironment) {
     registerMcpManager(server, options.agentId)
     registerSkillMarketplace(server, options.agentId)
     registerRemoteMcpSkills(server, options.agentId, options.sessionId)

@@ -22,14 +22,8 @@ import { McpAppViewService } from '@main/ai/mcp/McpAppViewService'
 import { McpCatalogService } from '@main/ai/mcp/McpCatalogService'
 import { McpRuntimeService } from '@main/ai/mcp/McpRuntimeService'
 import { McpTaskService } from '@main/ai/mcp/tasks/McpTaskService'
-import { ClaudeCodeTraceBridgeService, NodeTraceService, TraceStorageService } from '@main/ai/observability'
+import { NodeTraceService, TraceStorageService } from '@main/ai/observability'
 import { RedactionRetentionService } from '@main/ai/redaction/RedactionRetentionService'
-import {
-  ClaudeCodeBinaryService,
-  ClaudeCodeProcessManager,
-  ClaudeCodeSessionStateService,
-  ClaudeCodeWarmQueryManager
-} from '@main/ai/runtime/claudeCode'
 import { AiStreamManager } from '@main/ai/streamManager'
 import { RuntimeActivityService } from '@main/core/application/RuntimeActivityService'
 import { JobManager } from '@main/core/job/JobManager'
@@ -45,7 +39,6 @@ import { IpcApiService } from '@main/ipc/IpcApiService'
 import { AnalyticsService } from '@main/services/analytics/AnalyticsService'
 import { AppMenuService } from '@main/services/AppMenuService'
 import { AppService } from '@main/services/AppService'
-import { AppUpdaterService } from '@main/services/AppUpdaterService'
 import { AutoBackupService } from '@main/services/AutoBackupService'
 import { BinaryManager, PowerShellRuntimeService } from '@main/services/binaryManager'
 import { CherryCloudNotificationService } from '@main/services/cherryCloud/CherryCloudNotificationService'
@@ -58,7 +51,7 @@ import { CommandService } from '@main/services/CommandService'
 import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
-import { DeepSeekHarnessService } from '@main/services/deepSeekHarness'
+import { DeepSeekHarnessService } from '@main/services/deepSeekHarness/DeepSeekHarnessService'
 import { DoctorAgentService, DoctorService } from '@main/services/diagnostics'
 import { ErrorReportingService } from '@main/services/errorReporting'
 import {
@@ -71,7 +64,8 @@ import {
 } from '@main/services/file'
 import { HermesDashboardService } from '@main/services/HermesDashboardService'
 import { LocalAgentWebUiService } from '@main/services/LocalAgentWebUiService'
-import { LocalAgentAuthService, LocalAgentOverlayService } from '@main/services/localRuntime'
+import { LocalAgentAuthService } from '@main/services/localRuntime/LocalAgentAuthService'
+import { LocalAgentOverlayService } from '@main/services/localRuntime/LocalAgentOverlayService'
 import { LogRetentionService } from '@main/services/LogRetentionService'
 import { MainNetworkDevtoolsService } from '@main/services/mainNetworkDevtools'
 import { MainWindowService } from '@main/services/MainWindowService'
@@ -88,7 +82,6 @@ import { ProcessManager } from '@main/services/process'
 import { ProtocolService } from '@main/services/protocol/ProtocolService'
 import { ProviderRegistryUpdaterService } from '@main/services/ProviderRegistryUpdaterService'
 import { ProxyService } from '@main/services/proxy/ProxyService'
-import { PythonService } from '@main/services/PythonService'
 import { RuntimeQuitConfirmationService } from '@main/services/RuntimeQuitConfirmationService'
 import { SandboxService } from '@main/services/SandboxService'
 import { SelectionService } from '@main/services/selection/SelectionService'
@@ -177,7 +170,6 @@ export const services = {
   ThemeService,
   TraceStorageService,
   NodeTraceService,
-  ClaudeCodeTraceBridgeService,
   OvmsManager,
   ProtocolService,
   MediaProtocolService,
@@ -188,7 +180,6 @@ export const services = {
   DoctorAgentService,
   LogRetentionService,
   RedactionRetentionService,
-  PythonService,
   SandboxService,
   TrayService,
   WebviewService,
@@ -210,8 +201,6 @@ export const services = {
   PluginRegistryService,
   PluginPageService,
   PluginManagerService,
-  ClaudeCodeBinaryService,
-  ClaudeCodeProcessManager,
   AgentSessionRuntimeService,
   AgentDelegationService,
   AgentImportService,
@@ -223,8 +212,6 @@ export const services = {
   ChannelManager,
   AiService,
   
-  ClaudeCodeWarmQueryManager,
-  ClaudeCodeSessionStateService,
   AiStreamManager,
   ComposerFollowupQueueService,
   
@@ -237,7 +224,6 @@ export const services = {
   
   
   
-  AppUpdaterService,
   AutoBackupService,
   ProviderRegistryUpdaterService,
   CherryInModelSyncService,

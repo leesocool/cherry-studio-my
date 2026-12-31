@@ -1,6 +1,6 @@
 import type { RuntimeCommand } from '@cherrystudio/agent-runtime'
-import { claudeCommandCatalog } from '@cherrystudio/agent-runtime-claude-code/commands'
-import { piBuiltinCommands } from '@cherrystudio/agent-runtime-pi-durable/commands'
+import { claudeCommandCatalog } from '../agentRuntimeLite/claude-code/commands.ts'
+import { piBuiltinCommands } from '../agentRuntimeLite/pi-durable-commands'
 import { isPiCompatibleModel } from '@shared/ai/piModelCompatibility'
 import type { AgentPermissionMode } from '@shared/data/api/schemas/agents'
 import { isManagedCherryAiDefaultModel } from '@shared/data/presets/cherryai'

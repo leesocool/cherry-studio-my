@@ -21,9 +21,6 @@ files:
   - "**/*"
   - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**" # ClaudeCodeBinaryService downloads the native runtime on demand
   - "!**/node_modules/@anthropic-ai/claude-agent-sdk/browser-sdk.js"
-  - "!**/node_modules/@cursor/sdk/dist/{bundled,esm}/**" # The packaged main process loads the CommonJS entry.
-  - "!**/node_modules/@earendil-works/pi-coding-agent/dist/bundle/**" # Pi Durable imports the SDK from dist/index.js.
-  - "!**/node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/assets/clankolas.png" # Terminal-only announcement.
   - "!**/node_modules/@google/genai/dist/{web/**,index.cjs,index.mjs}" # Both require and import use dist/node.
   # These OpenTelemetry packages resolve to build/src in Node, including ESM imports.
   - "!**/node_modules/@opentelemetry/{api,api-logs,core,instrumentation,resources,sdk-trace,sdk-trace-base,semantic-conventions}/build/{esm,esnext}/**"
@@ -76,7 +73,6 @@ files:
   - "!**/{LICENSE,license,LICENSE.*,*.LICENSE.txt,NOTICE.txt,README.md,readme.md,CHANGELOG.md}"
   - "!node_modules/mammoth/{mammoth.browser.js,mammoth.browser.min.js}"
   - "!**/node_modules/better-sqlite3/{bin,build,deps,src}/**"
-  - "!**/node_modules/{selection-hook,@earendil-works/pi-coding-agent,@earendil-works/chord,ai,@ai-sdk/gateway,undici}/docs/**"
   - "!**/node_modules/{ts-ebml,bignumber.js}/doc/**"
   - "!**/node_modules/@vectorstores/env/dist/index.{browser,edge-light,workerd}.js"
   - "!**/node_modules/protobufjs/dist/**" # Node loads the root entry points and src/.
@@ -101,23 +97,16 @@ asarUnpack:
   - resources/**
   - "!resources/devtools/**"
   - "**/*.{metal,exp,lib}"
-  - "node_modules/@cursor/sdk-*/**" # Cursor locates platform executables by package path.
   - "node_modules/@img/sharp-*/**"
   - "node_modules/sharp/**"
   - "node_modules/@img/colour/**"
   - "node_modules/detect-libc/**"
   - "node_modules/semver/**"
-  - "node_modules/node-pty/**"
-  - "node_modules/@microsoft/mxc-sdk/**"
   - "node_modules/yaml/**"
-  - "node_modules/@silvia-odwyer/photon-node/**" # pi SDK WASM dep: photon_rs.js does fs.readFileSync(__dirname/photon_rs_bg.wasm)
-  - "node_modules/@earendil-works/pi-images/**" # pi-durable WASM dep: installedPiImages resolves pi-images.wasm by package path
   - "node_modules/@node-rs/xxhash-*/**" # native N-API binary must be unpacked for runtime loading
   - "node_modules/@firecrawl/anydoc-*/**" # native N-API binary must be unpacked for runtime loading
   - "node_modules/node-mac-permissions/**" # native N-API binary must be unpacked for runtime loading
 extraResources:
-  - from: "resources/terminal/shellIntegration"
-    to: "terminal/shellIntegration"
   - from: "packages/ui/licenses"
     to: "licenses/ui"
   - from: "migrations/sqlite-drizzle"
@@ -149,7 +138,7 @@ nsis:
   oneClick: false
   include: build/nsis-installer.nsh
   buildUniversalInstaller: false
-  differentialPackage: true
+  differentialPackage: false
 portable:
   artifactName: ${productName}-${version}-${arch}-portable.${ext}
   buildUniversalInstaller: false
@@ -220,10 +209,6 @@ rpm:
   # Workaround for electron build issue on rpm package:
   # https://github.com/electron/forge/issues/3594
   fpm: ["--rpm-rpmbuild-define=_build_id_links none", "--rpm-rpmbuild-define=_binary_payload w2T0.xzdio"]
-publish:
-  provider: generic
-  url: https://releases.cherry-ai.com
-  useMultipleRangeRequest: false
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
 beforePack: scripts/packaging/before-pack.js

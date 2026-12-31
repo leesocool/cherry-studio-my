@@ -2,8 +2,8 @@ import {
   clearPoolsideGateway,
   readPoolsideGateway,
   writePoolsideGateway
-} from '@cherrystudio/agent-runtime-poolside-acp'
-import { poolsideCli } from '@cherrystudio/agent-runtime-poolside-acp/cli'
+} from '../agentRuntimeLite/poolside-acp/adapter.ts'
+import { poolsideCli } from '../agentRuntimeLite/poolside-acp/cli.ts'
 import { formatApiHost } from '@shared/utils/api'
 
 import type { CliConfigAdapter } from './adapters'

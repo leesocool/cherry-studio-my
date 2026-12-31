@@ -1,4 +1,4 @@
-import { projectPiToolCall } from '@cherrystudio/agent-runtime-pi-durable/tools'
+import { projectPiToolCall } from '../../shared/agentRuntimeLite/pi-durable/tools.ts'
 import type { CanonicalToolCall, GenericToolCall } from '@cherrystudio/agent-runtime/tools'
 import {
   AGENT_DELEGATE_TOOL_NAME,

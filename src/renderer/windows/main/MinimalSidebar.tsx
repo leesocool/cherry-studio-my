@@ -6,7 +6,6 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Tooltip
 import { usePreference } from '@data/hooks/usePreference'
 import { loggerService } from '@logger'
 import { ConversationSidebarToggleButton } from '@renderer/components/chat/shell/ConversationSidebarToggleButton'
-import { AppUpdateButton } from '@renderer/components/layout/AppUpdateButton'
 import { HelpMenu } from '@renderer/components/layout/HelpMenu'
 import NavbarIcon from '@renderer/components/NavbarIcon'
 import { UserAvatar } from '@renderer/components/Sidebar'
@@ -152,7 +151,6 @@ export function MinimalSidebarFooter() {
               </UserAccountPanel>
             </DropdownMenuContent>
           </DropdownMenu>
-          <AppUpdateButton className="size-[30px] rounded-md [&_svg]:size-4" placement="top" />
         </div>
       )}
       {feedbackDialogMounted && (

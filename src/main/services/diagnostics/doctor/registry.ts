@@ -2,7 +2,6 @@ import { bootConfigValid, hardwareAcceleration } from './checks/config'
 import { modelEndpoint, modelList, modelConversation } from './checks/connectivity'
 import {
   installArchitectureMatch,
-  installUpdateAvailable,
   installVersionChannel,
   providerRegistryReadable
 } from './checks/install'
@@ -13,7 +12,6 @@ import {
   endpointCloud,
   endpointDiagnostics,
   endpointRegistry,
-  endpointUpdate,
   online,
   providerEndpoint,
   proxyApplied,
@@ -32,7 +30,6 @@ export const doctorCheckRegistry: DoctorCheckRegistry = {
   'provider-model-conversation': modelConversation,
   'install-architecture-match': installArchitectureMatch,
   'install-version-channel': installVersionChannel,
-  'install-update-available': installUpdateAvailable,
   'install-provider-registry-readable': providerRegistryReadable,
   'permission-screen-capture': screenCapturePermission,
   'permission-accessibility': accessibilityPermission,
@@ -48,7 +45,6 @@ export const doctorCheckRegistry: DoctorCheckRegistry = {
   'network-dns-resolution': dnsResolution,
   'network-tls-handshake': tlsHandshake,
   'network-proxy-applied': proxyApplied,
-  'network-endpoint-update': endpointUpdate,
   'network-endpoint-registry': endpointRegistry,
   'network-endpoint-cloud': endpointCloud,
   'network-endpoint-diagnostics': endpointDiagnostics,

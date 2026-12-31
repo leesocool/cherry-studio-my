@@ -74,11 +74,11 @@ jobs:
           PNPM_CONFIG_STRICT_DEP_BUILDS: 'false'
           PNPM_CONFIG_TRUST_LOCKFILE: 'true'
 
-      - name: Build workspace packages (gen-ui, ui)
+      - name: Build workspace packages (agent-runtime, gen-ui, ui)
         shell: bash
         run: |
-          # postinstall already builds agent runtimes, gen-ui-protocol, ui and sandbox;
-          # ensure gen-ui-protocol dist exists before ui, which imports from it.
+          # postinstall already builds these; run explicitly as a belt-and-suspenders step.
+          pnpm --filter @cherrystudio/agent-runtime build
           pnpm --filter @cherrystudio/gen-ui-protocol build
           pnpm --filter @cherrystudio/ui build
 
@@ -103,11 +103,6 @@ jobs:
         env:
           SENTRY_SOURCE_MAP_UPLOAD: 'false'
 
-      - name: Build utility processes
-        shell: bash
-        run: pnpm run build:utility-process
-        env:
-          SENTRY_SOURCE_MAP_UPLOAD: 'false'
 
       - name: Package Windows NSIS installer (unsigned, no cert secrets needed)
         shell: bash

@@ -12,7 +12,6 @@ import { readAgentSessionPath, getAgentSessionHead } from '@data/services/agentS
 import { agentSessionService } from '@data/services/AgentSessionService'
 import { matchImportedToolText } from '@data/services/importedHistoryText'
 import { providerService } from '@data/services/ProviderService'
-import { resolveClaudeConfigDirForProvider } from '@main/ai/runtime/claudeCode'
 import { getShellEnv } from '@main/utils/shellEnv'
 import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { MessageSnapshot } from '@shared/data/types/message'
@@ -88,7 +87,7 @@ async function resolveClaudeConfigDirForTarget(
     }
   }
   const loginShellEnv = provider ? await getShellEnv().catch(() => process.env) : undefined
-  return resolveClaudeConfigDirForProvider(provider, loginShellEnv)
+  return undefined
 }
 
 /** Resolve the runtime identity targeted when running an Agent against a session. */

@@ -5,7 +5,6 @@ import { normalizeExt } from '@shared/utils/file'
 import { epubFilePreviewPlugin } from './plugins/epub/epubFilePreviewPlugin'
 import { htmlFilePreviewPlugin } from './plugins/html/htmlFilePreviewPlugin'
 import { markdownFilePreviewPlugin } from './plugins/markdown/markdownFilePreviewPlugin'
-import { mermaidFilePreviewPlugin } from './plugins/mermaid/mermaidFilePreviewPlugin'
 import { textFilePreviewPlugin } from './plugins/text/textFilePreviewPlugin'
 import { videoFilePreviewPlugin } from './plugins/video/videoFilePreviewPlugin'
 import type { FilePreviewPlugin } from './types'
@@ -47,7 +46,6 @@ export const filePreviewRegistry = createFilePreviewRegistry({
     epubFilePreviewPlugin,
     htmlFilePreviewPlugin,
     markdownFilePreviewPlugin,
-    mermaidFilePreviewPlugin,
     textFilePreviewPlugin,
     videoFilePreviewPlugin
   ]

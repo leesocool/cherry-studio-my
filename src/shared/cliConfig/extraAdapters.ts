@@ -6,9 +6,9 @@ import {
   clearGooseConnection,
   readManagedGooseConnection,
   writeGooseConnection
-} from '@cherrystudio/agent-runtime-goose-acp'
-import { gooseCli } from '@cherrystudio/agent-runtime-goose-acp/cli'
-import { setGrokAuxiliaryModels } from '@cherrystudio/agent-runtime-grok-acp/cli'
+} from '../agentRuntimeLite/goose-acp/adapter.ts'
+import { gooseCli } from '../agentRuntimeLite/goose-acp/cli.ts'
+import { setGrokAuxiliaryModels } from '../agentRuntimeLite/grok-acp/cli.ts'
 import type { EndpointType } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { formatApiHost, withoutTrailingApiVersion, withoutTrailingSlash } from '@shared/utils/api'

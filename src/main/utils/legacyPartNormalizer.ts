@@ -5,10 +5,10 @@ import {
   type AcpToolCallContent,
   type AcpToolCallState,
   projectAcpToolCall
-} from '@cherrystudio/agent-runtime-acp/tools'
-import { projectClaudeToolCall } from '@cherrystudio/agent-runtime-claude-code/tools'
-import { projectCodexToolCall } from '@cherrystudio/agent-runtime-codex/tools'
-import { type CursorToolCall, projectCursorToolCall } from '@cherrystudio/agent-runtime-cursor/tools'
+} from '../../shared/agentRuntimeLite/acp/tools.ts'
+import { projectClaudeToolCall } from '../../shared/agentRuntimeLite/claude-code/tools.ts'
+import { projectCodexToolCall } from '../../shared/agentRuntimeLite/codex/tools.ts'
+import { type CursorToolCall, projectCursorToolCall } from '../../shared/agentRuntimeLite/cursor/tools.ts'
 import {
   CanonicalToolCallSchema,
   type CanonicalToolCall,

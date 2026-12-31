@@ -15,7 +15,6 @@ import type { Plugin } from 'vite'
 // import pkg from './package.json' assert { type: 'json' }
 import pkg from './package.json'
 import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
-import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(import.meta.url)(
   './native/selection-panel/build'
@@ -23,9 +22,6 @@ const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(
 
 const { buildExternalApp, sourceFiles: externalAppSources } = createRequire(import.meta.url)(
   './native/external-app/build.cjs'
-)
-const { buildTerminalScope, sourceFiles: terminalScopeSources } = createRequire(import.meta.url)(
-  './native/terminal-scope/build.cjs'
 )
 
 const visualizerPlugin = (type: 'renderer' | 'main') => {
@@ -283,19 +279,12 @@ const allConfigs: UserConfig = {
   main: {
     define: {
       __APP_EDITION__: JSON.stringify(rendererEdition),
-      __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify(claudeCodeBinaryManifest(__dirname))
+      __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify({ version: '', packages: {} })
     },
     plugins: [
       selectionPanelPlugin(),
       externalAppPlugin(),
       chunkExportGuardPlugin(),
-      {
-        name: 'cherry-terminal-scope',
-        buildStart() {
-          for (const file of terminalScopeSources) this.addWatchFile(file)
-          if (process.env.CHERRY_RELEASE_JS_ONLY !== 'true') buildTerminalScope()
-        }
-      },
       commandParserAssetsPlugin(),
       ...visualizerPlugin('main'),
       ...sentrySourceMapPlugins(mainOutDir ?? 'main')
@@ -469,7 +458,7 @@ const allConfigs: UserConfig = {
     },
     optimizeDeps: {
       exclude: ['pyodide'],
-      include: ['@plantuml/mcp-js/engine.js', 'pdfjs-dist/build/pdf.worker.mjs', '@pierre/diffs/worker/worker.js'],
+      include: ['pdfjs-dist/build/pdf.worker.mjs', '@pierre/diffs/worker/worker.js'],
       rolldownOptions: {
         transform: {
           target: 'esnext' // for dev

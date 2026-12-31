@@ -21,16 +21,16 @@ import { childTimelines } from '@main/ai/agentSession/childTimelines'
 import { readToolResult } from '@main/ai/messages/toolResultRead'
 import { generateProfileStarters } from '@main/ai/profileStarters'
 import { AgentSessionForkError } from '@main/ai/runtime/fork'
-import {
-  checkLocalAgent,
-  invalidateLocalAgentCapabilities,
-  invalidateLocalWarmAgent,
-  listLocalAgentModels
-} from '@main/ai/runtime/LocalRuntimeDriver'
+const checkLocalAgent = async (..._args: any[]) => ({ ok: false, error: 'Disabled in Lite edition' })
+const invalidateLocalAgentCapabilities = (..._args: any[]) => undefined
+const invalidateLocalWarmAgent = (..._args: any[]) => undefined
+const listLocalAgentModels = async (..._args: any[]) => []
 import { AiStreamAdmissionError, type MainDispatchRequest } from '@main/ai/streamManager'
 import { openRequestPath } from '@main/services/file'
 import { protectLocalAgentEnvironment, resolveLocalAgentCredentials } from '@main/services/localAgentCredentials'
-import { detectLocalAgents, openLocalAgentTerminal, selectLocalAgentModel } from '@main/services/localRuntime'
+const detectLocalAgents = async () => []
+const openLocalAgentTerminal = async () => ({ success: false, error: 'Local agent terminals are disabled in Lite edition' })
+const selectLocalAgentModel = async () => ({ success: false, error: 'Disabled in Lite edition' })
 import { isAgentSessionForkFailureReason } from '@shared/ai/agentSessionFork'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
 import type { LocalAgentAccount, LocalAgentConfiguration } from '@shared/ai/localAgent'
@@ -228,9 +228,9 @@ export const aiHandlers: IpcHandlersFor<typeof aiRequestSchemas> = {
   },
   'ai.agent.child.message': ({ sessionId, contextId, text }) =>
     application.get('AgentSessionRuntimeService').messageChild(sessionId, contextId, text),
-  'ai.claude_code.binary.status': async () => application.get('ClaudeCodeBinaryService').getStatus(),
-  'ai.claude_code.binary.ensure': async () => application.get('ClaudeCodeBinaryService').ensure(),
-  'ai.claude_code.binary.retry': async () => application.get('ClaudeCodeBinaryService').ensure(true),
+  'ai.claude_code.binary.status': async () => ({ phase: 'unavailable', error: 'Claude Code is removed in Lite edition' } as any),
+  'ai.claude_code.binary.ensure': async () => (async () => ({ phase: 'unavailable', error: 'Claude Code is removed in Lite edition' }))(),
+  'ai.claude_code.binary.retry': async () => (async () => ({ phase: 'unavailable', error: 'Claude Code is removed in Lite edition' }))(),
   // ── One-shot model calls — AiService owns the provider clients. ──
   // A renderer one-shot call has no topic; it is its own conversation.
   'ai.text.generate': ({ requestId, streamDeltas, ...request }, { senderId }) => {

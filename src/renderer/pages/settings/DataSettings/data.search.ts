@@ -1,9 +1,5 @@
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
-// Data settings switches its panels via component state, not sub-routes, so
-// each entry carries the owning panel key — jumps navigate as /settings/data?panel=<key>
-// and DataSettings mounts that panel before the anchor lookup. Conditional rows
-// (v1 remigration) and modal-only actions stay out per D8.
 export const route = '/settings/data'
 
 export const entries: SettingsSearchEntry[] = [
@@ -58,68 +54,6 @@ export const entries: SettingsSearchEntry[] = [
     titleKey: 'settings.data.local.directory.label',
     panel: 'local_backup',
     groupKey: 'settings.data.local.title'
-  },
-  {
-    anchorId: 'webdav-host',
-    titleKey: 'settings.data.webdav.host.label',
-    panel: 'webdav',
-    groupKey: 'settings.data.webdav.title',
-    aliases: ['webdav']
-  },
-  {
-    anchorId: 'webdav-user',
-    titleKey: 'settings.data.webdav.user',
-    panel: 'webdav',
-    groupKey: 'settings.data.webdav.title'
-  },
-  {
-    anchorId: 'webdav-password',
-    titleKey: 'settings.data.webdav.password',
-    panel: 'webdav',
-    groupKey: 'settings.data.webdav.title'
-  },
-  {
-    anchorId: 'webdav-path',
-    titleKey: 'settings.data.webdav.path.label',
-    panel: 'webdav',
-    groupKey: 'settings.data.webdav.title'
-  },
-  {
-    anchorId: 's3-endpoint',
-    titleKey: 'settings.data.s3.endpoint.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label',
-    aliases: ['s3']
-  },
-  {
-    anchorId: 's3-bucket',
-    titleKey: 'settings.data.s3.bucket.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label'
-  },
-  {
-    anchorId: 's3-region',
-    titleKey: 'settings.data.s3.region.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label'
-  },
-  {
-    anchorId: 's3-access-key',
-    titleKey: 'settings.data.s3.accessKeyId.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label'
-  },
-  {
-    anchorId: 's3-auto-sync',
-    titleKey: 'settings.data.s3.autoSync.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label'
-  },
-  {
-    anchorId: 's3-max-backups',
-    titleKey: 'settings.data.s3.maxBackups.label',
-    panel: 's3',
-    groupKey: 'settings.data.s3.title.label'
   },
   {
     anchorId: 'import-chatgpt',
@@ -224,64 +158,5 @@ export const entries: SettingsSearchEntry[] = [
     titleKey: 'settings.data.message_title.use_topic_naming.title',
     panel: 'markdown_export',
     groupKey: 'settings.data.markdown_export.title'
-  },
-  {
-    anchorId: 'notion-api-key',
-    titleKey: 'settings.data.notion.api_key',
-    panel: 'notion',
-    groupKey: 'settings.data.notion.title',
-    aliases: ['notion']
-  },
-  {
-    anchorId: 'notion-database-id',
-    titleKey: 'settings.data.notion.database_id',
-    panel: 'notion',
-    groupKey: 'settings.data.notion.title'
-  },
-  {
-    anchorId: 'yuque-token',
-    titleKey: 'settings.data.yuque.token',
-    panel: 'yuque',
-    groupKey: 'settings.data.yuque.title',
-    aliases: ['yuque', '语雀']
-  },
-  {
-    anchorId: 'yuque-repo-url',
-    titleKey: 'settings.data.yuque.repo_url',
-    panel: 'yuque',
-    groupKey: 'settings.data.yuque.title'
-  },
-  {
-    anchorId: 'joplin-url',
-    titleKey: 'settings.data.joplin.url',
-    panel: 'joplin',
-    groupKey: 'settings.data.joplin.title',
-    aliases: ['joplin']
-  },
-  {
-    anchorId: 'joplin-token',
-    titleKey: 'settings.data.joplin.token',
-    panel: 'joplin',
-    groupKey: 'settings.data.joplin.title'
-  },
-  {
-    anchorId: 'obsidian-default-vault',
-    titleKey: 'settings.data.obsidian.default_vault',
-    panel: 'obsidian',
-    groupKey: 'settings.data.obsidian.title',
-    aliases: ['obsidian']
-  },
-  {
-    anchorId: 'siyuan-api-url',
-    titleKey: 'settings.data.siyuan.api_url',
-    panel: 'siyuan',
-    groupKey: 'settings.data.siyuan.title',
-    aliases: ['siyuan', '思源笔记']
-  },
-  {
-    anchorId: 'siyuan-token',
-    titleKey: 'settings.data.siyuan.token.label',
-    panel: 'siyuan',
-    groupKey: 'settings.data.siyuan.title'
   }
 ]

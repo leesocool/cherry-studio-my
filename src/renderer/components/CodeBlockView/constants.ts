@@ -1,4 +1,6 @@
-import { type ComponentType, lazy, type RefObject } from 'react'
+import type { ComponentType, RefObject } from 'react'
+
+import { lazy } from 'react'
 
 import type { BasicPreviewHandles, BasicPreviewProps } from '@renderer/components/Preview/types'
 
@@ -10,42 +12,20 @@ export interface SpecialViewDefinition {
 }
 
 /**
- * 特殊视图组件映射表
+ * Lite edition keeps only lightweight formula/vector previews (LaTeX, SVG).
+ * Mermaid / PlantUML / Graphviz / ECharts WASM/diagram renderers are removed.
  */
 export const SPECIAL_VIEW_COMPONENTS = {
   latex: {
     component: lazy(() => import('@renderer/components/Preview/LatexPreview')),
     supportsImageActions: false
   },
-  mermaid: {
-    component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/MermaidPreview')),
-    supportsImageActions: true
-  },
-  plantuml: {
-    component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/PlantUmlPreview')),
-    supportsImageActions: true
-  },
   svg: {
     component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/SvgPreview')),
-    supportsImageActions: true
-  },
-  dot: {
-    component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/GraphvizPreview')),
-    supportsImageActions: true
-  },
-  graphviz: {
-    component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/GraphvizPreview')),
-    supportsImageActions: true
-  },
-  echarts: {
-    component: lazy<ComponentType<SpecialViewProps>>(() => import('@renderer/components/Preview/EChartsPreview')),
     supportsImageActions: true
   }
 } satisfies Record<string, SpecialViewDefinition>
 
 export const SPECIAL_VIEWS = Object.keys(SPECIAL_VIEW_COMPONENTS)
 
-/**
- * 折叠状态下代码块的最大高度（px）
- */
 export const MAX_COLLAPSED_CODE_HEIGHT = 350

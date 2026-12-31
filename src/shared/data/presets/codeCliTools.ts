@@ -1,7 +1,7 @@
-import { antigravityCli } from '@cherrystudio/agent-runtime-antigravity-acp/cli'
-import { claudeCli } from '@cherrystudio/agent-runtime-claude-code/cli'
-import { codexCli } from '@cherrystudio/agent-runtime-codex/cli'
-import { piCli } from '@cherrystudio/agent-runtime-pi-acp/cli'
+import { antigravityCli } from '../../agentRuntimeLite/antigravity-acp/cli.ts'
+import { claudeCli } from '../../agentRuntimeLite/claude-code/cli.ts'
+import { codexCli } from '../../agentRuntimeLite/codex/cli.ts'
+import { piCli } from '../../agentRuntimeLite/pi-acp/cli.ts'
 import { CodeCli } from '@shared/types/codeCli'
 
 /** Canonical acquisition facts for a Code CLI tool. */

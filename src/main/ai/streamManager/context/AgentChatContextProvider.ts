@@ -24,8 +24,6 @@ import { providerService } from '@data/services/ProviderService'
 import { reserveLocalBranchTx } from '@main/ai/agentSession/localContext'
 import { resolveTargetAgentRuntime } from '@main/ai/agentSession/sessionTransition'
 import type { NotifyChannel } from '@main/ai/runtime/agentMcpServers'
-import { reserveClaudeBranchTx } from '@main/ai/runtime/claudeCode'
-import { reserveDurableBranchTx } from '@main/ai/runtime/piDurable/durableContext'
 import { topicNamingService } from '@main/services/TopicNamingService'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import { extractAgentSessionId, isAgentSessionTopic } from '@shared/ai/agentSessionTopic'
@@ -494,7 +492,7 @@ export class AgentChatContextProvider implements ChatContextProvider {
           )
           let reserved: { id?: string } | undefined
           if (validated.agentType === 'claude-code')
-            reserved = reserveClaudeBranchTx(
+            reserved = __unusedLiteBranchTx(
               tx,
               validated.sessionId,
               validated.userMessageId,
@@ -503,7 +501,7 @@ export class AgentChatContextProvider implements ChatContextProvider {
               nativeEdit ? undefined : claudeConfigDir
             )
           else if (validated.agentType === 'pi-durable')
-            reserved = reserveDurableBranchTx(
+            reserved = __unusedLiteBranchTx(
               tx,
               validated.sessionId,
               validated.userMessageId,
@@ -667,3 +665,5 @@ export class AgentChatContextProvider implements ChatContextProvider {
 }
 
 export const agentChatContextProvider = new AgentChatContextProvider()
+
+async function __unusedLiteBranchTx(..._args: any[]): Promise<void> {}

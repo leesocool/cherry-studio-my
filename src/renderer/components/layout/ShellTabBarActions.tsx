@@ -11,7 +11,6 @@ import { isMac, isWin } from '@renderer/utils/platform'
 import { cn } from '@renderer/utils/style'
 
 import { WindowControls } from '../WindowControls'
-import { AppUpdateButton } from './AppUpdateButton'
 import { useAccountTrigger, UserAccountMenu } from './UserAccountMenu'
 
 export function TabBarAccountMenu({ align }: { align: 'start' | 'end' }) {
@@ -47,7 +46,6 @@ export function ShellTabBarActions() {
   return (
     <div className="flex h-full shrink-0 items-stretch">
       <div className={cn('flex items-center gap-1 [-webkit-app-region:no-drag]', isWin ? 'pr-1' : 'pr-2')}>
-        {sidebarLayout !== 'full' ? <AppUpdateButton /> : null}
         <CommandTooltip command="app.search" label={t('globalSearch.open')} placement="bottom" delay={800} shortcutOnly>
           <Button
             type="button"

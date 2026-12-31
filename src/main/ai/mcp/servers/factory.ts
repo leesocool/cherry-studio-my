@@ -73,10 +73,6 @@ export async function createBuiltinMcpEndpoint(
       const { createDifyKnowledgeServer } = await import('./difyKnowledge')
       return statelessEndpoint(() => createDifyKnowledgeServer(envs.DIFY_KEY, args))
     }
-    case BuiltinMcpServerNames.python: {
-      const { createPythonServer } = await import('./python')
-      return statelessEndpoint(createPythonServer)
-    }
     case BuiltinMcpServerNames.didiMcp: {
       const { createDiDiMcpServer } = await import('./didiMcp')
       return statelessEndpoint(() => createDiDiMcpServer(envs.DIDI_API_KEY))
@@ -111,7 +107,6 @@ export function hasInMemoryImplementation(name: string): boolean {
     BuiltinMcpServerNames.fetch,
     BuiltinMcpServerNames.filesystem,
     BuiltinMcpServerNames.difyKnowledge,
-    BuiltinMcpServerNames.python,
     BuiltinMcpServerNames.didiMcp,
     BuiltinMcpServerNames.browser
   ].some((builtin) => builtin === name)

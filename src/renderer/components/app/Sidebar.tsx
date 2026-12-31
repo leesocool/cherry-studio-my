@@ -12,7 +12,6 @@ import { toast } from '@renderer/services/toast'
 import { createSidebarShortcutTarget, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
 import { createSidebarShortcutId, type SidebarShortcutItem } from '@shared/data/preference/preferenceTypes'
 
-import { AppUpdateButton } from '../layout/AppUpdateButton'
 import { useAccountTrigger, UserAccountMenu } from '../layout/UserAccountMenu'
 import {
   getSidebarDisplayWidthCss,
@@ -219,7 +218,6 @@ export default function Sidebar({
     fixedEntry,
     emptyHint: t('sidebar.empty_hint', { launchpad: t('title.launchpad') }),
     user,
-    userAction: layout === 'full' ? <AppUpdateButton placement="top" /> : undefined,
     renderUserTrigger,
     onEntriesReorder: handleReorder
   }

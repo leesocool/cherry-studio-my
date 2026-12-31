@@ -39,7 +39,6 @@ import type { BasicPreviewHandles } from '@renderer/components/Preview/types'
 import { usePreviewImageReady } from '@renderer/components/Preview/usePreviewImageReady'
 import { useOptionalTerminalResources } from '@renderer/components/terminal/TerminalResourcesProvider'
 import { useCodeStyle } from '@renderer/hooks/useCodeStyle'
-import { pyodideService } from '@renderer/services/PyodideService'
 import { toast } from '@renderer/services/toast'
 import { getExtensionByLanguage, isTerminalRunnableLanguage } from '@renderer/utils/codeLanguage'
 import { extractHtmlTitle, getFileNameFromHtmlTitle } from '@renderer/utils/formats'
@@ -184,9 +183,7 @@ export const CodeBlockView: React.FC<Props> = memo((props) => {
   const [tools, setTools] = useState<ActionTool[]>([])
   const terminal = useOptionalTerminalResources()
 
-  const isExecutable = useMemo(() => {
-    return allowExecution && codeExecutionEnabled && language === 'python'
-  }, [allowExecution, codeExecutionEnabled, language])
+  const isExecutable = false
 
   const sourceViewRef = useRef<CodeEditorHandles>(null)
   const specialViewRef = useRef<BasicPreviewHandles>(null)
@@ -200,18 +197,7 @@ export const CodeBlockView: React.FC<Props> = memo((props) => {
     return hasSpecialView && viewMode === 'special'
   }, [hasSpecialView, viewMode])
   const isEditing = canEdit && (viewMode === 'edit' || (viewMode === 'split' && viewState.previousMode === 'edit'))
-  const canRunInTerminal = useMemo(
-    () =>
-      Boolean(
-        allowExecution &&
-        !isStreaming &&
-        !isInSpecialView &&
-        terminal?.canRunCommand &&
-        isTerminalRunnableLanguage(language) &&
-        source.trim().length > 0
-      ),
-    [allowExecution, isStreaming, isInSpecialView, terminal?.canRunCommand, language, source]
-  )
+  const canRunInTerminal = false
 
   const [expandOverride, setExpandOverride] = useState(!codeCollapsible)
   const [wrapOverride, setWrapOverride] = useState(codeWrappable)
@@ -287,29 +273,7 @@ export const CodeBlockView: React.FC<Props> = memo((props) => {
     void window.api.file.save(`${fileName}${ext}`, currentSource)
   }, [])
 
-  const handleRunScript = useCallback(() => {
-    const source =
-      sourceViewRef.current?.getContent?.() ??
-      latestActionContextRef.current.stateRef.current?.sliceDoc() ??
-      latestActionContextRef.current.source
-    setIsRunning(true)
-    setExecutionResult(null)
-
-    pyodideService
-      .runScript(source, {}, codeExecutionTimeoutMinutes * 60000)
-      .then((result) => {
-        setExecutionResult(result)
-      })
-      .catch((error) => {
-        logger.error('Unexpected error:', error)
-        setExecutionResult({
-          text: `Unexpected error: ${error.message || 'Unknown error'}`
-        })
-      })
-      .finally(() => {
-        setIsRunning(false)
-      })
-  }, [codeExecutionTimeoutMinutes])
+  const handleRunScript = useCallback(() => { setExecutionResult({ text: 'Python execution is disabled in Lite edition' }) }, [])
 
   const handleRunInTerminal = useCallback(() => {
     if (!terminal?.canRunCommand) return

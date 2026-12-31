@@ -10,8 +10,6 @@ const { parse } = require('yaml')
 const { ensureLinuxNativeArtifact } = require('../linux-native/download')
 const { buildSelectionPanel } = require('../../native/selection-panel/build')
 const { buildExternalApp } = require('../../native/external-app/build.cjs')
-const { buildTerminalScope } = require('../../native/terminal-scope/build.cjs')
-const { prepareNodePty } = require('../../native/terminal-scope/prepareNodePty.cjs')
 
 // if you want to add new prebuild binaries packages with different architectures, you can add them here
 // please add to allX64 and allArm64 from pnpm-lock.yaml
@@ -214,45 +212,16 @@ function stripMacMiseSymbols(projectDir, arch) {
 exports.stripMacMiseSymbols = stripMacMiseSymbols
 
 
-const CURSOR_SDK_NATIVE_PACKAGES = [
-  '@cursor/sdk-darwin-arm64',
-  '@cursor/sdk-darwin-x64',
-  '@cursor/sdk-linux-arm64',
-  '@cursor/sdk-linux-x64',
-  '@cursor/sdk-win32-x64'
-]
-
-// Each MXC architecture directory contains binaries for multiple operating systems.
-const MXC_BIN_DIR = '**/node_modules/@microsoft/mxc-sdk/bin'
-const MXC_PLATFORM_BINARIES = {
-  darwin: '{libmxc_ffi.dylib,mxc-exec-mac}',
-  linux: '{libmxc_ffi.so,lxc-exec}',
-  win32: '{*.dll,*.exe,mxc-wslc-gateway.tar}'
-}
-
 const getNativeModuleFilters = (platform, arch) => {
   const keptPackages = keepPackages(platform, arch)
-  const keptCursorSdkPackage =
-    platform === 'win32' && arch === 'arm64' ? '@cursor/sdk-win32-x64' : `@cursor/sdk-${platform}-${arch}`
   return [
     ...packages.filter((name) => !keptPackages.includes(name)).map((name) => `!**/node_modules/${name}/**`),
-    ...CURSOR_SDK_NATIVE_PACKAGES.filter((name) => name !== keptCursorSdkPackage).map(
-      (name) => `!**/node_modules/${name}/**`
-    ),
     `!**/node_modules/better-sqlite3/prebuilds/!(${platform}-${arch}.node)`,
     `!**/node_modules/selection-hook/prebuilds/!(${platform}-${arch})/**`,
-    `!**/node_modules/node-pty/prebuilds/!(${platform}-${arch})/**`,
     ...(platform === 'win32'
       ? [`!**/node_modules/@paymoapp/electron-shutdown-handler/prebuilds/!(win32-${arch})/**`]
       : ['!**/node_modules/{@paymoapp/electron-shutdown-handler,registry-js}/**']),
-    `!${MXC_BIN_DIR}/!(${arch})/**`,
-    ...Object.entries(MXC_PLATFORM_BINARIES)
-      .filter(([target]) => target !== platform)
-      .map(([, binaries]) => `!${MXC_BIN_DIR}/${arch}/${binaries}`),
-    `!${MXC_BIN_DIR}/${arch}/{unix-test-proxy,wxc-test-proxy.exe}`,
-    `!**/node_modules/@earendil-works/pi-tui/native/!(${platform})/**`,
-    `!**/node_modules/@earendil-works/pi-tui/native/${platform}/prebuilds/!(${platform}-${arch})/**`,
-    '!**/node_modules/node-pty/{build,src,deps,third_party}/**'
+    '!**/node_modules/.keep'
   ]
 }
 exports.getNativeModuleFilters = getNativeModuleFilters
@@ -266,16 +235,9 @@ exports.default = async function (context) {
   await prepareNativeModulesForElectron(context)
   buildSelectionPanel({ platform, arch })
   buildExternalApp({ platform, arch, packaging: true })
-  buildTerminalScope({ platform, arch, packaging: true })
-  prepareNodePty({ projectRoot: context.packager.projectDir, platform, arch })
   assertPrebuiltPackages(platform, arch)
 
-  console.log(`Downloading bundled binaries for ${platform}-${arch}...`)
-  execSync(`node "${path.join(__dirname, '../download-binaries.js')}" ${platform} ${arch} --packaging`, {
-    stdio: 'inherit'
-  })
-  // Fail the build rather than ship a half-empty resources/binaries/<platform>.
-  require('../download-binaries').verifyBundledBinaries(platform, arch)
+  // Lite edition bundles no external CLI toolchains.
   if (platform === 'darwin') stripMacMiseSymbols(context.packager.projectDir, arch)
 
   const excludePackages = async (packagesToExclude) => {
