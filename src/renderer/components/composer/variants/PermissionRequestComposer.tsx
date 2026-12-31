@@ -333,7 +333,8 @@ function KnowledgeWriteDestination({ baseId, groupId }: { baseId: string; groupI
     error: baseError
   } = useQuery('/knowledge-bases/:id', {
     params: { id: baseId },
-    enabled: groupId === undefined
+    // Knowledge base APIs are removed in Lite; render the fallback label without querying.
+    enabled: false
   })
   const {
     data: item,
@@ -341,7 +342,7 @@ function KnowledgeWriteDestination({ baseId, groupId }: { baseId: string; groupI
     error
   } = useQuery('/knowledge-items/:id', {
     params: { id: groupId ?? '' },
-    enabled: groupId !== undefined
+    enabled: false
   })
 
   if (groupId === undefined) {

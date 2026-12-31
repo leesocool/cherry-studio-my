@@ -119,7 +119,10 @@ export const SIDEBAR_APPS: readonly SidebarApp[] = SIDEBAR_APP_DEFINITIONS.filte
   LITE_SIDEBAR_APP_IDS.includes(app.id)
 )
 
-const SIDEBAR_APP_BY_ID: Record<SidebarAppId, SidebarApp> = SIDEBAR_APPS.reduce(
+// Lookups by id must cover the full registry (not just LITE_SIDEBAR_APP_IDS):
+// background hooks and tab utilities call `getSidebarApp('agents')!` to resolve
+// conversation routes/metadata even when an app is hidden from the sidebar.
+const SIDEBAR_APP_BY_ID: Record<SidebarAppId, SidebarApp> = SIDEBAR_APP_DEFINITIONS.reduce(
   (acc, app) => {
     acc[app.id] = app
     return acc
