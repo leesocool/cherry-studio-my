@@ -34,7 +34,6 @@ import { nutstoreHandlers } from './nutstore'
 import { oauthHandlers } from './oauth'
 import { openclawHandlers } from './openclaw'
 import { ovmsHandlers } from './ovms'
-import { pdfjsHandlers } from './pdfjs'
 import { pluginHandlers } from './plugin'
 import { printHandlers } from './print'
 import { profileHandlers } from './profile'
@@ -51,7 +50,6 @@ import { traceHandlers } from './trace'
 import { translateHandlers } from './translate'
 import { trashHandlers } from './trash'
 import { vaultHandlers } from './vault'
-import { webSearchHandlers } from './webSearch'
 import { webviewHandlers } from './webview'
 import { windowHandlers } from './window'
 
@@ -104,7 +102,6 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...oauthHandlers,
   ...openclawHandlers,
   ...ovmsHandlers,
-  ...pdfjsHandlers,
   ...pluginHandlers,
   ...printHandlers,
   ...assistantHandlers,
@@ -124,7 +121,6 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...toolResultHandlers,
   ...traceHandlers,
   ...trashHandlers,
-  ...webSearchHandlers,
   ...webviewHandlers,
   ...windowHandlers
 }

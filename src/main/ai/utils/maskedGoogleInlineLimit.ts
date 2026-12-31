@@ -52,18 +52,31 @@ export function withMaskedGoogleInlineLimit(next: FetchFunction): FetchFunction 
     const bytes = Buffer.from(data, 'base64')
     let output: Buffer
     try {
-      const sharp = (await import('sharp')).default
+      const { nativeImage } = await import('electron')
       init.signal?.throwIfAborted()
-      const pipeline = sharp(bytes, { limitInputPixels: MAX_IMAGE_EDIT_INPUT_PIXELS })
-      const metadata = await pipeline.metadata()
-      init.signal?.throwIfAborted()
-      // Chromium ignores WebP EXIF orientation, so previews and masks use the original pixels.
-      // Sharp would reorient those pixels and misalign the base image with the mask.
-      if (metadata.format !== 'webp') pipeline.autoOrient()
-      output = await pipeline
-        .flatten({ background: '#ffffff' })
-        .jpeg({ quality: GOOGLE_INLINE_FALLBACK_JPEG_QUALITY })
-        .toBuffer()
+      const img = nativeImage.createFromBuffer(bytes)
+      if (img.isEmpty()) throw failInlineLimit()
+      const { width, height } = img.getSize()
+      if (!width || !height || width * height > MAX_IMAGE_EDIT_INPUT_PIXELS) throw failInlineLimit()
+      const bmp = img.toBitmap()
+      const hasAlpha = (() => {
+        for (let i = 3; i < bmp.length; i += 4) if (bmp[i] !== 255) return true
+        return false
+      })()
+      let flat = img
+      if (hasAlpha) {
+        const out = Buffer.alloc(bmp.length)
+        for (let i = 0; i < bmp.length; i += 4) {
+          const a = bmp[i + 3] / 255
+          const inv = 1 - a
+          out[i] = Math.round(bmp[i] * a + 255 * inv)
+          out[i + 1] = Math.round(bmp[i + 1] * a + 255 * inv)
+          out[i + 2] = Math.round(bmp[i + 2] * a + 255 * inv)
+          out[i + 3] = 255
+        }
+        flat = nativeImage.createFromBitmap(out, { width, height })
+      }
+      output = flat.toJPEG(GOOGLE_INLINE_FALLBACK_JPEG_QUALITY)
     } catch {
       init.signal?.throwIfAborted()
       throw failInlineLimit()

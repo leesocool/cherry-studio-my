@@ -14,42 +14,6 @@ const { buildExternalApp } = require('../../native/external-app/build.cjs')
 // if you want to add new prebuild binaries packages with different architectures, you can add them here
 // please add to allX64 and allArm64 from pnpm-lock.yaml
 const packages = [
-  // anydoc converts binary office documents to markdown for the knowledge base.
-  // It ships no win32-arm64 build and no wasm fallback, so existing formats use
-  // their legacy readers there while newly supported .ppt fails visibly.
-  '@firecrawl/anydoc-darwin-arm64',
-  '@firecrawl/anydoc-darwin-x64',
-  '@firecrawl/anydoc-linux-arm64-gnu',
-  '@firecrawl/anydoc-linux-arm64-musl',
-  '@firecrawl/anydoc-linux-x64-gnu',
-  '@firecrawl/anydoc-linux-x64-musl',
-  '@firecrawl/anydoc-win32-x64-msvc',
-  '@img/sharp-darwin-arm64',
-  '@img/sharp-darwin-x64',
-  '@img/sharp-libvips-darwin-arm64',
-  '@img/sharp-libvips-darwin-x64',
-  '@img/sharp-libvips-linux-arm64',
-  '@img/sharp-libvips-linuxmusl-arm64',
-  '@img/sharp-libvips-linux-x64',
-  '@img/sharp-libvips-linuxmusl-x64',
-  '@img/sharp-linux-arm64',
-  '@img/sharp-linux-x64',
-  '@img/sharp-linuxmusl-arm64',
-  '@img/sharp-linuxmusl-x64',
-  '@img/sharp-win32-arm64',
-  '@img/sharp-win32-x64',
-  '@napi-rs/system-ocr-darwin-arm64',
-  '@napi-rs/system-ocr-darwin-x64',
-  '@napi-rs/system-ocr-win32-arm64-msvc',
-  '@napi-rs/system-ocr-win32-x64-msvc',
-  '@napi-rs/canvas-linux-x64-gnu',
-  '@napi-rs/canvas-linux-x64-musl',
-  '@napi-rs/canvas-linux-arm64-gnu',
-  '@napi-rs/canvas-linux-arm64-musl',
-  '@napi-rs/canvas-darwin-x64',
-  '@napi-rs/canvas-darwin-arm64',
-  '@napi-rs/canvas-win32-x64-msvc',
-  '@napi-rs/canvas-win32-arm64-msvc',
   '@node-rs/xxhash-darwin-arm64',
   '@node-rs/xxhash-darwin-x64',
   '@node-rs/xxhash-linux-arm64-gnu',
@@ -57,15 +21,7 @@ const packages = [
   '@node-rs/xxhash-linux-x64-gnu',
   '@node-rs/xxhash-linux-x64-musl',
   '@node-rs/xxhash-win32-arm64-msvc',
-  '@node-rs/xxhash-win32-x64-msvc',
-  // which adds a windows-arm64 build (upstream ships none). Note the package names use
-  // `windows`, not `win32` — see platformTokens below for why the keep-filter must match both.
-  // Screen capture backend. Its platform binaries are npm sibling packages, not nested
-  // under the main package, so they are declared in optionalDependencies like every other
-  // family here — that is what puts them at top-level node_modules where the keep/exclude
-  // filters and the asarUnpack glob can see them. loong64 is omitted: not a target arch.
-  // macOS permission prompts. Unlike everything above, one package covers both arches.
-  'node-mac-permissions'
+  '@node-rs/xxhash-win32-x64-msvc'
 ]
 
 /**
@@ -74,9 +30,7 @@ const packages = [
  * excluded everywhere else — otherwise a Windows or Linux package cross-built on a Mac
  * would ship a darwin-only `.node`.
  */
-const platformOnlyPackages = {
-  darwin: ['node-mac-permissions']
-}
+const platformOnlyPackages = {}
 
 const platformToArch = {
   mac: 'darwin',

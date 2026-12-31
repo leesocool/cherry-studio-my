@@ -10,7 +10,6 @@ import { defineConfig } from 'vite'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
-const pdfjsRoot = dirname(require.resolve('pdfjs-dist/package.json'))
 
 export default defineConfig(({ mode }) => ({
   root,
@@ -30,9 +29,7 @@ export default defineConfig(({ mode }) => ({
       async closeBundle() {
         const output = resolve(root, 'dist')
         await mkdir(resolve(output, 'assets'), { recursive: true })
-        for (const directory of ['cmaps', 'standard_fonts']) {
-          await cp(resolve(pdfjsRoot, directory), resolve(output, 'assets', directory), { recursive: true })
-        }
+        // PDF preview removed in Lite edition
         const stylesheet = resolve(output, 'styles.css')
         const css = postcss.parse(await readFile(stylesheet, 'utf8'))
         const animations = new Map<string, string>()
@@ -95,7 +92,7 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       output: {
         entryFileNames: (chunk) =>
-          chunk.name.includes('xlsxParser') ? 'assets/xlsx.worker.js' : 'assets/pdf.worker.js',
+          'assets/xlsx.worker.js',
         chunkFileNames: 'assets/[name]-[hash].js'
       }
     }

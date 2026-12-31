@@ -278,6 +278,10 @@ class FileStorage {
   private async readFileCore(filePath: string): Promise<string> {
     const fileExtension = path.extname(filePath).toLowerCase()
 
+    if (fileExtension === '.pdf') {
+      throw new Error('PDF text extraction is not supported in Lite edition')
+    }
+
     if (documentExts.includes(fileExtension)) {
       try {
         if (fileExtension === '.doc') {

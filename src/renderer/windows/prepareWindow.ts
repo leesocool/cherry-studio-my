@@ -3,7 +3,6 @@ import { DataApiDevtools } from '@data/utils/dataApiDevtools'
 import { registerCherryCloudModelPresentation } from '@renderer/components/cherryCloud/modelPresentation'
 import { initI18n } from '@renderer/i18n/resolver'
 import { appEditionService } from '@renderer/services/AppEditionService'
-import { initSentry } from '@renderer/services/sentry'
 import type { UnifiedPreferenceKeyType } from '@shared/data/preference/preferenceTypes'
 
 interface PrepareWindowOptions {
@@ -21,7 +20,6 @@ interface PrepareWindowOptions {
  * to defaults plus lazy per-key self-heal in `usePreference`.
  */
 export async function prepareWindow(options: PrepareWindowOptions): Promise<void> {
-  initSentry()
   registerCherryCloudModelPresentation()
 
   // Window-scoped dev bootstrap: expose the DataApi DevTools control surface

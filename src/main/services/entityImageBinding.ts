@@ -29,12 +29,12 @@ export async function withCreatedImageEntry<T>(
   bind: (fileId: FileEntryId) => MaybePromise<T>
 ): Promise<T> {
   const fileManager = application.get('FileManager')
-  const webp = await transcodeToEntityWebp(bytes)
+  const png = await transcodeToEntityWebp(bytes)
   const entry = await fileManager.createInternalEntry({
     source: 'bytes',
-    data: webp,
+    data: png,
     name: 'image',
-    ext: 'webp',
+    ext: 'png',
     cleanupPolicy
   })
   try {

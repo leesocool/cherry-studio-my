@@ -22,22 +22,16 @@ function lazyHandler<Feature extends FileProcessorFeature>(
 export const processorRegistry = {
   tesseract: {
     runtime: 'local',
-    isSupported: () => true,
-    capabilities: {
-      image_to_text: lazyHandler('background', async () =>
-        import('./tesseract/imageToText/handler').then(({ tesseractImageToTextHandler }) => tesseractImageToTextHandler)
-      )
-    }
+    isSupported: () => false,
+    capabilities: {}
   },
+
   system: {
     runtime: 'local',
-    isSupported: () => isMac || isWin,
-    capabilities: {
-      image_to_text: lazyHandler('background', async () =>
-        import('./system/imageToText/handler').then(({ systemImageToTextHandler }) => systemImageToTextHandler)
-      )
-    }
+    isSupported: () => false,
+    capabilities: {}
   },
+
   paddleocr: {
     runtime: 'remote',
     isSupported: () => true,
@@ -94,14 +88,11 @@ export const processorRegistry = {
     }
   },
   minicpm: {
-    runtime: 'remote',
-    isSupported: () => true,
-    capabilities: {
-      image_to_text: lazyHandler('background', async () =>
-        import('./minicpm/imageToText/handler').then(({ minicpmImageToTextHandler }) => minicpmImageToTextHandler)
-      )
-    }
+    runtime: 'local',
+    isSupported: () => false,
+    capabilities: {}
   },
+
   mistral: {
     runtime: 'remote',
     isSupported: () => true,

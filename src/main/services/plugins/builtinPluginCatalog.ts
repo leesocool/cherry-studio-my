@@ -7,7 +7,6 @@ import { genUiPlugin, genUiMcp } from './builtin/genUi/plugin'
 import { imagePlugin } from './builtin/imageGeneration/plugin'
 import { knowledgePlugin, knowledgeMcp } from './builtin/knowledge/plugin'
 import { schedulesPlugin, schedulesMcp } from './builtin/schedules/plugin'
-import { webPlugin } from './builtin/webSearch/plugin'
 import {
   AGENT_LIST_TOOL_NAME,
   MEMORY_TOOL_NAME,
@@ -37,7 +36,6 @@ export {
   memoryInstructions,
   schedulesMcp,
   schedulesPlugin,
-  webPlugin,
   workspaceMcp,
   workspacePlugin
 }
@@ -51,7 +49,6 @@ export const builtinAgentPlugins = [
   extensionsPlugin,
   filesPlugin,
   appPlugin,
-  webPlugin,
   imagePlugin,
   genUiPlugin,
   ...automationPlugins,

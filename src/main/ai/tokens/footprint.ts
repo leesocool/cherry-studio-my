@@ -296,8 +296,10 @@ function imageBytesWithinBudget(value: DataContent | URL, maxBytes: number): Buf
  */
 async function dimensionsFromBytes(bytes: Buffer): Promise<ImageDims | undefined> {
   try {
-    const { default: sharp } = await import('sharp')
-    const { width, height } = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS }).metadata()
+    const { nativeImage } = await import('electron')
+    const img = nativeImage.createFromBuffer(bytes)
+    if (img.isEmpty()) return undefined
+    const { width, height } = img.getSize()
     return width && height ? { width, height } : undefined
   } catch {
     return undefined

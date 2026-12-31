@@ -1,16 +1,4 @@
-import {
-  Bell,
-  Cloud,
-  Command,
-  HardDrive,
-  Info,
-  Package,
-  Plug,
-  Palette,
-  Search,
-  Settings2,
-  TextCursorInput
-} from 'lucide-react'
+import { Bell, Cloud, Command, HardDrive, Info, Package, Plug, Palette, Settings2, TextCursorInput } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'
 
@@ -57,12 +45,6 @@ export const BUILTIN_TOOLS_GROUP_KEY = 'settings.menuGroups.builtinTools'
 export const settingsMenu: readonly SettingsMenuEntry[] = [{ route: '/settings/provider', titleKey: 'settings.provider.title', icon: createElement(Cloud) },
 { route: '/settings/model', titleKey: 'settings.model', icon: createElement(Package) },
 { route: '/settings/mcp', titleKey: 'settings.mcp.title', icon: createElement(Plug) },
-{
-    route: '/settings/websearch',
-    titleKey: 'settings.tool.websearch.title',
-    icon: createElement(Search),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
-  },
 {
     route: '/settings/general',
     titleKey: 'settings.general.common.title',

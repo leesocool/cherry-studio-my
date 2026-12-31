@@ -13,7 +13,6 @@ import {
   cliSkills,
   codeMatePlugin,
   knowledgeMcp,
-  webPlugin,
   type BuiltinPlugin
 } from './builtinPluginCatalog'
 import {
@@ -48,7 +47,6 @@ export {
   memoryInstructions,
   schedulesMcp,
   schedulesPlugin,
-  webPlugin,
   workspaceMcp,
   workspacePlugin
 } from './builtinPluginCatalog'
@@ -103,10 +101,7 @@ export function builtinMcpGuidanceWithServers(context: GuidanceContext) {
   const citations = buildCitationInstructions(lookups)
   if (citations) {
     const server =
-      context.webSearchEnabled ||
-      webPlugin.mcpServers[0].tools.some((tool) => context.referenceTool?.(CHERRY_MCP_SERVER.WEB_SEARCH, tool))
-        ? CHERRY_MCP_SERVER.WEB_SEARCH
-        : CHERRY_MCP_SERVER.KNOWLEDGE
+      CHERRY_MCP_SERVER.KNOWLEDGE
     sections.push(['citations', 'guidance', citations, server] as const)
   }
   return sections
@@ -123,9 +118,14 @@ export function builtinChatGuidance(
 ) {
   const sections = builtinMcpGuidance({
     ...context,
-    webSearchEnabled: context.webSearchEnabled && isPluginToolEnabled(webPlugin, 'web_search')
+    webSearchEnabled: context.webSearchEnabled
   }).map(([, , text]) => text)
-  if (context.webSearchEnabled) sections.push(webPlugin.dateContext(now ?? new Date()))
+  if (context.webSearchEnabled) {
+    const year = (now ?? new Date()).getFullYear()
+    const month = String((now ?? new Date()).getMonth() + 1).padStart(2, '0')
+    const day = String((now ?? new Date()).getDate()).padStart(2, '0')
+    sections.push(`<current-date>${year}-${month}-${day}</current-date>`)
+  }
   return sections
 }
 

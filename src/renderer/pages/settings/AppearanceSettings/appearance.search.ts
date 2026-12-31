@@ -38,11 +38,6 @@ export const entries: SettingsSearchEntry[] = [
     aliases: ['sidebar', '侧边栏']
   },
   {
-    anchorId: 'work-list-position',
-    titleKey: 'settings.display.list_position.work',
-    groupKey: 'settings.general.common.sections.display'
-  },
-  {
     anchorId: 'font-global',
     titleKey: 'settings.display.font.global',
     groupKey: 'settings.display.font.title'

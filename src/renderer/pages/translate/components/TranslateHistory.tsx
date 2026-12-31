@@ -29,7 +29,6 @@ import type { TranslateHistory, TranslateLanguage } from '@shared/data/types/tra
 import { createFileEntryHandle } from '@shared/utils/file'
 
 import {
-  isPdfTranslation,
   loadTranslationFiles,
   saveTranslationFileAs,
   type TranslationFiles
@@ -514,7 +513,7 @@ const FileHistoryBody: FC<{ item: DisplayedTranslateHistoryItem; onReuse: (files
   const source = files?.source?.path ? files.source : null
   const target = files?.target?.path ? files.target : null
   const targetPath = target?.path ?? null
-  const canPreview = isPdfTranslation(item) && Boolean(source?.path && targetPath)
+  const canPreview = false
 
   const runFileAction = useCallback(
     async (action: () => Promise<void>, failureMessage: string) => {

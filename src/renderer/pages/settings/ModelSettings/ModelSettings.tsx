@@ -26,7 +26,7 @@ import { scrollIntoView } from '@renderer/utils/dom'
 import { cn } from '@renderer/utils/style'
 import { TRANSLATE_PROMPT } from '@shared/ai/prompts'
 import type { Model } from '@shared/data/types/model'
-import { isGenerateImageModel, isNonChatModel } from '@shared/utils/model'
+import { isNonChatModel } from '@shared/utils/model'
 
 const TopicNamingSettings = lazy(() =>
   import('./TopicNamingSettings').then((module) => ({ default: module.TopicNamingSettings }))
@@ -43,7 +43,6 @@ interface ModelSettingsProps {
   showSettingsButton?: boolean
   showDescription?: boolean
   showDividers?: boolean
-  showPaintingModel?: boolean
   modelFilter?: (model: Model) => boolean
   autoFillEmptyModels?: boolean
   onDefaultModelSelected?: (model: Model) => void | Promise<void>
@@ -132,7 +131,6 @@ const ModelSettings: FC<ModelSettingsProps> = ({
   showSettingsButton = true,
   showDescription = true,
   showDividers = true,
-  showPaintingModel = true,
   modelFilter,
   autoFillEmptyModels = false,
   onDefaultModelSelected,
@@ -140,16 +138,8 @@ const ModelSettings: FC<ModelSettingsProps> = ({
   focus,
   className
 }) => {
-  const {
-    defaultModel,
-    quickModel,
-    translateModel,
-    paintingModel,
-    setDefaultModel,
-    setQuickModel,
-    setTranslateModel,
-    setPaintingModel
-  } = useDefaultModel()
+  const { defaultModel, quickModel, translateModel, setDefaultModel, setQuickModel, setTranslateModel } =
+    useDefaultModel()
   const { providers } = useProviders({ enabled: true })
   const [activePanel, setActivePanel] = useState<ModelSettingsPanel>(null)
   const { theme } = useTheme()
@@ -169,7 +159,6 @@ const ModelSettings: FC<ModelSettingsProps> = ({
     (model: Model) => !isNonChatModel(model) && (modelFilter?.(model) ?? true),
     [modelFilter]
   )
-  const paintingModelFilter = useCallback((model: Model) => isGenerateImageModel(model), [])
   const selectableDefaultModel = defaultModel && chatModelFilter(defaultModel) ? defaultModel : undefined
   const selectableQuickModel = quickModel && chatModelFilter(quickModel) ? quickModel : undefined
   const selectableTranslateModel = translateModel && translateModelFilter(translateModel) ? translateModel : undefined
@@ -207,14 +196,6 @@ const ModelSettings: FC<ModelSettingsProps> = ({
       void setTranslateModel(selected)
     },
     [setTranslateModel]
-  )
-
-  const onSelectPainting = useCallback(
-    (selected: Model | undefined) => {
-      if (!selected) return
-      void setPaintingModel(selected)
-    },
-    [setPaintingModel]
   )
 
   const onResetTranslatePrompt = () => {
@@ -345,27 +326,7 @@ const ModelSettings: FC<ModelSettingsProps> = ({
               placeholder={t('settings.models.empty')}
             />
           </ModelSettingRow>
-          {showPaintingModel && (
-            <>
-              <SettingDivider className={dividerClassName} />
-              <ModelSettingRow
-                compact={compact}
-                id={compact ? undefined : 'setting-model-painting-model'}
-                icon={<Palette size={16} className="lucide-custom shrink-0 text-foreground" />}
-                title={t('settings.models.painting_model')}
-                description={showDescription ? t('settings.models.painting_model_description') : undefined}>
-                <DefaultModelSelector
-                  model={paintingModel}
-                  providers={providers}
-                  filter={paintingModelFilter}
-                  showSubscriptionOffers={false}
-                  compact={compact}
-                  onSelect={onSelectPainting}
-                  placeholder={t('settings.models.empty')}
-                />
-              </ModelSettingRow>
-            </>
-          )}
+          
         </SettingGroup>
       </ContainerComponent>
       {showSettingsButton && (

@@ -16,7 +16,6 @@ import { createFilesServer } from '@main/ai/mcp/servers/filesServer'
 import { createGenUiServer } from '@main/ai/mcp/servers/genUiServer'
 import { createImageGenerationServer } from '@main/ai/mcp/servers/imageGenerationServer'
 import { createSchedulesServer } from '@main/ai/mcp/servers/schedulesServer'
-import { createWebSearchServer } from '@main/ai/mcp/servers/webSearchServer'
 import { createWorkspaceServer } from '@main/ai/mcp/servers/workspaceServer'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
 import { CHERRY_MCP_SERVER, type CherryMcpServerId } from '@shared/ai/tools/cherryToolIdentity'
@@ -250,11 +249,6 @@ export function buildAgentMcpServers(
         allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.APP),
         resolvedGuidance: serverGuidance(CHERRY_MCP_SERVER.APP)
       }),
-    [CHERRY_MCP_SERVER.WEB_SEARCH]: () =>
-      createWebSearchServer({
-        allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.WEB_SEARCH),
-        resolvedGuidance: serverGuidance(CHERRY_MCP_SERVER.WEB_SEARCH)
-      }),
     [CHERRY_MCP_SERVER.IMAGE_GENERATION]: () =>
       createImageGenerationServer({
         allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.IMAGE_GENERATION),
@@ -264,7 +258,9 @@ export function buildAgentMcpServers(
       createGenUiServer({
         allowedTools: allowedToolsFor(CHERRY_MCP_SERVER.GEN_UI),
         resolvedGuidance: serverGuidance(CHERRY_MCP_SERVER.GEN_UI)
-      })
+      }),
+    // Lite edition: built-in web search disabled (exhaustiveness placeholder only; never mounted).
+    [CHERRY_MCP_SERVER.WEB_SEARCH]: () => new RuntimeMcpServer({ name: 'web-search-disabled', version: '1.0.0' })
   }
 
   for (const serverId of Object.values(CHERRY_MCP_SERVER)) {

@@ -25,11 +25,13 @@ export async function cacheBrowserFavicons(icons: ReadonlyMap<string, Buffer>, s
       if (type?.ext === 'ico') {
         if (bytes.length <= 32 * 1024) prepared.set(url.origin, `data:image/x-icon;base64,${bytes.toString('base64')}`)
       } else {
-        const sharp = (await import('sharp')).default
-        const png = await sharp(bytes, { limitInputPixels: 1_000_000, failOn: 'none' })
-          .resize(32, 32, { fit: 'inside', withoutEnlargement: true })
-          .png()
-          .toBuffer()
+        const { nativeImage } = await import('electron')
+        const img = nativeImage.createFromBuffer(bytes)
+        if (img.isEmpty()) continue
+        const size = img.getSize()
+        const scale = Math.min(1, 32 / Math.max(size.width, size.height, 1))
+        const resized = scale < 1 ? img.resize({ width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)), quality: 'good' }) : img
+        const png = resized.toPNG()
         if (png.length <= 16 * 1024) prepared.set(url.origin, `data:image/png;base64,${png.toString('base64')}`)
       }
     } catch (error) {

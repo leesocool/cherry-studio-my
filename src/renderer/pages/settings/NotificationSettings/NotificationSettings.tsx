@@ -37,7 +37,6 @@ const NotificationSettings: FC = () => {
   const [notificationSettings, setNotificationSettings] = useMultiplePreferences({
     assistant: 'app.notification.assistant.enabled',
     backup: 'app.notification.backup.enabled',
-    knowledge: 'app.notification.knowledge.enabled',
     update: 'app.notification.update.enabled',
     system: 'app.notification.center.system.enabled',
     usage: 'app.notification.center.usage.enabled',
@@ -157,8 +156,8 @@ const NotificationSettings: FC = () => {
           <SettingRowTitle>{t('settings.notification.system_popups')}</SettingRowTitle>
           <Switch
             aria-label={t('settings.notification.system_popups')}
-            checked={notificationSettings.assistant || notificationSettings.backup || notificationSettings.knowledge}
-            onCheckedChange={(value) => void saveSettings({ assistant: value, backup: value, knowledge: value })}
+            checked={notificationSettings.assistant || notificationSettings.backup}
+            onCheckedChange={(value) => void saveSettings({ assistant: value, backup: value })}
           />
         </SettingRow>
         <SettingDivider className={settingsFlatDividerClassName} />
@@ -180,15 +179,6 @@ const NotificationSettings: FC = () => {
             aria-label={t('settings.notification.backup')}
             checked={notificationSettings.backup}
             onCheckedChange={(v) => handleNotificationChange('backup', v)}
-          />
-        </SettingRow>
-        <SettingDivider className={settingsFlatDividerClassName} />
-        <SettingRow id="setting-notifications-knowledge-embed-notification" className="scroll-mt-6">
-          <SettingRowTitle>{t('settings.notification.knowledge_embed')}</SettingRowTitle>
-          <Switch
-            aria-label={t('settings.notification.knowledge_embed')}
-            checked={notificationSettings.knowledge}
-            onCheckedChange={(v) => handleNotificationChange('knowledge', v)}
           />
         </SettingRow>
         <SettingDivider className={settingsFlatDividerClassName} />

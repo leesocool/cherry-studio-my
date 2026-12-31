@@ -71,20 +71,6 @@ export const entries: SettingsSearchEntry[] = [
     aliases: ['gpu']
   },
   {
-    anchorId: 'prompt-prediction',
-    titleKey: 'agent.input.suggestions.label',
-    groupKey: 'settings.general.sections.agent',
-    descriptionKey: 'agent.input.suggestions.hint',
-    aliases: ['prompt suggestions', '下一问建议', 'Tab']
-  },
-  {
-    anchorId: 'commit-attribution',
-    titleKey: 'settings.general.commit_attribution.title',
-    groupKey: 'settings.general.sections.agent',
-    descriptionKey: 'settings.general.commit_attribution.description',
-    aliases: ['attribution', 'Co-Authored-By', 'Claude Code', '署名', '共同作者']
-  },
-  {
     anchorId: 'enable-developer-mode',
     titleKey: 'settings.developer.enable_developer_mode',
     groupKey: 'settings.general.sections.developer'
@@ -104,13 +90,6 @@ export const entries: SettingsSearchEntry[] = [
     anchorId: 'context-enabled',
     titleKey: 'settings.models.context_management.enabled',
     groupKey: 'settings.models.context_management.title'
-  },
-  {
-    anchorId: 'agent-language',
-    titleKey: 'settings.agent.language.label',
-    groupKey: 'settings.general.sections.agent',
-    descriptionKey: 'settings.agent.language.description',
-    aliases: ['language', 'agent language', 'reply language']
   },
   {
     anchorId: 'retry-enabled',

@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 import type { DirectEndpoint } from '@shared/data/remoteContract/types'
-import type { RemoteProviderId, WebSearchCapability as SharedWebSearchCapability } from '@cherrystudio/web-search'
+import type { LocalWebSearchCapability as SharedWebSearchCapability, RemoteProviderId } from '@shared/data/presets/webSearchCatalogLite'
 import type { AgentSessionWorkspaceSource } from '@shared/data/api/schemas/agentWorkspaces'
 import type { BootConfigPreferenceKeys } from '@shared/data/bootConfig/bootConfigTypes'
 import type { LocalChatSettings } from '@shared/data/presets/localLlm'

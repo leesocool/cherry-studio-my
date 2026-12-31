@@ -17,7 +17,6 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { extractLegacyDocText } from '@main/utils/legacyDoc'
 import { tryExtractLegacyXlsText } from '@main/utils/legacyXls'
-import { extractPdfText } from '@main/utils/pdf'
 import type { FileEntryId } from '@shared/data/types/file'
 import { FILE_TYPE } from '@shared/types/file'
 import { documentExts, getFileTypeByExt } from '@shared/utils/file'
@@ -41,7 +40,7 @@ export function noExtractableTextNote(filename: string): string {
 async function extract(entryId: FileEntryId, ext: string, signal?: AbortSignal): Promise<string | null> {
   const { content } = await application.get('FileManager').read(entryId, { encoding: 'binary' })
 
-  if (ext === 'pdf') return (await extractPdfText(content)).trim()
+  if (ext === 'pdf') return 'PDF text extraction is disabled in this Lite build. Please use a PDF-capable model directly or convert PDF to text.'
 
   if (ext === 'doc') return extractLegacyDocText(Buffer.from(content))
   if (ext === 'xls') {

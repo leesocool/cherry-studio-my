@@ -1,5 +1,3 @@
-import type Tesseract from 'tesseract.js'
-
 import type { TranslateLangCode } from '@shared/data/preference/preferenceTypes'
 import type { ImageFileMetadata } from '@shared/data/types/legacyFile'
 
@@ -116,7 +114,7 @@ export type OcrTesseractProvider = {
 } & ImageOcrProvider &
   BuiltinOcrProvider
 
-export type TesseractLangCode = Tesseract.LanguageCode
+export type TesseractLangCode = string
 
 // System Types
 export type OcrSystemConfig = OcrProviderBaseConfig & {

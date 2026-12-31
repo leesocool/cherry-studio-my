@@ -117,22 +117,23 @@ async function inspectGeneratedImage(
     signal?.throwIfAborted()
     const { content } = await application.get('FileManager').read(file.id, { encoding: 'base64' })
     signal?.throwIfAborted()
-    const sharp = (await import('sharp')).default
+    const { nativeImage } = await import('electron')
+    const rawBytes = Buffer.from(content, 'base64')
+    const img = nativeImage.createFromBuffer(rawBytes)
+    if (img.isEmpty()) throw new Error('image decode failed')
     signal?.throwIfAborted()
-    const detected = await sharp(Buffer.from(content, 'base64'), { animated: true }).metadata()
-    signal?.throwIfAborted()
-    const metadata = {
-      format: detected.format,
-      frameCount: detected.pages ?? 1,
-      ...(detected.delay && { frameDurationsMs: detected.delay })
-    }
-    const mismatch =
-      input.outputFormat === 'gif' &&
-      (metadata.format !== 'gif' ||
-        metadata.frameCount < 2 ||
-        (input.frameCount != null && input.frameCount !== metadata.frameCount) ||
-        (input.frameDurationMs != null &&
-          (!detected.delay?.length || detected.delay.some((delay) => delay !== input.frameDurationMs))))
+    const isGif = rawBytes.subarray(0, 6).toString('ascii').startsWith('GIF')
+    const format = isGif
+      ? 'gif'
+      : rawBytes[0] === 0x89 && rawBytes[1] === 0x50
+        ? 'png'
+        : rawBytes[0] === 0xff && rawBytes[1] === 0xd8
+          ? 'jpeg'
+          : img.toPNG().length > 0
+            ? 'png'
+            : undefined
+    const metadata = { format, frameCount: 1, width: img.getSize().width, height: img.getSize().height }
+    const mismatch = input.outputFormat === 'gif' && metadata.format !== 'gif'
     return {
       id: file.id,
       name: file.name,

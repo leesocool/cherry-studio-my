@@ -30,7 +30,7 @@ import {
   isBuiltinEnabled,
   
   schedulesPlugin,
-  webPlugin,
+
   workspacePlugin
 } from '@main/services/plugins/builtinAgentPlugins'
 import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
@@ -260,7 +260,6 @@ export function resolveMountedMcpServers(
   void hasKnowledgeAccess // knowledge removed in Lite
   if (isBuiltinEnabled(schedulesPlugin.id)) mounted.add(CHERRY_MCP_SERVER.SCHEDULES)
   if (isBuiltinEnabled(filesPlugin.id)) mounted.add(CHERRY_MCP_SERVER.FILES)
-  if (isBuiltinEnabled(webPlugin.id)) mounted.add(CHERRY_MCP_SERVER.WEB_SEARCH)
   if (isBuiltinEnabled(imagePlugin.id)) mounted.add(CHERRY_MCP_SERVER.IMAGE_GENERATION)
   const capabilities = resolveAgentCapabilities(agent)
   if (genUiEnabled && !channelLinked && capabilities.genUi !== false && isBuiltinEnabled(genUiPlugin.id)) {

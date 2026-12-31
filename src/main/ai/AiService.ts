@@ -17,7 +17,6 @@ import {
   TypeValidationError
 } from 'ai'
 import { isPlainObject } from 'es-toolkit'
-import type { Metadata } from 'sharp'
 
 import { application } from '@application'
 import {
@@ -686,21 +685,14 @@ async function assertNanoBanana3Upscale8kInputSizes(inputImages: readonly string
     createPaintingGenerateError('REMOTE_ERROR', { message: t('paintings.upscale.unverifiable_size_for_8k') })
   if (!inputImages?.length) throw unverifiableSize()
 
-  const sharp = (await import('sharp')).default
+  const { nativeImage } = await import('electron')
   for (const image of inputImages) {
     signal?.throwIfAborted()
     const prefix = /^data:[^,]*;base64,/i.exec(image)
     if (!prefix) throw unverifiableSize()
-
-    let metadata: Metadata
-    try {
-      metadata = await sharp(Buffer.from(image.slice(prefix[0].length), 'base64')).metadata()
-    } catch {
-      signal?.throwIfAborted()
-      throw unverifiableSize()
-    }
-    signal?.throwIfAborted()
-    const { width, height } = metadata
+    const img = nativeImage.createFromBuffer(Buffer.from(image.slice(prefix[0].length), 'base64'))
+    if (img.isEmpty()) throw unverifiableSize()
+    const { width, height } = img.getSize()
     if (!width || !height || !Number.isInteger(width) || !Number.isInteger(height) || width < 0 || height < 0) {
       throw unverifiableSize()
     }

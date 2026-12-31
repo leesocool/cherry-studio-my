@@ -44,7 +44,6 @@ import { useModelById, useModels } from '@renderer/hooks/useModel'
 import { useProviders } from '@renderer/hooks/useProvider'
 import { useTopicMutations } from '@renderer/hooks/useTopic'
 import { useTopicAwaitingApproval, useTopicStreamStatus } from '@renderer/hooks/useTopicStreamStatus'
-import { useWebSearchProviders } from '@renderer/hooks/useWebSearch'
 import { composerDraftService } from '@renderer/services/ComposerDraftService'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
@@ -86,7 +85,6 @@ import type { ReasoningEffortOption } from '@shared/types/aiSdk'
 import { imageExts, videoExts } from '@shared/utils/file'
 import { getEffectiveMcpMode } from '@shared/utils/mcp'
 import { isNonChatModel, isVisionModel } from '@shared/utils/model'
-import { resolveReadyWebSearchProvider } from '@shared/utils/webSearch'
 
 import { CherryCloudQuotaNotice } from '../CherryCloudQuotaNotice'
 import { createComposerUserMessageParts, trimComposerDraftBoundaryBlankLines } from '../composerDraft'
@@ -565,11 +563,6 @@ const ChatComposerInner = ({
     customizeFooterAction
   } = useComposerToolbarPinnedTools('chat.input.toolbar.pinned_tools')
   const [modelToolsPreferred] = usePreference('chat.web_search.model_tools_preferred')
-  const {
-    providers: webSearchProviders,
-    defaultSearchKeywordsProvider,
-    defaultFetchUrlsProvider
-  } = useWebSearchProviders()
   const [fontSize] = usePreference('chat.message.font_size')
   const [renderInputMessageAsMarkdown] = usePreference('chat.message.render_as_markdown')
   const [narrowMode] = usePreference('chat.narrow_mode')
@@ -1132,27 +1125,15 @@ const ChatComposerInner = ({
     const provider = providers.find((provider) => provider.id === speedControlModel.providerId)
     return getUnavailableReasoningEfforts(speedControlModel, provider, {
       webSearchEnabled: true,
-      clientSearchAvailable: Boolean(
-        resolveReadyWebSearchProvider(webSearchProviders, defaultSearchKeywordsProvider, 'searchKeywords')
-      ),
-      clientFetchAvailable: Boolean(
-        resolveReadyWebSearchProvider(webSearchProviders, defaultFetchUrlsProvider, 'fetchUrls')
-      ),
+      clientSearchAvailable: false,
+      clientFetchAvailable: false,
       modelToolsPreferred,
       endpointType:
         speedControlModel.endpointTypes?.[0] ??
         (provider ? resolveGatewayChatRoute(provider, speedControlModel)?.endpointType : undefined),
       hasFunctionToolSignals: getEffectiveMcpMode(assistant) !== 'disabled'
     })
-  }, [
-    assistant,
-    defaultFetchUrlsProvider,
-    defaultSearchKeywordsProvider,
-    modelToolsPreferred,
-    providers,
-    speedControlModel,
-    webSearchProviders
-  ])
+  }, [assistant, modelToolsPreferred, providers, speedControlModel])
 
   useEffect(() => {
     if (speedControlModel?.supportsFastMode !== true) setFastMode(false)

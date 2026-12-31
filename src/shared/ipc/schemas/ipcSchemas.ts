@@ -32,7 +32,6 @@ import { nutstoreRequestSchemas } from './nutstore'
 import { oauthRequestSchemas } from './oauth'
 import { openclawRequestSchemas } from './openclaw'
 import { ovmsRequestSchemas } from './ovms'
-import { pdfjsRequestSchemas } from './pdfjs'
 import { type PluginEventSchemas, pluginRequestSchemas } from './plugin'
 import { printRequestSchemas } from './print'
 import { profileRequestSchemas } from './profile'
@@ -50,7 +49,6 @@ import { traceRequestSchemas } from './trace'
 import { type TranslateEventSchemas, translateRequestSchemas } from './translate'
 import { trashRequestSchemas } from './trash'
 import { vaultRequestSchemas } from './vault'
-import { type WebSearchEventSchemas, webSearchRequestSchemas } from './webSearch'
 import { type WebviewEventSchemas, webviewRequestSchemas } from './webview'
 import { type WindowEventSchemas, windowRequestSchemas } from './window'
 
@@ -101,7 +99,6 @@ export const ipcRequestSchemas = {
   ...oauthRequestSchemas,
   ...openclawRequestSchemas,
   ...ovmsRequestSchemas,
-  ...pdfjsRequestSchemas,
   ...pluginRequestSchemas,
   ...printRequestSchemas,
   ...assistantRequestSchemas,
@@ -121,7 +118,6 @@ export const ipcRequestSchemas = {
   ...toolResultRequestSchemas,
   ...traceRequestSchemas,
   ...trashRequestSchemas,
-  ...webSearchRequestSchemas,
   ...webviewRequestSchemas,
   ...windowRequestSchemas
 } satisfies Record<string, RouteDef>
@@ -135,6 +131,6 @@ export type IpcRoute = keyof IpcRequestSchemas
  * the renderer trusts them and never re-parses). Each migrated domain intersects
  * its own `*EventSchemas` type here.
  */
-export type IpcEventSchemas = AgentEventSchemas & AiEventSchemas & AppEventSchemas & BackupEventSchemas & BinaryEventSchemas & BrowserEventSchemas & ChannelEventSchemas & CherryCloudEventSchemas & FileEventSchemas & FileObservationEventSchemas & McpEventSchemas & NavigationEventSchemas & NotificationEventSchemas & PluginEventSchemas & RedactionEventSchemas & SelectionEventSchemas & ShortcutEventSchemas & SystemEventSchemas & TabEventSchemas & TerminalEventSchemas & TranslateEventSchemas & WebSearchEventSchemas & WebviewEventSchemas & WindowEventSchemas
+export type IpcEventSchemas = AgentEventSchemas & AiEventSchemas & AppEventSchemas & BackupEventSchemas & BinaryEventSchemas & BrowserEventSchemas & ChannelEventSchemas & CherryCloudEventSchemas & FileEventSchemas & FileObservationEventSchemas & McpEventSchemas & NavigationEventSchemas & NotificationEventSchemas & PluginEventSchemas & RedactionEventSchemas & SelectionEventSchemas & ShortcutEventSchemas & SystemEventSchemas & TabEventSchemas & TerminalEventSchemas & TranslateEventSchemas & WebviewEventSchemas & WindowEventSchemas
 /** Union of all declared event names. */
 export type IpcEventName = keyof IpcEventSchemas

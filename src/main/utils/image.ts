@@ -1,132 +1,105 @@
-/** Target square dimension for normalized entity images (avatar / logo). */
+import { decodeNativeImage, hasAlphaPixels, resizeWithin, toJpegBuffer } from './nativeImageOps'
+
 const ENTITY_IMAGE_DIMENSION = 128
-/** Decode-work bound: a small file can still declare huge dimensions (bomb). */
-const MAX_ENTITY_INPUT_PIXELS = 100_000_000
-/** Longest edge for model-bound images. Every vision provider downscales below this on its own
- *  (Anthropic 1568, DeepSeek ~1300-equivalent), but an 8192+ edge is a hard provider reject.
- *  ponytail: one constant for all providers; make it a `Model` field if one ever needs more. */
 const MODEL_IMAGE_MAX_EDGE = 2000
 
+export type EncodedImage = { data: Buffer; mimeType: 'image/jpeg' | 'image/png' }
+
 /**
- * Normalize arbitrary image bytes to a 128×128 cover-cropped WebP buffer — the
- * canonical on-disk form for entity images (user avatar, provider / mini-app
- * logo). Shared by the live set-image IpcApi commands and the v1→v2 migration so
- * both paths produce an identical format. Throws on undecodable input (caller
- * decides how to react).
+ * Normalize arbitrary image bytes to a 128x128 cover-cropped PNG buffer using Electron nativeImage.
  */
+export async function transcodeToEntityPng(bytes: Uint8Array): Promise<Buffer> {
+  const { image, width, height } = decodeNativeImage(bytes)
+  const side = Math.min(width, height)
+  const left = Math.floor((width - side) / 2)
+  const top = Math.floor((height - side) / 2)
+  const cropped = image.crop({ x: left, y: top, width: side, height: side })
+  return cropped.resize({ width: ENTITY_IMAGE_DIMENSION, height: ENTITY_IMAGE_DIMENSION, quality: 'good' }).toPNG()
+}
+
+/** Legacy alias retained for any imports; returns PNG bytes. */
 export async function transcodeToEntityWebp(bytes: Uint8Array): Promise<Buffer> {
-  // Delayed loading: a static import would map sharp's multi-MB libvips native library at boot.
-  const sharp = (await import('sharp')).default
-  // Only the first frame of an animated GIF is used — fine for a 128² entity image.
-  // `failOn: 'none'` keeps slightly-malformed user images (truncated chunk, bad CRC) decodable;
-  // sharp's default rejects them on a libvips warning, which varies by platform.
-  return sharp(bytes, { limitInputPixels: MAX_ENTITY_INPUT_PIXELS, failOn: 'none' })
-    .resize(ENTITY_IMAGE_DIMENSION, ENTITY_IMAGE_DIMENSION, { fit: 'cover' })
-    .webp()
-    .toBuffer()
+  return transcodeToEntityPng(bytes)
 }
 
-/**
- * Apply EXIF orientation and any size limit in one pass before PNG encoding strips the metadata.
- * Pass through PNGs that already have the correct orientation and dimensions.
- */
+function sniffFormat(bytes: Uint8Array): 'png' | 'jpeg' | 'other' {
+  if (
+    bytes.length > 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47
+  ) {
+    return 'png'
+  }
+  if (bytes.length > 2 && bytes[0] === 0xff && bytes[1] === 0xd8) return 'jpeg'
+  return 'other'
+}
+
+/** Convert to PNG (passes PNG through when maxEdge is omitted), optionally downscaling to maxEdge. */
 export async function transcodeToPng(bytes: Uint8Array, maxEdge?: number): Promise<Uint8Array> {
-  const sharp = (await import('sharp')).default
-  const image = sharp(bytes, { failOn: 'none' })
-  const { format, orientation, width, height } = await image.metadata()
-  const needsResize = maxEdge !== undefined && (width > maxEdge || height > maxEdge)
-  if (format === 'png' && (!orientation || orientation === 1) && !needsResize) return bytes
-
-  image.autoOrient()
-  if (needsResize) image.resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
-  return image.png().toBuffer()
+  if (sniffFormat(bytes) === 'png' && maxEdge === undefined) return bytes
+  const { image, width, height } = decodeNativeImage(bytes)
+  const out = maxEdge !== undefined ? resizeWithin(image, width, height, maxEdge) : image
+  return out.toPNG()
 }
 
 /**
- * Shrink an image so neither edge exceeds the model-bound cap, preserving its format. Only the
- * header is read to decide, so in-bounds input is never decoded or re-encoded.
- * @returns resized bytes, or `null` when the image already fits. Throws on undecodable input.
+ * Shrink an image so neither edge exceeds maxEdge.
+ * CRITICAL: output encoding matches input format (PNG -> PNG, JPEG -> JPEG).
+ * For WebP/GIF/other inputs (which nativeImage cannot encode back to WebP), returns null so
+ * callers pass through the original bytes with their original mimeType untouched.
  */
 export async function clampImageForModel(
   bytes: Uint8Array,
   maxEdge: number = MODEL_IMAGE_MAX_EDGE
 ): Promise<Uint8Array | null> {
-  const sharp = (await import('sharp')).default
-  const image = sharp(bytes, { failOn: 'none' })
-  const { width, height } = await image.metadata()
-  if (!width || !height) throw new Error('could not read image dimensions')
+  const { image, width, height } = decodeNativeImage(bytes)
   if (width <= maxEdge && height <= maxEdge) return null
-  return image.resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true }).toBuffer()
+  const fmt = sniffFormat(bytes)
+  if (fmt !== 'png' && fmt !== 'jpeg') return null
+  const resized = resizeWithin(image, width, height, maxEdge)
+  return fmt === 'png' ? resized.toPNG() : toJpegBuffer(resized, 85)
 }
 
-/**
- * Re-encode image bytes as JPEG at the same displayed dimensions, flattening any alpha onto white.
- * Keeping the geometry leaves coordinates read off a screenshot valid. EXIF orientation is applied to
- * the pixels, because the output carries no metadata. Throws on undecodable input.
- */
+/** Re-encode as JPEG flattening alpha onto white. */
 export async function reencodeAsJpeg(bytes: Uint8Array, quality = 80): Promise<Buffer> {
-  const sharp = (await import('sharp')).default
-  return sharp(bytes, { failOn: 'none' }).rotate().flatten({ background: '#ffffff' }).jpeg({ quality }).toBuffer()
+  const { image } = decodeNativeImage(bytes)
+  return toJpegBuffer(image, quality)
 }
 
-/**
- * Re-encode static image bytes at the same pixel dimensions, choosing WebP for images with an alpha
- * channel and flattened JPEG otherwise. Returns `null` for animated multi-frame images so animations
- * pass through intact. Throws on undecodable input.
- */
+/** Re-encode at the same pixel dimensions: PNG for alpha images, JPEG otherwise. */
 export async function reencodeImageSameDimensions(
   bytes: Uint8Array,
   quality = 80
-): Promise<{ data: Buffer; mimeType: 'image/jpeg' | 'image/webp' } | null> {
-  const sharp = (await import('sharp')).default
-  const { hasAlpha, pages } = await sharp(bytes, { failOn: 'none', pages: -1 }).metadata()
-  if ((pages ?? 1) > 1) return null
-  if (hasAlpha) {
-    const data = await sharp(bytes, { failOn: 'none' }).rotate().webp({ quality }).toBuffer()
-    return { data, mimeType: 'image/webp' }
-  }
-  const data = await sharp(bytes, { failOn: 'none' })
-    .rotate()
-    .flatten({ background: '#ffffff' })
-    .jpeg({ quality })
-    .toBuffer()
-  return { data, mimeType: 'image/jpeg' }
+): Promise<EncodedImage | null> {
+  const { image } = decodeNativeImage(bytes)
+  if (hasAlphaPixels(image)) return { data: image.toPNG(), mimeType: 'image/png' }
+  return { data: toJpegBuffer(image, quality), mimeType: 'image/jpeg' }
 }
 
 function base64WireLength(byteLength: number): number {
   return Math.ceil(byteLength / 3) * 4
 }
 
-/**
- * Downscale a static historical image inside `maxEdge` and re-encode via alpha-aware quality ladder
- * (`75 -> 60`) targeting at most `targetWireBytes` base64 length. Returns `null` for animated
- * multi-frame images so animations pass through intact. Throws on undecodable input.
- */
+/** Downscale a historical image inside maxEdge using alpha-aware encoding and quality ladder. */
 export async function compactHistoricalImage(
   bytes: Uint8Array,
   options?: { maxEdge?: number; targetWireBytes?: number }
-): Promise<{ data: Buffer; mimeType: 'image/jpeg' | 'image/webp' } | null> {
+): Promise<EncodedImage | null> {
   const maxEdge = options?.maxEdge ?? 1568
   const targetWireBytes = options?.targetWireBytes ?? 384 * 1024
-  const sharp = (await import('sharp')).default
-  const { hasAlpha, pages } = await sharp(bytes, { failOn: 'none', pages: -1 }).metadata()
-  if ((pages ?? 1) > 1) return null
-
-  const renderAt = (quality: number) => {
-    const pipeline = sharp(bytes, { failOn: 'none' })
-      .rotate()
-      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
-    return hasAlpha
-      ? pipeline.webp({ quality }).toBuffer()
-      : pipeline.flatten({ background: '#ffffff' }).jpeg({ quality }).toBuffer()
+  const { image, width, height } = decodeNativeImage(bytes)
+  const alpha = hasAlphaPixels(image)
+  const renderAt = (quality: number): EncodedImage => {
+    const resized = resizeWithin(image, width, height, maxEdge)
+    return alpha
+      ? { data: resized.toPNG(), mimeType: 'image/png' }
+      : { data: toJpegBuffer(resized, quality), mimeType: 'image/jpeg' }
   }
-
-  const mimeType: 'image/jpeg' | 'image/webp' = hasAlpha ? 'image/webp' : 'image/jpeg'
-  const q75 = await renderAt(75)
-  if (base64WireLength(q75.byteLength) <= targetWireBytes) {
-    return { data: q75, mimeType }
-  }
-  return { data: await renderAt(60), mimeType }
+  const first = renderAt(75)
+  if (base64WireLength(first.data.byteLength) <= targetWireBytes) return first
+  return renderAt(60)
 }
 
 const FIT_WIRE_BUDGET_LADDER: ReadonlyArray<{ maxEdge: number; quality: number }> = [
@@ -140,63 +113,48 @@ const FIT_WIRE_BUDGET_LADDER: ReadonlyArray<{ maxEdge: number; quality: number }
   { maxEdge: 512, quality: 45 }
 ]
 
-/**
- * Deterministically steps down dimensions and quality until a static image fits `targetWireBytes`
- * (measured as base64 wire length), skipping duplicate effective `(Math.min(maxEdge, sourceMaxEdge), quality)`
- * rungs for smaller source images. Returns the smallest rendered candidate when no rung reaches
- * `targetWireBytes` so the caller can decide whether to keep or omit it, or `null` for animated
- * multi-frame images. Throws on undecodable input.
- */
+/** Step down dimensions/quality until an image fits targetWireBytes. */
 export async function fitImageToWireBudget(
   bytes: Uint8Array,
   targetWireBytes: number
-): Promise<{ data: Buffer; mimeType: 'image/jpeg' | 'image/webp' } | null> {
-  const sharp = (await import('sharp')).default
-  const { width, height, hasAlpha, pages } = await sharp(bytes, { failOn: 'none', pages: -1 }).metadata()
-  if ((pages ?? 1) > 1) return null
-
-  const sourceMaxEdge = width && height ? Math.max(width, height) : undefined
-  const mimeType: 'image/jpeg' | 'image/webp' = hasAlpha ? 'image/webp' : 'image/jpeg'
-  let smallest: Buffer | undefined
-  let lastEffectiveMaxEdge: number | undefined
-  let lastQuality: number | undefined
-
-  for (const { maxEdge, quality } of FIT_WIRE_BUDGET_LADDER) {
-    const effectiveMaxEdge = sourceMaxEdge !== undefined ? Math.min(maxEdge, sourceMaxEdge) : maxEdge
-    if (effectiveMaxEdge === lastEffectiveMaxEdge && quality === lastQuality) continue
-    lastEffectiveMaxEdge = effectiveMaxEdge
-    lastQuality = quality
-
-    const pipeline = sharp(bytes, { failOn: 'none' })
-      .rotate()
-      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
-    const rendered = hasAlpha
-      ? await pipeline.webp({ quality }).toBuffer()
-      : await pipeline.flatten({ background: '#ffffff' }).jpeg({ quality }).toBuffer()
-    if (!smallest || rendered.byteLength < smallest.byteLength) {
-      smallest = rendered
+): Promise<EncodedImage | null> {
+  const { image, width, height } = decodeNativeImage(bytes)
+  const alpha = hasAlphaPixels(image)
+  const sourceMaxEdge = Math.max(width, height)
+  let smallest: EncodedImage | undefined
+  let lastKey = ''
+  for (const rung of FIT_WIRE_BUDGET_LADDER) {
+    const eff = Math.min(rung.maxEdge, sourceMaxEdge)
+    const key = eff + ':' + rung.quality
+    if (key === lastKey) continue
+    lastKey = key
+    const resized = resizeWithin(image, width, height, rung.maxEdge)
+    const candidate: EncodedImage = alpha
+      ? { data: resized.toPNG(), mimeType: 'image/png' }
+      : { data: toJpegBuffer(resized, rung.quality), mimeType: 'image/jpeg' }
+    if (!smallest || candidate.data.byteLength < smallest.data.byteLength) {
+      smallest = candidate
     }
-    if (base64WireLength(rendered.byteLength) <= targetWireBytes) {
-      return { data: rendered, mimeType }
-    }
+    if (base64WireLength(candidate.data.byteLength) <= targetWireBytes) return candidate
   }
-
-  return smallest ? { data: smallest, mimeType } : null
+  return smallest ?? null
 }
 
-/**
- * Crop a region out of PNG bytes, in the source image's own pixel space.
- * Used to hand the OCR engine just the selected region instead of a full display.
- * Rejects a region reaching past the image rather than silently shrinking it, so a
- * caller's coordinate bug surfaces instead of producing a quietly wrong crop.
- */
+/** Crop a PNG region (strict bounds). */
 export async function cropPng(
   bytes: Uint8Array,
   region: { x: number; y: number; width: number; height: number }
 ): Promise<Uint8Array> {
-  const sharp = (await import('sharp')).default
-  return sharp(bytes)
-    .extract({ left: region.x, top: region.y, width: region.width, height: region.height })
-    .png()
-    .toBuffer()
+  const { image, width, height } = decodeNativeImage(bytes)
+  if (
+    region.x < 0 ||
+    region.y < 0 ||
+    region.width <= 0 ||
+    region.height <= 0 ||
+    region.x + region.width > width ||
+    region.y + region.height > height
+  ) {
+    throw new Error('crop region out of bounds')
+  }
+  return image.crop(region).toPNG()
 }

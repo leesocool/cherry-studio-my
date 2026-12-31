@@ -183,7 +183,7 @@ const SettingsPage: FC = () => {
                   <MenuList className={cn(settingsSubmenuListClassName, 'gap-0.5 pt-[3px]')}>
                     {settingsMenu.map((item, index) => {
                       if (item.groupKey === BUILTIN_TOOLS_GROUP_KEY) {
-                        if (item !== builtinTools[0]) return null
+                        if (builtinTools.length === 0 || item !== builtinTools[0]) return null
                         return (
                           <SettingsSubmenuItem
                             key={item.route}

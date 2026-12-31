@@ -21,6 +21,7 @@ import mime from 'mime'
 
 import { application } from '@application'
 import { loggerService } from '@logger'
+import { decodeNativeImage, hasTransparency, padWithWhite, toJpegBuffer } from '@main/utils/nativeImageOps'
 import { read as fsRead } from '@main/utils/file'
 import type { FileUIPart } from '@shared/data/types/message'
 import { readCherryMeta } from '@shared/data/types/uiParts'
@@ -308,72 +309,48 @@ export async function compressImagePayload(
   if (cached !== undefined) return cached
 
   try {
-    const sharp = (await import('sharp')).default
-    const decodeOptions = { failOn: 'error', limitInputPixels: MAX_ATTACHMENT_IMAGE_PIXELS } as const
-    const animated = /^image\/(?:gif|webp)$/i.test(mediaType)
-    const metadata = await sharp(bytes, { ...decodeOptions, animated }).metadata()
-    if ((metadata.pages ?? 1) > 1) {
+    if (mediaType === 'image/gif') {
+      let frames = 0
+      for (let i = 0; i < bytes.length - 1; i++) {
+        if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9) frames++
+      }
+      if (frames > 1) {
+        cache.recordUnchanged(cacheKey)
+        return null
+      }
+    }
+    const { image, width, height } = decodeNativeImage(bytes)
+    if (width < MIN_ATTACHMENT_IMAGE_EDGE || height < MIN_ATTACHMENT_IMAGE_EDGE) {
       cache.recordUnchanged(cacheKey)
       return null
     }
-    const width = metadata.width
-    const height = metadata.pageHeight ?? metadata.height
-    if (!width || !height) return null
-
-    const swapped = metadata.orientation !== undefined && metadata.orientation >= 5 && metadata.orientation <= 8
-    const displayWidth = swapped ? height : width
-    const displayHeight = swapped ? width : height
-    if (displayWidth < MIN_ATTACHMENT_IMAGE_EDGE || displayHeight < MIN_ATTACHMENT_IMAGE_EDGE) {
+    const dims = resolveCompressedDimensions(width, height, imageCompression)
+    const transparent = hasTransparency(image)
+    const minBytes = transparent ? REENCODE_ALPHA_MIN_BYTES : REENCODE_OPAQUE_MIN_BYTES
+    if (!dims.needsResize && bytes.length < minBytes) {
       cache.recordUnchanged(cacheKey)
       return null
     }
-
-    const { targetWidth, targetHeight, needsResize } = resolveCompressedDimensions(
-      displayWidth,
-      displayHeight,
-      imageCompression
-    )
-    if (!needsResize && bytes.length < REENCODE_OPAQUE_MIN_BYTES) {
+    const scaled = dims.needsResize
+      ? image.resize({ width: dims.targetWidth, height: dims.targetHeight, quality: 'good' })
+      : image
+    const scaledSize = scaled.getSize()
+    if (scaledSize.width < MIN_ATTACHMENT_IMAGE_EDGE || scaledSize.height < MIN_ATTACHMENT_IMAGE_EDGE) {
       cache.recordUnchanged(cacheKey)
       return null
     }
-
-    const stats = await sharp(bytes, decodeOptions).stats()
-    // macOS screenshots report hasAlpha=true even when fully opaque; rely on stats.isOpaque.
-    const isOpaque = stats.isOpaque
-    if (!isOpaque && !needsResize && (bytes.length < REENCODE_ALPHA_MIN_BYTES || !/^image\/png$/i.test(mediaType))) {
-      cache.recordUnchanged(cacheKey)
-      return null
-    }
-
-    const pipeline = sharp(bytes, decodeOptions).rotate()
-    if (needsResize) {
-      pipeline.resize(targetWidth, targetHeight, { fit: 'inside', withoutEnlargement: true })
-    }
-
-    // Flattening transparency against white can erase white lettering entirely.
-    const candidateMediaType = isOpaque ? 'image/jpeg' : 'image/png'
-    const encoded = isOpaque
-      ? pipeline.flatten({ background: '#ffffff' }).jpeg({ quality: COMPRESSED_JPEG_QUALITY })
-      : pipeline.png({ compressionLevel: 9 })
-    const { data: candidateBytes, info: candidateInfo } = await encoded.toBuffer({ resolveWithObject: true })
-
-    if (candidateInfo.width < MIN_ATTACHMENT_IMAGE_EDGE || candidateInfo.height < MIN_ATTACHMENT_IMAGE_EDGE) {
-      cache.recordUnchanged(cacheKey)
-      return null
-    }
-
+    const candidateBytes = transparent ? scaled.toPNG() : toJpegBuffer(scaled, COMPRESSED_JPEG_QUALITY)
+    const candidateMediaType = transparent ? 'image/png' : 'image/jpeg'
     const candidateBase64 = candidateBytes.toString('base64')
     const originalBase64Length = options?.originalBase64Length ?? Math.ceil(bytes.length / 3) * 4
     if (candidateBase64.length >= originalBase64Length) {
       cache.recordUnchanged(cacheKey)
       return null
     }
-
     const result: CompressedImagePayload = { base64: candidateBase64, mediaType: candidateMediaType }
     cache.setCompressed(cacheKey, result)
     return result
-  } catch (error) {
+    } catch (error) {
     logger.warn('Failed to compress image attachment', {
       filename: options?.filename,
       reason: error instanceof Error ? error.message : String(error)
@@ -388,61 +365,22 @@ async function validateImage(normalized: FileUIPart): Promise<FileUIPart | null>
     if (comma < 0) return null
     const header = normalized.url.slice(0, comma)
     const payload = normalized.url.slice(comma + 1)
-    let bytes = /;base64$/i.test(header)
+    const bytes = /;base64$/i.test(header)
       ? Buffer.from(payload, 'base64')
       : Buffer.from(
           payload.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16))),
           'binary'
         )
-    const sharp = (await import('sharp')).default
-    const decodeOptions = { failOn: 'error', limitInputPixels: MAX_ATTACHMENT_IMAGE_PIXELS } as const
-    const image = sharp(bytes, decodeOptions)
-    let prepared = normalized
-    if (/^image\/jpeg$/i.test(normalized.mediaType) && hasJpegMultiPictureFormat(bytes)) {
-      bytes = await image.autoOrient().jpeg().toBuffer()
-      prepared = { ...normalized, mediaType: 'image/jpeg', url: `data:image/jpeg;base64,${bytes.toString('base64')}` }
-    } else {
-      // Metadata alone accepts truncated pixel data. Decode before passing through.
-      await image.stats()
-    }
-    try {
-      const animated = /^image\/(?:gif|webp)$/i.test(prepared.mediaType)
-      const metadata = await sharp(bytes, {
-        ...decodeOptions,
-        animated
-      }).metadata()
-      const width = metadata.width
-      const height = metadata.pageHeight ?? metadata.height
-      if (!width || !height) throw new Error('Image dimensions are unavailable')
-      const padW = Math.max(width, MIN_ATTACHMENT_IMAGE_EDGE)
-      const padH = Math.max(height, MIN_ATTACHMENT_IMAGE_EDGE)
-      if (padW === width && padH === height) return prepared
-      if (padW * padH * (metadata.pages ?? 1) > MAX_ATTACHMENT_IMAGE_PIXELS) {
-        throw new Error('Padded image exceeds the pixel budget')
-      }
-      const horizontal = padW - width
-      const vertical = padH - height
-      const padded = await sharp(bytes, {
-        ...decodeOptions,
-        animated: true
-      })
-        .keepMetadata()
-        .extend({
-          left: Math.floor(horizontal / 2),
-          right: Math.ceil(horizontal / 2),
-          top: Math.floor(vertical / 2),
-          bottom: Math.ceil(vertical / 2),
-          background: { r: 255, g: 255, b: 255, alpha: 1 }
-        })
-        .toBuffer()
-      return { ...prepared, url: `data:${prepared.mediaType};base64,${padded.toString('base64')}` }
-    } catch (error) {
-      logger.warn('Failed to pad image attachment', {
-        filename: normalized.filename,
-        reason: error instanceof Error ? error.message : String(error)
-      })
-      return prepared
-    }
+    const { image, width, height } = decodeNativeImage(bytes)
+    if (width * height > MAX_ATTACHMENT_IMAGE_PIXELS) return null
+    void image.toBitmap()
+    const padW = Math.max(width, MIN_ATTACHMENT_IMAGE_EDGE)
+    const padH = Math.max(height, MIN_ATTACHMENT_IMAGE_EDGE)
+    if (padW === width && padH === height) return normalized
+    if (padW * padH > MAX_ATTACHMENT_IMAGE_PIXELS) return null
+    const padded = padWithWhite(image, padW, padH)
+    const pngBytes = padded.toPNG()
+    return { ...normalized, mediaType: 'image/png', url: 'data:image/png;base64,' + pngBytes.toString('base64') }
   } catch {
     logger.warn('Unreadable image attachment; using the existing file failure note', {
       filename: normalized.filename,

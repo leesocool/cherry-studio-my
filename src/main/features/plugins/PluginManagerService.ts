@@ -459,11 +459,7 @@ export class PluginManagerService extends BaseService {
   }
 
   protected async onReady(): Promise<void> {
-    if (!this.official) {
-      const client = createOfficialClient()
-      if (client) this.configureOfficialPlugins(client, prepareOfficialServer)
-    }
-    this.official?.reopen()
+    // Lite edition: do not initialize official remote plugin market client or check for updates in background.
     const windows = application.get('WindowManager')
     const drop = ({ id }: { id: WindowId }) => this.installer?.discard((p) => p.sender === id)
     this.registerDisposable(windows.onWindowDestroyed(drop))

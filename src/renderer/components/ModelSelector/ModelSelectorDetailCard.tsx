@@ -202,20 +202,6 @@ export function ModelSelectorDetailCardContent({
           <dl className="space-y-1.5">
             <DetailRow label={t('models.detail.web_search')} value={webSearchValue} />
           </dl>
-          {webSearchState === 'external' ? (
-            <div className="space-y-1">
-              <p className="text-muted-foreground text-xs">{t('models.detail.web_search_external_hint')}</p>
-              <button
-                type="button"
-                className="text-primary text-xs hover:underline"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onNavigateToWebSearchSettings?.()
-                }}>
-                {t('models.detail.web_search_open_settings')}
-              </button>
-            </div>
-          ) : null}
         </div>
       ) : null}
 

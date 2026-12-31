@@ -2,7 +2,6 @@ import { readFileSync } from 'fs'
 import { createRequire } from 'node:module'
 import { posix, resolve } from 'path'
 
-import { sentryVitePlugin } from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
@@ -30,46 +29,7 @@ const visualizerPlugin = (type: 'renderer' | 'main') => {
 
 const isDev = process.env.NODE_ENV === 'development'
 const isProd = process.env.NODE_ENV === 'production'
-
-const SENTRY_UPLOAD_ENV_KEYS = ['SENTRY_AUTH_TOKEN', 'SENTRY_ORG', 'SENTRY_PROJECT'] as const
-
-export function resolveSentryBuildSettings(env: NodeJS.ProcessEnv) {
-  const sourceMapUploadEnabled = env.NODE_ENV === 'production' && env.SENTRY_SOURCE_MAP_UPLOAD === 'true'
-  const missingUploadEnv = sourceMapUploadEnabled ? SENTRY_UPLOAD_ENV_KEYS.filter((key) => !env[key]?.trim()) : []
-
-  if (missingUploadEnv.length > 0) {
-    throw new Error(`Sentry production builds require: ${missingUploadEnv.join(', ')}`)
-  }
-
-  return { sourceMapUploadEnabled }
-}
-
 const rendererEdition = 'global'
-const { sourceMapUploadEnabled } = resolveSentryBuildSettings(process.env)
-const sentrySourceMap = sourceMapUploadEnabled ? ('hidden' as const) : isDev
-const STANDARD_OUTPUT_DIRS = new Set(['main', 'preload', 'renderer', 'utility-process'])
-
-export const sentrySourceMapPlugins = (outputDirectoryOrPath: string) => {
-  const dir = STANDARD_OUTPUT_DIRS.has(outputDirectoryOrPath) ? `./out/${outputDirectoryOrPath}` : outputDirectoryOrPath
-  const normalizedDir = dir.replace(/\\/g, '/').replace(/\/+$/, '')
-  return sourceMapUploadEnabled
-    ? sentryVitePlugin({
-        authToken: process.env.SENTRY_AUTH_TOKEN,
-        org: process.env.SENTRY_ORG,
-        project: process.env.SENTRY_PROJECT,
-        telemetry: false,
-        release: {
-          inject: false,
-          create: false,
-          finalize: false,
-          setCommits: false
-        },
-        sourcemaps: {
-          filesToDeleteAfterUpload: `${normalizedDir}/**/*.map`
-        }
-      })
-    : []
-}
 
 // `dependencies` stay external and ship whole; everything else is bundled. Only R1–R4 packages
 // belong there: see "Main-Process Dependencies" in CLAUDE.md.
@@ -113,30 +73,6 @@ export const mainResolveAlias = {
   '@cherrystudio/provider-registry/data': resolve('packages/provider-registry/src/bundled-catalog'),
   '@cherrystudio/provider-registry/node': resolve('packages/provider-registry/src/registry-loader'),
   '@cherrystudio/provider-registry': resolve('packages/provider-registry/src'),
-  '@cherrystudio/web-search/catalog': resolve('packages/web-search/src/catalog.ts'),
-  '@cherrystudio/web-search/providers/zhipu': resolve('packages/web-search/src/providers/zhipu.ts'),
-  '@cherrystudio/web-search/providers/tavily': resolve('packages/web-search/src/providers/tavily.ts'),
-  '@cherrystudio/web-search/providers/searxng': resolve('packages/web-search/src/providers/searxng.ts'),
-  '@cherrystudio/web-search/providers/exa': resolve('packages/web-search/src/providers/exa.ts'),
-  '@cherrystudio/web-search/providers/exa-mcp': resolve('packages/web-search/src/providers/exaMcp.ts'),
-  '@cherrystudio/web-search/providers/bocha': resolve('packages/web-search/src/providers/bocha.ts'),
-  '@cherrystudio/web-search/providers/stepfun': resolve('packages/web-search/src/providers/stepfun.ts'),
-  '@cherrystudio/web-search/providers/querit': resolve('packages/web-search/src/providers/querit.ts'),
-  '@cherrystudio/web-search/providers/jina': resolve('packages/web-search/src/providers/jina.ts'),
-  '@cherrystudio/web-search/providers/firecrawl': resolve('packages/web-search/src/providers/firecrawl.ts'),
-  '@cherrystudio/web-search/providers/crawl4ai': resolve('packages/web-search/src/providers/crawl4ai.ts'),
-  '@cherrystudio/web-search/providers/parallel': resolve('packages/web-search/src/providers/parallel.ts'),
-  '@cherrystudio/web-search/providers/serply': resolve('packages/web-search/src/providers/serply.ts'),
-  '@cherrystudio/web-search/providers/yuanbao': resolve('packages/web-search/src/providers/yuanbao.ts'),
-  '@cherrystudio/web-search/providers/deepseek': resolve('packages/web-search/src/providers/deepseek.ts'),
-  '@cherrystudio/web-search/providers/desearch': resolve('packages/web-search/src/providers/desearch.ts'),
-  '@cherrystudio/web-search/providers/searchapi': resolve('packages/web-search/src/providers/searchapi.ts'),
-  '@cherrystudio/web-search/providers/serpapi': resolve('packages/web-search/src/providers/serpapi.ts'),
-  '@cherrystudio/web-search/providers/serpkite': resolve('packages/web-search/src/providers/serpkite.ts'),
-  '@cherrystudio/web-search/tools/config': resolve('packages/web-search/src/tools/config.ts'),
-  '@cherrystudio/web-search/tools/url-filter': resolve('packages/web-search/src/tools/urlFilter.ts'),
-  '@cherrystudio/web-search/tools/content': resolve('packages/web-search/src/tools/content.ts'),
-  '@cherrystudio/web-search': resolve('packages/web-search/src/index.ts'),
   '@cherrystudio/protocol/domain/agent-session': resolve('packages/protocol/src/domain/agentSession.ts'),
   '@cherrystudio/protocol/domain/command-target': resolve('packages/protocol/src/domain/commandTarget.ts'),
   '@cherrystudio/protocol/domain/entity': resolve('packages/protocol/src/domain/entity.ts'),
@@ -287,8 +223,7 @@ const allConfigs: UserConfig = {
       chunkExportGuardPlugin(),
       commandParserAssetsPlugin(),
       ...visualizerPlugin('main'),
-      ...sentrySourceMapPlugins(mainOutDir ?? 'main')
-    ],
+      ],
     resolve: {
       alias: [
         ...Object.entries(mainResolveAlias).map(([find, replacement]) => ({ find, replacement })),
@@ -325,19 +260,17 @@ const allConfigs: UserConfig = {
         }
       },
       minify: isProd ? 'oxc' : false,
-      sourcemap: sentrySourceMap
+      sourcemap: false
     },
     optimizeDeps: {
       noDiscovery: isDev
     }
   },
   preload: {
-    plugins: [...sentrySourceMapPlugins(preloadOutDir ?? 'preload')],
+    plugins: [],
     resolve: {
       alias: {
         '@shared': resolve('src/shared'),
-        '@cherrystudio/web-search/catalog': resolve('packages/web-search/src/catalog.ts'),
-        '@cherrystudio/web-search': resolve('packages/web-search/src/index.ts')
       }
     },
     build: {
@@ -350,7 +283,7 @@ const allConfigs: UserConfig = {
       externalizeDeps: false,
       isolatedEntries: true,
       minify: isProd ? 'oxc' : false,
-      sourcemap: sentrySourceMap,
+      sourcemap: false,
       rolldownOptions: {
         experimental: {
           nativeMagicString: true
@@ -396,8 +329,7 @@ const allConfigs: UserConfig = {
       react(),
       ...(isDev ? [CodeInspectorPlugin({ bundler: 'vite' })] : []), // 只在开发环境下启用 CodeInspectorPlugin
       ...visualizerPlugin('renderer'),
-      ...sentrySourceMapPlugins(rendererOutDir ?? 'renderer')
-    ],
+      ],
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer'),
@@ -412,29 +344,6 @@ const allConfigs: UserConfig = {
         '@cherrystudio/provider-registry/data': resolve('packages/provider-registry/src/bundled-catalog'),
         '@cherrystudio/provider-registry/node': resolve('packages/provider-registry/src/registry-loader'),
         '@cherrystudio/provider-registry': resolve('packages/provider-registry/src'),
-        '@cherrystudio/web-search/catalog': resolve('packages/web-search/src/catalog.ts'),
-        '@cherrystudio/web-search/providers/zhipu': resolve('packages/web-search/src/providers/zhipu.ts'),
-        '@cherrystudio/web-search/providers/tavily': resolve('packages/web-search/src/providers/tavily.ts'),
-        '@cherrystudio/web-search/providers/searxng': resolve('packages/web-search/src/providers/searxng.ts'),
-        '@cherrystudio/web-search/providers/exa': resolve('packages/web-search/src/providers/exa.ts'),
-        '@cherrystudio/web-search/providers/exa-mcp': resolve('packages/web-search/src/providers/exaMcp.ts'),
-        '@cherrystudio/web-search/providers/bocha': resolve('packages/web-search/src/providers/bocha.ts'),
-        '@cherrystudio/web-search/providers/stepfun': resolve('packages/web-search/src/providers/stepfun.ts'),
-        '@cherrystudio/web-search/providers/querit': resolve('packages/web-search/src/providers/querit.ts'),
-        '@cherrystudio/web-search/providers/jina': resolve('packages/web-search/src/providers/jina.ts'),
-        '@cherrystudio/web-search/providers/firecrawl': resolve('packages/web-search/src/providers/firecrawl.ts'),
-        '@cherrystudio/web-search/providers/crawl4ai': resolve('packages/web-search/src/providers/crawl4ai.ts'),
-        '@cherrystudio/web-search/providers/parallel': resolve('packages/web-search/src/providers/parallel.ts'),
-        '@cherrystudio/web-search/providers/serply': resolve('packages/web-search/src/providers/serply.ts'),
-        '@cherrystudio/web-search/providers/deepseek': resolve('packages/web-search/src/providers/deepseek.ts'),
-        '@cherrystudio/web-search/providers/desearch': resolve('packages/web-search/src/providers/desearch.ts'),
-        '@cherrystudio/web-search/providers/searchapi': resolve('packages/web-search/src/providers/searchapi.ts'),
-        '@cherrystudio/web-search/providers/serpapi': resolve('packages/web-search/src/providers/serpapi.ts'),
-        '@cherrystudio/web-search/providers/serpkite': resolve('packages/web-search/src/providers/serpkite.ts'),
-        '@cherrystudio/web-search/tools/config': resolve('packages/web-search/src/tools/config.ts'),
-        '@cherrystudio/web-search/tools/url-filter': resolve('packages/web-search/src/tools/urlFilter.ts'),
-        '@cherrystudio/web-search/tools/content': resolve('packages/web-search/src/tools/content.ts'),
-        '@cherrystudio/web-search': resolve('packages/web-search/src/index.ts'),
         '@cherrystudio/cherry-avatar': resolve('packages/cherry-avatar/src/index.ts'),
         '@cherrystudio/file-preview/core': resolve('packages/file-preview/src/core.ts'),
         '@cherrystudio/file-preview/react': resolve('packages/file-preview/src/react.ts'),
@@ -458,7 +367,7 @@ const allConfigs: UserConfig = {
     },
     optimizeDeps: {
       exclude: ['pyodide'],
-      include: ['pdfjs-dist/build/pdf.worker.mjs', '@pierre/diffs/worker/worker.js'],
+      include: [ '@pierre/diffs/worker/worker.js'],
       rolldownOptions: {
         transform: {
           target: 'esnext' // for dev
@@ -475,7 +384,7 @@ const allConfigs: UserConfig = {
     build: {
       ...(rendererOutDir ? { outDir: rendererOutDir, emptyOutDir: true } : {}),
       minify: isProd ? 'oxc' : false,
-      sourcemap: sentrySourceMap,
+      sourcemap: false,
       target: 'esnext', // for build
       rolldownOptions: {
         experimental: {

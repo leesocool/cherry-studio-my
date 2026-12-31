@@ -19,10 +19,7 @@ import {
 
   
   isBuiltinEnabled,
-  imagePlugin,
-  webPlugin
-} from '@main/services/plugins/builtinAgentPlugins'
-import { getProviderById, getProviderForCapability, isPermanentWebSearchConfigError } from '@main/services/webSearch'
+  imagePlugin } from '@main/services/plugins/builtinAgentPlugins'
 import { mergeHeaders } from '@main/utils/http'
 import { FS_READ_TOOL_NAME } from '@shared/ai/builtinTools'
 import type { CompactionSink } from '@shared/ai/compaction'
@@ -686,14 +683,11 @@ async function resolveRequestWebToolRoutes(
   if (!assistant) return NO_WEB_TOOL_ROUTES
 
   const preferenceService = application.get('PreferenceService')
-  const clientWebToolsEnabled = assistant.settings.enableWebSearch === true
-  const [clientSearchAvailable, clientFetchAvailable] =
-    clientWebToolsEnabled && isBuiltinEnabled(webPlugin.id)
-      ? await Promise.all([
-          isPluginToolEnabled(webPlugin, 'web_search') && resolveClientWebCapabilityAvailability('searchKeywords'),
-          isPluginToolEnabled(webPlugin, 'web_fetch') && resolveClientWebCapabilityAvailability('fetchUrls')
-        ])
-      : [false, false]
+  // Lite edition: built-in web search tools disabled (MCP servers only).
+  const clientWebToolsEnabled = false
+  void isBuiltinEnabled
+  void isPluginToolEnabled
+  const [clientSearchAvailable, clientFetchAvailable] = [false, false] as const
   const modelToolsPreferred = preferenceService.get('chat.web_search.model_tools_preferred')
 
   return resolveWebToolRoutes(model, provider, {
@@ -706,23 +700,6 @@ async function resolveRequestWebToolRoutes(
     reasoningEffort: requestContext.reasoningEffort
   })
 
-  async function resolveClientWebCapabilityAvailability(capability: WebSearchCapability): Promise<boolean> {
-    try {
-      const clientProvider = await getProviderForCapability(undefined, capability, preferenceService)
-      const fallbackProviders = await Promise.all(
-        getWebSearchFallbackProviderIds(clientProvider.id, capability).map((providerId) =>
-          getProviderById(providerId, preferenceService)
-        )
-      )
-
-      return Boolean(resolveReadyWebSearchProvider([clientProvider, ...fallbackProviders], clientProvider, capability))
-    } catch (error) {
-      if (!isPermanentWebSearchConfigError(error)) {
-        logger.warn(`Failed to resolve the client ${capability} provider; falling back to the server tool`, { error })
-      }
-      return false
-    }
-  }
 }
 
 /**

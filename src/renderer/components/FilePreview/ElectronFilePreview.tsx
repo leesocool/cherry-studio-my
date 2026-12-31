@@ -16,12 +16,7 @@ import { createSelectionReference } from './selectionReference'
 import type { FilePreviewPluginProps } from './types'
 
 const logger = loggerService.withContext('FilePreview')
-const staticResources: PreviewResources = {
-  async readPdfResource(kind, name) {
-    const { content } = await ipcApi.request('pdfjs.resource.read', { kind, name })
-    return content
-  }
-}
+const staticResources: PreviewResources = {}
 
 /**
  * Resolves a project-relative reference (PPTD pages/media) against the

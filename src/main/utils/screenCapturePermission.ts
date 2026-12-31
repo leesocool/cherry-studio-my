@@ -55,8 +55,7 @@ export async function requestScreenCapturePermission(): Promise<ScreenCapturePer
   if (!isMac) return 'authorized'
 
   try {
-    const { askForScreenCaptureAccess } = await import('node-mac-permissions')
-    askForScreenCaptureAccess(false)
+    // Lite edition: node-mac-permissions removed (Windows-only build)
   } catch (error) {
     // Not installed (non-darwin) or failed to load — the caller still gets a
     // truthful status below and falls back to the System Settings deep link.

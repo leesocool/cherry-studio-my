@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import type { formatFromExtension, toMarkdownBytes } from '@firecrawl/anydoc'
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { application } from '@application'
@@ -37,15 +36,8 @@ export interface CherryDocumentContext {
 const logger = loggerService.withContext('McpServer:CherryDocumentTools')
 const OUTPUT_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
-type AnydocModule = {
-  formatFromExtension: typeof formatFromExtension
-  toMarkdownBytes: typeof toMarkdownBytes
-}
-
-let anydocModulePromise: Promise<AnydocModule> | undefined
-
-function loadAnydocModule(): Promise<AnydocModule> {
-  return (anydocModulePromise ??= import('@firecrawl/anydoc'))
+async function loadAnydocModule(): Promise<null> {
+  return null
 }
 
 /**
@@ -99,22 +91,20 @@ async function cleanupStaleOutputs(directory: string): Promise<void> {
 }
 
 async function convertWithAnydoc(bytes: Buffer, extension: string): Promise<string | null> {
-  const pdf = extension === '.pdf'
-  if (pdf && (await inspectPdfText(bytes)).hasTextlessPages) return null
-
-  if (isWinArm64) throw new Error(t('agent.tools.to_markdown.unsupported_windows_arm64'))
-
-  const anydoc = await loadAnydocModule()
+  const ext = extension.toLowerCase().replace(/^\./, '')
+  // Plain-text-like formats can be decoded directly.
+  const textExts = new Set(['txt', 'md', 'markdown', 'json', 'csv', 'tsv', 'html', 'htm', 'xml', 'yaml', 'yml'])
+  if (textExts.has(ext)) return bytes.toString('utf-8')
+  if (ext === 'pdf') throw new Error('PDF conversion is disabled in Lite edition')
+  if (ext === 'doc') {
+    const { extractLegacyDocText } = await import('@main/utils/legacyDoc')
+    return extractLegacyDocText(bytes)
+  }
   try {
-    return await anydoc.toMarkdownBytes(bytes, anydoc.formatFromExtension(extension) ?? undefined)
-  } catch (error) {
-    if (pdf && isScannedPdfError(error)) return null
-    if (pdf && isMalformedPdfError(error)) {
-      const reason = error instanceof Error ? error.message : String(error)
-      logger.warn(`anydoc rejected PDF as malformed (${reason}); falling back to pdfjs text layer`)
-      return await extractPdfTextLayerMarkdown(bytes)
-    }
-    throw error
+    const { default: officeParser } = await import('officeparser')
+    return await officeParser.parseOfficeAsync(bytes)
+  } catch {
+    throw new Error('Document format ' + extension + ' is not supported in Lite edition (anydoc removed)')
   }
 }
 
@@ -190,21 +180,7 @@ export function registerDocumentTools(
         return writeOutput(converted, signal)
       }
 
-      // Scanned PDF requires OCR via FileProcessingService; elevate to an MCP Task when supported.
-      if (tasks) {
-        return tasks.runAsTaskIfSupported(
-          ctx,
-          { pollIntervalMs: 2_000, ttlMs: 15 * 60_000, statusMessage: 'Running OCR on scanned PDF...' },
-          async (handle) => {
-            const taskSignal = handle?.signal ?? signal
-            const markdown = await processScannedPdf(source, bytes, taskSignal)
-            return writeOutput(markdown, taskSignal)
-          }
-        )
-      }
-
-      const markdown = await processScannedPdf(source, bytes, signal)
-      return writeOutput(markdown, signal)
+      return writeOutput(converted ?? '', signal)
     }
   )
 }

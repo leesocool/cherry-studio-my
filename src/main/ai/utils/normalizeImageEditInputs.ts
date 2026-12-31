@@ -24,34 +24,42 @@ export async function normalizeImageEditInputs(
       continue
     }
 
-    const sharp = (await import('sharp')).default
+    const { nativeImage } = await import('electron')
     signal?.throwIfAborted()
-    const pipeline = sharp(bytes, { limitInputPixels: MAX_IMAGE_EDIT_INPUT_PIXELS })
-    const metadata = await pipeline.metadata()
-    signal?.throwIfAborted()
-    /**
-     * @quirk nano-banana-3-rgba-and-chromium-webp-exif: Flatten alpha on white for Nano Banana 3 masks and skip autoOrient for WebP
-     * @why Google rejects RGBA base images with 400 and Chromium ignores WebP EXIF orientation, so rotating WebP in Sharp misaligns BASE_IMAGE with MASK
-     * @revisit When Google accepts RGBA masked base images or Chromium applies EXIF orientation to WebP images
-     */
-    if (inspectAlpha && metadata.hasAlpha) {
-      if (metadata.format !== 'webp') pipeline.autoOrient()
-      const output = await pipeline.flatten({ background: '#ffffff' }).png().toBuffer()
-      signal?.throwIfAborted()
-      normalized.push(`data:image/png;base64,${output.toString('base64')}`)
-      continue
-    }
-
-    if (!isJpeg || !metadata.gainMap) {
+    const img = nativeImage.createFromBuffer(bytes)
+    if (img.isEmpty()) {
       normalized.push(image)
       continue
     }
-
-    // Preserve the original pixel coordinates and display orientation so paired masks still align.
-    if (metadata.orientation) pipeline.withExif({ IFD0: { Orientation: String(metadata.orientation) } })
-    const output = await pipeline.jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer()
-    signal?.throwIfAborted()
-    normalized.push(`data:image/jpeg;base64,${output.toString('base64')}`)
+    const { width, height } = img.getSize()
+    if (!width || !height || width * height > MAX_IMAGE_EDIT_INPUT_PIXELS) {
+      normalized.push(image)
+      continue
+    }
+    if (inspectAlpha) {
+      // Flatten alpha onto white for masked image edit (nativeImage has no alpha-compositing canvas).
+      const bmp = img.toBitmap()
+      let hasAlpha = false
+      for (let i = 3; i < bmp.length; i += 4) {
+        if (bmp[i] !== 255) { hasAlpha = true; break }
+      }
+      if (hasAlpha) {
+        const out = Buffer.alloc(bmp.length)
+        for (let i = 0; i < bmp.length; i += 4) {
+          const a = bmp[i + 3] / 255
+          const inv = 1 - a
+          out[i] = Math.round(bmp[i] * a + 255 * inv)
+          out[i + 1] = Math.round(bmp[i + 1] * a + 255 * inv)
+          out[i + 2] = Math.round(bmp[i + 2] * a + 255 * inv)
+          out[i + 3] = 255
+        }
+        const flat = nativeImage.createFromBitmap(out, { width, height })
+        const pngBuf = flat.toPNG()
+        normalized.push('data:image/png;base64,' + pngBuf.toString('base64'))
+        continue
+      }
+    }
+    normalized.push(image)
   }
   return normalized
 }

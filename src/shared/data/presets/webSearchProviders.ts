@@ -1,7 +1,6 @@
 import * as z from 'zod'
 
-import { REMOTE_PROVIDER_IDS, type RemoteProviderId } from '@cherrystudio/web-search'
-import { WEB_SEARCH_PROVIDER_CATALOG } from '@cherrystudio/web-search/catalog'
+import { REMOTE_PROVIDER_IDS, type RemoteProviderId, WEB_SEARCH_PROVIDER_CATALOG } from './webSearchCatalogLite'
 
 import {
   WEB_SEARCH_CAPABILITIES,

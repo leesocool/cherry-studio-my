@@ -34,7 +34,7 @@ import { SchedulerService } from '@main/core/scheduler/SchedulerService'
 import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessManager'
 import { WindowManager } from '@main/core/window/WindowManager'
 import { BrowserSessionService } from '@main/features/browser'
-import { FileProcessingService, TesseractRuntimeService } from '@main/features/fileProcessing'
+import { FileProcessingService } from '@main/features/fileProcessing'
 import { PluginManagerService, SkillSubscriptionService } from '@main/features/plugins'
 import { IpcApiService } from '@main/ipc/IpcApiService'
 import { AnalyticsService } from '@main/services/analytics/AnalyticsService'
@@ -53,7 +53,6 @@ import { ConversationNavigationService } from '@main/services/ConversationNaviga
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
 import { DeepSeekHarnessService } from '@main/services/deepSeekHarness/DeepSeekHarnessService'
 import { DoctorAgentService, DoctorService } from '@main/services/diagnostics'
-import { ErrorReportingService } from '@main/services/errorReporting'
 import {
   DirectoryTreeManager,
   FileManager,
@@ -73,9 +72,7 @@ import { MediaProtocolService } from '@main/services/mediaProtocol'
 import { NetworkService } from '@main/services/network'
 import { NotificationService } from '@main/services/NotificationService'
 import { OAuthRuntimeService } from '@main/services/oauth/runtime/OAuthRuntimeService'
-import { OfficialAnnouncementService } from '@main/services/OfficialAnnouncementService'
 import { OpenClawService } from '@main/services/OpenClawService'
-import { OvmsManager } from '@main/services/OvmsManager'
 import { PluginPageService } from '@main/services/plugins/PluginPageService'
 import { PluginRegistryService } from '@main/services/plugins/PluginRegistryService'
 import { ProcessManager } from '@main/services/process'
@@ -92,7 +89,6 @@ import { TerminalService } from '@main/services/terminal/TerminalService'
 import { ThemeService } from '@main/services/ThemeService'
 import { TrashService } from '@main/services/trash'
 import { TrayService } from '@main/services/TrayService'
-import { UsageBudgetNotificationService } from '@main/services/UsageBudgetNotificationService'
 import { WebviewService } from '@main/services/webview'
 /**
  * Centralized service registry.
@@ -132,8 +128,6 @@ export const services = {
   IpcApiService,
   SubWindowService,
   PreferenceService,
-  ErrorReportingService,
-  TesseractRuntimeService,
   AnalyticsService,
   AppMenuService,
   AppService,
@@ -169,7 +163,6 @@ export const services = {
   ThemeService,
   TraceStorageService,
   NodeTraceService,
-  OvmsManager,
   ProtocolService,
   MediaProtocolService,
   ProxyService,
@@ -187,8 +180,6 @@ export const services = {
   MainWindowService,
   NotificationService,
   ConversationNotificationService,
-  UsageBudgetNotificationService,
-  OfficialAnnouncementService,
   McpRuntimeService,
   McpTaskService,
   McpEventSubscriptionService,

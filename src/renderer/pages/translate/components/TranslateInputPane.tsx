@@ -1,19 +1,16 @@
-import { Check, Copy, LoaderCircle, X } from 'lucide-react'
+import { Check, Copy, X } from 'lucide-react'
 import type { KeyboardEvent, Ref } from 'react'
-import { useCallback, useEffect, useRef} from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, ScrollArea } from '@cherrystudio/ui'
-import uploadExcelIcon from '@renderer/assets/images/translate/upload-excel.svg'
-import uploadImageIcon from '@renderer/assets/images/translate/upload-image.svg'
-import uploadPdfIcon from '@renderer/assets/images/translate/upload-pdf.svg'
+import { ScrollArea } from '@cherrystudio/ui'
+import uploadWordIcon from '@renderer/assets/images/translate/upload-word.svg'
 import uploadPptIcon from '@renderer/assets/images/translate/upload-ppt.svg'
 import uploadTextIcon from '@renderer/assets/images/translate/upload-text.svg'
-import uploadWordIcon from '@renderer/assets/images/translate/upload-word.svg'
+import uploadExcelIcon from '@renderer/assets/images/translate/upload-excel.svg'
 import IconButton from '@renderer/components/translate/IconButton'
 import { useTabInputFocus } from '@renderer/hooks/tab'
 import { useDrag } from '@renderer/hooks/useDrag'
-
 
 type Props = {
   ref?: Ref<HTMLDivElement>
@@ -26,9 +23,7 @@ type Props = {
   onSelectFile: () => void
   copied: boolean
   onCopy: () => void
-  onCancelOcr: () => void
   disabled: boolean
-  ocrProcessing: boolean
   selecting: boolean
 }
 
@@ -43,9 +38,7 @@ const TranslateInputPane = ({
   onSelectFile,
   copied,
   onCopy,
-  onCancelOcr,
   disabled,
-  ocrProcessing,
   selecting
 }: Props) => {
   const { t } = useTranslation()
@@ -73,10 +66,10 @@ const TranslateInputPane = ({
     const textarea = textareaRef.current
     if (!textarea) return
     textarea.style.height = 'auto'
-    textarea.style.height = `${textarea.scrollHeight}px`
+    textarea.style.height = textarea.scrollHeight + 'px'
   }, [text])
 
-  const uploadIcons = [uploadImageIcon, uploadPdfIcon, uploadWordIcon, uploadPptIcon, uploadTextIcon, uploadExcelIcon]
+  const uploadIcons = [uploadWordIcon, uploadPptIcon, uploadTextIcon, uploadExcelIcon]
 
   return (
     <div
@@ -86,8 +79,7 @@ const TranslateInputPane = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDropEvent}>
-      <div
-        className="flex items-center justify-end gap-1 px-3 pt-3">
+      <div className="flex items-center justify-end gap-1 px-3 pt-3">
         <IconButton size="sm" onClick={onCopy} disabled={!text} aria-label={t('common.copy')}>
           {copied ? <Check size={14} className="text-foreground" /> : <Copy size={14} />}
         </IconButton>
@@ -99,7 +91,7 @@ const TranslateInputPane = ({
           className="h-full">
           <textarea
             ref={textareaRef}
-                  value={text}
+            value={text}
             onChange={(e) => onTextChange(e.target.value)}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
@@ -116,7 +108,7 @@ const TranslateInputPane = ({
           onClick={onSelectFile}
           disabled={disabled || selecting}
           aria-label={t('translate.files.upload')}
-          className="text-muted-foreground hover:border-border-strong focus-visible:border-solid focus-visible:border-ring mx-3 mb-4 flex shrink-0 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border-subtle px-4 py-4 transition-colors hover:bg-muted/30 hover:text-foreground focus-visible:bg-muted/30 focus-visible:text-foreground disabled:cursor-not-allowed disabled:opacity-60">
+          className="text-muted-foreground hover:border-border-strong focus-visible:border-soft focus-visible:border-ring mx-3 mb-4 flex shrink-0 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border-subtle px-4 py-4 transition-colors hover:bg-muted/30 focus-visible:bg-muted/30 focus-visible:text-foreground disabled:cursor-not-allowed disabled:opacity-60">
           <span className="text-sm">{t('translate.files.upload')}</span>
           <span className="flex items-center gap-6">
             {uploadIcons.map((icon) => (
@@ -139,9 +131,6 @@ const TranslateInputPane = ({
       {isDragging && (
         <div className="pointer-events-none absolute inset-0 z-10 flex animate-in items-center justify-center bg-background p-3 duration-150 fade-in-0">
           <div className="flex h-full w-full items-center justify-center rounded-md border border-dashed border-border-subtle">
-            {/* Drawn as a single path so the translucent foreground token paints
-                evenly: lucide's Plus uses two crossing paths, which composites
-                the alpha twice and darkens the center. */}
             <svg
               width={40}
               height={40}
@@ -154,20 +143,7 @@ const TranslateInputPane = ({
               aria-hidden="true">
               <path d="M5 12h14M12 5v14" />
             </svg>
-            <span className="sr-only">{t('translate.files.drag_text')}</span>
-          </div>
-        </div>
-      )}
-      {ocrProcessing && (
-        <div className="absolute inset-0 z-20 flex animate-in items-center justify-center bg-background/90 p-3 duration-150 fade-in-0">
-          <div className="flex flex-col items-center gap-3">
-            <div role="status" aria-live="polite" className="text-foreground-tertiary flex items-center gap-2 text-sm">
-              <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-              <span>{t('ocr.processing')}</span>
-            </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => onCancelOcr()}>
-              {t('common.cancel')}
-            </Button>
+            <span className="sr-only">{t('translate.files.drag_text'.replace('translate.', 'translate.'))}</span>
           </div>
         </div>
       )}

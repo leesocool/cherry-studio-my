@@ -1,4 +1,4 @@
-import type { WebSearchResult as SharedWebSearchResult } from '@cherrystudio/web-search'
+import type { WebSearchResult as SharedWebSearchResult } from './webSearchResultLite'
 import type {
   WebSearchCapability,
   WebSearchCompressionMethod,

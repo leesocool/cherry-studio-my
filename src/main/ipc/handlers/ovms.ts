@@ -1,44 +1,24 @@
-import { application } from '@application'
-import { isWin } from '@main/core/platform'
-import { runInstallScript } from '@main/utils/processRunner'
-import { getCpuName } from '@main/utils/system'
-import { IpcError } from '@shared/ipc/errors/IpcError'
 import { ovmsErrorCodes } from '@shared/ipc/errors/ovms'
 import type { ovmsRequestSchemas } from '@shared/ipc/schemas/ovms'
 import type { IpcHandlersFor } from '@shared/ipc/types'
+import { IpcError } from '@shared/ipc/errors/IpcError'
 
 /**
- * OVMS handlers. `is_supported` is the platform gate itself (must keep this predicate in
- * sync with OvmsManager's `@Conditional(onPlatform('win32'), onCpuVendor('intel'))`), and
- * `install_binary` just runs the install script — neither needs the service. The five
- * operation routes resolve OvmsManager at call time (it exists only on Win32+Intel) and
- * throw OVMS_NOT_AVAILABLE when the service is not active.
+ * Lite edition removes OVMS (Intel OpenVINO local runtime). Routes are kept only so
+ * stale deep links never crash with missing-route errors; all operations report unavailable.
  */
-function requireOvms() {
-  const manager = application.getOptional('OvmsManager')
-  if (!manager) {
-    throw new IpcError(ovmsErrorCodes.OVMS_NOT_AVAILABLE, 'OVMS is only available on Windows with an Intel CPU')
-  }
-  return manager
-}
-
 export const ovmsHandlers: IpcHandlersFor<typeof ovmsRequestSchemas> = {
-  'ovms.is_supported': async () => isWin && getCpuName().toLowerCase().includes('intel'),
+  'ovms.is_supported': async () => false,
   'ovms.install_binary': async () => {
-    await runInstallScript('install-ovms.js')
+    throw new IpcError(ovmsErrorCodes.OVMS_NOT_AVAILABLE, 'OVMS is disabled in Lite edition')
   },
-  'ovms.add_model': async ({ modelName, modelId, modelSource, task }) =>
-    requireOvms().addModel(modelName, modelId, modelSource, task),
-  'ovms.cancel_add_model': async () => {
-    await requireOvms().stopAddModel()
+  'ovms.add_model': async () => {
+    throw new IpcError(ovmsErrorCodes.OVMS_NOT_AVAILABLE, 'OVMS is disabled in Lite edition')
   },
-  'ovms.get_status': async () => requireOvms().getOvmsStatus(),
+  'ovms.cancel_add_model': async () => {},
+  'ovms.get_status': async () => 'not-installed',
   'ovms.start': async () => {
-    const result = await requireOvms().runOvms()
-    if (!result.success) throw new IpcError(ovmsErrorCodes.OVMS_START_FAILED, result.message ?? 'Failed to start OVMS')
+    throw new IpcError(ovmsErrorCodes.OVMS_START_FAILED, 'OVMS is disabled in Lite edition')
   },
-  'ovms.stop': async () => {
-    const result = await requireOvms().stopOvms()
-    if (!result.success) throw new IpcError(ovmsErrorCodes.OVMS_STOP_FAILED, result.message ?? 'Failed to stop OVMS')
-  }
+  'ovms.stop': async () => {}
 }

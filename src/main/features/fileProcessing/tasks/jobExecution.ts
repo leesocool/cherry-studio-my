@@ -7,7 +7,6 @@ import type { JobContext } from '@main/core/job/types'
 import { t } from '@main/i18n'
 import { toFileInfo } from '@main/services/file'
 import { stat as fsStat } from '@main/utils/file'
-import { getPdfPageCount } from '@main/utils/pdf'
 import type { FileProcessorFeature, FileProcessorId } from '@shared/data/preference/preferenceTypes'
 import type { FileProcessorInput, FileProcessorMerged } from '@shared/data/presets/fileProcessing'
 import type { FileHandle } from '@shared/data/types/file'
@@ -119,10 +118,7 @@ async function assertDocumentInputLimits(
     return
   }
 
-  const pageCount = await getPdfPageCount(file.path)
-  if (pageCount > capability.maxInputPages) {
-    throw new Error(t('file_processing.errors.pdf_page_limit_exceeded', { maxPages: capability.maxInputPages }))
-  }
+  // PDF page-limit check removed (PDF parser removed in Lite)
 }
 
 function formatByteLimit(bytes: number): string {
